@@ -62,8 +62,8 @@ ateng-solid-admin-web/
 # 应用标题
 VITE_APP_TITLE=ateng-solid 管理后台
 
-# 本地开发端口（仅 .env.development / .env.local）
-VITE_PORT=5173
+# 本地开发与预览端口（仅 .env.development / .env.local）
+VITE_PORT=28000
 
 # 接口请求基础地址（默认留空直通 /admin/**；生产独立网关域可配置完整基地址）
 VITE_API_BASE_URL=
@@ -72,7 +72,7 @@ VITE_API_BASE_URL=
 VITE_API_TIMEOUT=15000
 
 # 开发代理目标（仅 .env.development / .env.local，本地可在 .env.local 覆盖为单体服务或网关地址）
-VITE_PROXY_TARGET=http://127.0.0.1:8080
+VITE_PROXY_TARGET=http://127.0.0.1:28100
 ```
 
 - **直通 `/admin` 代理与超时对齐**：前端 `src/api/*` 统一使用 `/admin/<域>/<资源>` 路径，`VITE_API_BASE_URL` 默认留空；`vite.config.ts` 仅代理 `'/admin'` ➔ `VITE_PROXY_TARGET`（零路径重写）并配置 `timeout: 120_000` / `proxyTimeout: 120_000`，`adminHttpClient` 通过 `resolveApiTimeoutMs(import.meta.env.VITE_API_TIMEOUT)` 绑定全局超时并在非法值时回落 `15_000ms`。

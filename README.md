@@ -140,7 +140,7 @@ initAppTheme();
 
 ```ini
 VITE_API_BASE_URL=
-VITE_PROXY_TARGET=http://127.0.0.1:8080
+VITE_PROXY_TARGET=http://127.0.0.1:28100
 ```
 
 2. **上层解耦回调注册（提取自 [`src/utils/http.ts`](./src/utils/http.ts)）**：
@@ -404,10 +404,10 @@ const shrinkPreview = await previewPackageShrink({ id: packageId, menuIds });
 | 环境变量            | 默认值 / 生效环境                           | 用途与防呆规则                                      |
 | :------------------ | :------------------------------------------ | :-------------------------------------------------- |
 | `VITE_APP_TITLE`    | `ateng-solid 管理后台`（全环境）            | 页面标题覆盖变量（构建插件 `createBrandHtmlPlugin` 优先读取 `VITE_APP_TITLE` 注入 `<title>`，未设置时回退 `BRAND_CONFIG.appTitle`；站内 Brand Lockup 统一由 [`src/config/brand.ts`](./src/config/brand.ts) 与 `BrandLogo` 呈现） |
-| `VITE_PORT`         | `5173`（仅 `.env.development`/`.env.local`） | Vite 本地开发服务监听端口                           |
+| `VITE_PORT`         | `28000`（仅 `.env.development`/`.env.local`） | Vite 本地开发与预览（`preview`）服务监听端口       |
 | `VITE_API_BASE_URL` | `""`（全环境留空走同域 `/admin/**`）        | 接口请求基地址（独立网关域名时在构建期注入）        |
 | `VITE_API_TIMEOUT`  | `15000`（全环境，毫秒）                     | 全局请求超时；非法值由 `resolveApiTimeoutMs` 兜底 `15000` |
-| `VITE_PROXY_TARGET` | `http://127.0.0.1:8080`（仅开发与 `.local`） | Vite `/admin` 代理目标（已同步配 `timeout`/`proxyTimeout: 120_000ms`） |
+| `VITE_PROXY_TARGET` | `http://127.0.0.1:28100`（仅开发与 `.local`） | Vite `/admin` 代理目标（已同步配 `timeout`/`proxyTimeout: 120_000ms`） |
 
 ### 5.2 全局 HTTP / 业务错误码分流速查
 

@@ -45,8 +45,17 @@ function createBrandHtmlPlugin(appTitle: string): Plugin {
  */
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
-  const proxyTarget = env.VITE_PROXY_TARGET || 'http://127.0.0.1:8080';
+  const webPort = Number(env.VITE_PORT || 28000);
+  const proxyTarget = env.VITE_PROXY_TARGET || 'http://127.0.0.1:28100';
   const appTitle = env.VITE_APP_TITLE || BRAND_CONFIG.appTitle;
+  const adminProxy = {
+    '/admin': {
+      target: proxyTarget,
+      changeOrigin: true,
+      timeout: 120_000,
+      proxyTimeout: 120_000,
+    },
+  };
 
   return {
     plugins: [vue(), tailwindcss(), createBrandHtmlPlugin(appTitle)],
@@ -57,15 +66,13 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: true,
-      port: Number(env.VITE_PORT || 5173),
-      proxy: {
-        '/admin': {
-          target: proxyTarget,
-          changeOrigin: true,
-          timeout: 120_000,
-          proxyTimeout: 120_000,
-        },
-      },
+      port: webPort,
+      proxy: adminProxy,
+    },
+    preview: {
+      host: true,
+      port: webPort,
+      proxy: adminProxy,
     },
     build: {
       rollupOptions: {
