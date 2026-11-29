@@ -6,9 +6,14 @@ import { DictManager } from '@atengk/element-plus';
 import * as authApi from '@/api/auth';
 import { type AdminLoginVO, type AdminProfileVO } from '@/api/auth';
 import { adminAuthManager, adminTenantManager } from '@/utils/http';
-import { useAuthStore } from '@/stores/auth';
+import { useAuthStore, TENANT_ENABLED_STORAGE_KEY } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
-import { useAppStore } from '@/stores/app';
+import {
+  SHOW_TABS_STORAGE_KEY,
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
+  THEME_MODE_STORAGE_KEY,
+  useAppStore,
+} from '@/stores/app';
 
 /**
  * 认证状态与 UI 偏好 Store 单元测试（super_admin 放行 vs 普通 admin 严格校验、WeakMap 零漂移与登出清理）。
@@ -173,9 +178,9 @@ describe('useAuthStore & useAppStore', () => {
     appStore.setMobile(true);
     appStore.toggleCommandPalette(true);
 
-    expect(localStorage.getItem('solid-sidebar-collapsed')).toBe('true');
-    expect(localStorage.getItem('solid-theme-mode')).toBe('dark');
-    expect(localStorage.getItem('solid-show-tabs')).toBe('false');
+    expect(localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY)).toBe('true');
+    expect(localStorage.getItem(THEME_MODE_STORAGE_KEY)).toBe('dark');
+    expect(localStorage.getItem(SHOW_TABS_STORAGE_KEY)).toBe('false');
     expect(appStore.themeMode).toBe('dark');
     expect(appStore.activeTheme).toBe('dark');
     expect(document.documentElement.classList.contains('dark')).toBe(true);
@@ -190,7 +195,7 @@ describe('useAuthStore & useAppStore', () => {
   });
 
   it('prefers /admin/auth/info tenantEnabled truth source over stale localStorage and preserves legacy fallback', async () => {
-    localStorage.setItem('solid-tenant-enabled', 'true');
+    localStorage.setItem(TENANT_ENABLED_STORAGE_KEY, 'true');
     setActivePinia(createPinia());
     const authStore = useAuthStore();
     expect(authStore.tenantEnabled).toBe(true);
@@ -204,7 +209,7 @@ describe('useAuthStore & useAppStore', () => {
     );
     await authStore.fetchUserInfo();
     expect(authStore.tenantEnabled).toBe(false);
-    expect(localStorage.getItem('solid-tenant-enabled')).toBe('false');
+    expect(localStorage.getItem(TENANT_ENABLED_STORAGE_KEY)).toBe('false');
 
     // 2. 服务端明确返回 tenantEnabled=true 时即使停留在 0 号平台视角也立即纠偏为 true
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
@@ -215,7 +220,7 @@ describe('useAuthStore & useAppStore', () => {
     );
     await authStore.fetchUserInfo();
     expect(authStore.tenantEnabled).toBe(true);
-    expect(localStorage.getItem('solid-tenant-enabled')).toBe('true');
+    expect(localStorage.getItem(TENANT_ENABLED_STORAGE_KEY)).toBe('true');
 
     // 3. 兼容缺省 tenantEnabled 字段的旧响应，仍回退依据非 0 tenantId 推断
     authStore.setTenantEnabled(false);

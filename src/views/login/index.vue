@@ -13,6 +13,7 @@ import { Key, Lock, OfficeBuilding, RefreshRight, User, Warning } from '@element
 import { AtengCaptcha } from '@atengk/element-plus';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
+import { BRAND_CONFIG } from '@/config/brand';
 import LoginBrandPanel from './components/LoginBrandPanel.vue';
 import { useLoginAuth } from './useLoginAuth';
 
@@ -264,11 +265,11 @@ function handleEnterKey(event: Event): void {
       data-testid="login-footer"
       class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-ink-muted"
     >
-      <span class="font-mono-data">v0.1.0</span>
+      <span class="font-mono-data">{{ BRAND_CONFIG.version }}</span>
       <span aria-hidden="true">·</span>
       <span>{{ runtimeModeText }}</span>
       <span aria-hidden="true">·</span>
-      <span>ateng-solid 管理控制台</span>
+      <span>{{ BRAND_CONFIG.footerBrandText }}</span>
     </footer>
   </main>
 </template>

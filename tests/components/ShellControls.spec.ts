@@ -9,6 +9,7 @@ import * as authApi from '@/api/auth';
 import * as tenantApi from '@/api/system/tenant';
 import type { AdminProfileVO, RouteMenuVO } from '@/api/auth';
 import { adminAuthManager, adminTenantManager } from '@/utils/http';
+import { BRAND_CONFIG } from '@/config/brand';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
@@ -400,8 +401,12 @@ describe('Shell Controls & Error Views', () => {
     expect(defaultLogo.find('[data-testid="brand-logo-mark"]').classes()).toContain(
       'brand-mark-primary',
     );
-    expect(defaultLogo.findAll('[data-testid="brand-logo-mark"] path')).toHaveLength(3);
-    expect(defaultLogo.find('[data-testid="brand-logo-wordmark"]').text()).toBe('ateng-solid');
+    if (BRAND_CONFIG.markMode === 'default') {
+      expect(defaultLogo.findAll('[data-testid="brand-logo-mark"] path')).toHaveLength(3);
+    }
+    expect(defaultLogo.find('[data-testid="brand-logo-wordmark"]').text()).toBe(
+      BRAND_CONFIG.shortName,
+    );
     expect(defaultLogo.find('[data-testid="brand-logo-wordmark"]').classes()).toContain(
       'leading-normal',
     );
@@ -416,6 +421,7 @@ describe('Shell Controls & Error Views', () => {
           tone: 'dark-panel',
           showWordmark: false,
           wordmark: 'custom-brand',
+          markMode: 'default',
         },
       }),
     );
@@ -434,5 +440,32 @@ describe('Shell Controls & Error Views', () => {
       'brand-mark-inverse',
     );
     expect(inverseLogo.find('[data-testid="brand-logo-wordmark"]').text()).toBe('solid-portal');
+
+    const monogramLogo = trackWrapper(
+      mount(BrandLogo, {
+        props: { markMode: 'monogram', wordmark: 'acme-erp' },
+      }),
+    );
+    expect(monogramLogo.find('[data-testid="brand-logo-mark"] text').text()).toBe('A');
+
+    const customImgLogo = trackWrapper(
+      mount(BrandLogo, {
+        props: {
+          markMode: 'custom',
+          customLogoUrl: '/custom-logo.svg',
+          wordmark: 'Acme ERP',
+        },
+      }),
+    );
+    const customImg = customImgLogo.find('img[data-testid="brand-logo-mark"]');
+    expect(customImg.exists()).toBe(true);
+    expect(customImg.attributes('src')).toBe('/custom-logo.svg');
+
+    const fallbackMonogramLogo = trackWrapper(
+      mount(BrandLogo, {
+        props: { markMode: 'custom', customLogoUrl: '   ', wordmark: '星辰平台' },
+      }),
+    );
+    expect(fallbackMonogramLogo.find('svg[data-testid="brand-logo-mark"] text').text()).toBe('星');
   });
 });

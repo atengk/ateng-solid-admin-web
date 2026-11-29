@@ -20,8 +20,11 @@ import {
  * @since 2026-11-25
  */
 
+import { LOGIN_REMEMBER_STORAGE_KEY } from '@/config/brand';
+
+export { LOGIN_REMEMBER_STORAGE_KEY };
+
 const DEFAULT_TENANT_CODE = '000000';
-const REMEMBER_STORAGE_KEY = 'solid-login-remember';
 const CODE_LOGIN_LOCKED = 101004;
 const CODE_TENANT_UNAVAILABLE = 101005;
 
@@ -43,7 +46,7 @@ function readRememberedAccount(): RememberedAccount | null {
     return null;
   }
   try {
-    const raw = localStorage.getItem(REMEMBER_STORAGE_KEY);
+    const raw = localStorage.getItem(LOGIN_REMEMBER_STORAGE_KEY);
     if (!raw) {
       return null;
     }
@@ -70,12 +73,12 @@ function writeRememberedAccount(payload: RememberedAccount | null): void {
   }
   try {
     if (!payload) {
-      localStorage.removeItem(REMEMBER_STORAGE_KEY);
+      localStorage.removeItem(LOGIN_REMEMBER_STORAGE_KEY);
       return;
     }
     // 安全底线：仅持久化勾选状态、租户编码与账号名，严禁存储密码
     localStorage.setItem(
-      REMEMBER_STORAGE_KEY,
+      LOGIN_REMEMBER_STORAGE_KEY,
       JSON.stringify({
         remember: payload.remember,
         tenantCode: payload.tenantCode,

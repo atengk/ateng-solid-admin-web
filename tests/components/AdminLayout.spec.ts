@@ -14,6 +14,7 @@ import * as authApi from '@/api/auth';
 import * as tenantApi from '@/api/system/tenant';
 import type { AdminProfileVO, RouteMenuVO } from '@/api/auth';
 import { adminAuthManager, adminTenantManager } from '@/utils/http';
+import { BRAND_CONFIG } from '@/config/brand';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
@@ -420,15 +421,22 @@ describe('AdminLayout Core Shell', () => {
     const brandTrigger = wrapper.find('[data-testid="sidebar-brand-trigger"]');
     expect(brandTrigger.exists()).toBe(true);
     expect(brandTrigger.attributes('title')).toContain('点击返回工作台');
-    expect(brandTrigger.findAll('[data-testid="brand-logo-mark"] path')).toHaveLength(3);
-    expect(brandTrigger.find('[data-testid="brand-logo-wordmark"]').text()).toBe('ateng-solid');
+    expect(brandTrigger.find('[data-testid="brand-logo-mark"]').exists()).toBe(true);
+    if (BRAND_CONFIG.markMode === 'default') {
+      expect(brandTrigger.findAll('[data-testid="brand-logo-mark"] path')).toHaveLength(3);
+    }
+    expect(brandTrigger.find('[data-testid="brand-logo-wordmark"]').text()).toBe(
+      BRAND_CONFIG.shortName,
+    );
 
     // 超管切换租户观察态：品牌组合标保持实例不变（不随工作租户切换）
     adminTenantManager.setTenantId('10002');
     tenantStore.activeTenantName = '星辰智能科技';
     await nextTick();
     expect(wrapper.find('[data-testid="tenant-observe-banner"]').exists()).toBe(true);
-    expect(brandTrigger.find('[data-testid="brand-logo-wordmark"]').text()).toBe('ateng-solid');
+    expect(brandTrigger.find('[data-testid="brand-logo-wordmark"]').text()).toBe(
+      BRAND_CONFIG.shortName,
+    );
 
     // 折叠侧栏：隐藏品牌字标，保留居中的三阶几何图形
     await wrapper.find('[data-testid="header-sidebar-toggle"]').trigger('click');

@@ -9,6 +9,7 @@ import {
   createTenantManager,
   isAbortError,
 } from '@atengk/core';
+import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
 import {
   BIZ_IDEMPOTENT_DUPLICATE,
   BIZ_INVALID_TENANT_SWITCH,
@@ -93,7 +94,7 @@ export const adminAuthManager = createAuthManager({
  * @since 2026-11-25
  */
 export const adminTenantManager = createTenantManager({
-  tenantKey: 'solid-tenant-id',
+  tenantKey: TENANT_ID_STORAGE_KEY,
   headerName: 'X-Tenant-Id',
 });
 

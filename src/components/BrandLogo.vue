@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import { BRAND_CONFIG, resolveBrandMonogram, type BrandMarkMode } from '@/config/brand';
 
 /**
- * 全工作区统一品牌图形主标与组合标（方案 B · 三阶精密基座），
+ * 全工作区统一品牌图形主标与组合标（支持默认三阶几何、首字母几何徽标与自定义图形三种渲染模式），
  * 随 Precision Slate & Cobalt 语义令牌自适应浅色表面、深岩登录栏与 Dark 模式呈色。
  *
  * @author Ateng
@@ -32,16 +33,26 @@ const props = withDefaults(
      */
     wordmarkSize?: WordmarkSize;
     /**
-     * 品牌短名文案（默认统一为工作区短名 ateng-solid，供二开集中替换）。
+     * 品牌短名文案（默认读取实例品牌单一真源 BRAND_CONFIG.shortName）。
      */
     wordmark?: string;
+    /**
+     * 图形主标模式：default（默认三阶几何）、monogram（首字母徽标）、custom（自定义图片）。
+     */
+    markMode?: BrandMarkMode;
+    /**
+     * 自定义图形 URL（markMode 为 custom 时使用；留空自动降级为 monogram）。
+     */
+    customLogoUrl?: string;
   }>(),
   {
     size: 24,
     showWordmark: true,
     tone: 'primary',
     wordmarkSize: 'md',
-    wordmark: 'ateng-solid',
+    wordmark: () => BRAND_CONFIG.shortName,
+    markMode: () => BRAND_CONFIG.markMode,
+    customLogoUrl: () => BRAND_CONFIG.customLogoUrl,
   },
 );
 
@@ -59,6 +70,17 @@ const WORDMARK_SIZE_CLASS_MAP: Record<WordmarkSize, string> = {
 
 const toneClasses = computed(() => TONE_CLASS_MAP[props.tone]);
 const wordmarkSizeClass = computed(() => WORDMARK_SIZE_CLASS_MAP[props.wordmarkSize]);
+const resolvedCustomLogoUrl = computed(() => props.customLogoUrl.trim());
+const resolvedMarkMode = computed<BrandMarkMode>(() => {
+  if (props.markMode === 'custom' && !resolvedCustomLogoUrl.value) {
+    return 'monogram';
+  }
+  return props.markMode;
+});
+const monogramGlyph = computed(() => resolveBrandMonogram(props.wordmark));
+const monogramLetterClass = computed(() =>
+  props.tone === 'inverse' ? 'brand-monogram-letter-inverse' : 'brand-monogram-letter',
+);
 </script>
 
 <template>
@@ -66,7 +88,43 @@ const wordmarkSizeClass = computed(() => WORDMARK_SIZE_CLASS_MAP[props.wordmarkS
     data-testid="brand-logo"
     class="inline-flex min-w-0 shrink-0 items-center gap-2.5 select-none"
   >
+    <img
+      v-if="resolvedMarkMode === 'custom'"
+      data-testid="brand-logo-mark"
+      :src="resolvedCustomLogoUrl"
+      :width="size"
+      :height="size"
+      :class="['block shrink-0 rounded-[var(--solid-radius-sm)] object-contain', toneClasses.mark]"
+      alt=""
+      aria-hidden="true"
+    />
+
     <svg
+      v-else-if="resolvedMarkMode === 'monogram'"
+      data-testid="brand-logo-mark"
+      :class="['block shrink-0', toneClasses.mark]"
+      :width="size"
+      :height="size"
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect x="2" y="2" width="28" height="28" rx="7" fill="currentColor" />
+      <text
+        x="16"
+        y="16.5"
+        text-anchor="middle"
+        dominant-baseline="central"
+        font-size="16"
+        font-weight="700"
+        :class="monogramLetterClass"
+      >
+        {{ monogramGlyph }}
+      </text>
+    </svg>
+
+    <svg
+      v-else
       data-testid="brand-logo-mark"
       :class="['block shrink-0', toneClasses.mark]"
       :width="size"
@@ -105,6 +163,14 @@ const wordmarkSizeClass = computed(() => WORDMARK_SIZE_CLASS_MAP[props.wordmarkS
 
 .brand-mark-inverse {
   color: var(--solid-brand-panel-on-primary);
+}
+
+.brand-monogram-letter {
+  fill: var(--solid-brand-panel-on-primary);
+}
+
+.brand-monogram-letter-inverse {
+  fill: var(--solid-primary);
 }
 
 .brand-mark-tier-mid {

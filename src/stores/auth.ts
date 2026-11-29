@@ -16,8 +16,9 @@ import { useAppStore } from '@/stores/app';
 import { usePermissionStore } from '@/stores/permission';
 import { useTenantStore } from '@/stores/tenant';
 
-const TENANT_ENABLED_STORAGE_KEY = 'solid-tenant-enabled';
-export const PASSWORD_REMINDER_DISMISS_PREFIX = 'solid-pwd-reminder-dismissed:';
+import { PASSWORD_REMINDER_DISMISS_PREFIX, TENANT_ENABLED_STORAGE_KEY } from '@/config/brand';
+
+export { PASSWORD_REMINDER_DISMISS_PREFIX, TENANT_ENABLED_STORAGE_KEY };
 const SUPER_ADMIN_ROLES = ['super_admin'];
 
 function clearPasswordReminderDismissals(): void {

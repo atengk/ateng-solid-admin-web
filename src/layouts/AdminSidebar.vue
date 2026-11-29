@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ElIcon, ElTooltip } from 'element-plus';
 import { ArrowDown, HomeFilled, Menu as DefaultMenuIcon } from '@element-plus/icons-vue';
 import BrandLogo from '@/components/BrandLogo.vue';
+import { BRAND_CONFIG, SIDEBAR_COLLAPSED_GROUPS_STORAGE_KEY } from '@/config/brand';
 import { usePermissionStore } from '@/stores/permission';
 import type { SidebarMenuGroup } from '@/types/router';
 import { resolveMenuIcon } from '@/utils/icon';
@@ -21,8 +22,6 @@ import {
  * @since 2026-11-25
  */
 defineOptions({ name: 'AdminSidebar' });
-
-const SIDEBAR_COLLAPSED_GROUPS_STORAGE_KEY = 'solid-sidebar-collapsed-groups';
 
 function readCollapsedGroupIds(): string[] {
   if (typeof localStorage === 'undefined') {
@@ -80,7 +79,7 @@ const router = useRouter();
 const permissionStore = usePermissionStore();
 
 const ADMIN_HOME_TITLE = '工作台';
-const appTitle = import.meta.env.VITE_APP_TITLE || 'ateng-solid 管理后台';
+const appTitle = import.meta.env.VITE_APP_TITLE || BRAND_CONFIG.appTitle;
 const isCollapsed = computed<boolean>(() => !props.mobileDrawer && props.collapsed);
 const activeMenuPath = computed<string>(() => route.path || ADMIN_HOME_PATH);
 const brandTooltip = computed<string>(() => `${appTitle} · 点击返回工作台`);

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/BrandLogo.vue';
+import { BRAND_CONFIG } from '@/config/brand';
 
 /**
  * 登录页左侧深岩建筑感品牌面板（方案 C · >= 960px 展示）：
- * 以建筑制图细网格与大尺度「三阶精密基座」结构线稿水印为主视觉，呈现克制简洁的品牌定位。
+ * 以建筑制图细网格与可选「三阶精密基座」结构线稿水印为主视觉，呈现克制简洁的品牌定位。
  *
  * @author Ateng
  * @since 2026-11-26
@@ -19,6 +20,8 @@ defineOptions({ name: 'LoginBrandPanel' });
     <div class="solid-blueprint-grid pointer-events-none absolute inset-0" aria-hidden="true" />
 
     <svg
+      v-if="BRAND_CONFIG.showLoginWatermark"
+      data-testid="login-brand-watermark"
       class="pointer-events-none absolute -right-9 bottom-11 h-[360px] w-[360px]"
       viewBox="0 0 360 360"
       fill="none"
@@ -47,10 +50,10 @@ defineOptions({ name: 'LoginBrandPanel' });
 
     <div class="relative z-10 mt-auto max-w-[340px]">
       <h2 class="m-0 text-[22px] font-semibold leading-snug tracking-tight">
-        稳固底座 · 精密治理
+        {{ BRAND_CONFIG.slogan }}
       </h2>
       <p class="solid-login-aside-sub mt-2 mb-0 text-[13px] leading-relaxed">
-        面向企业级二开场景的统一认证、多租户隔离与系统运维工作台。
+        {{ BRAND_CONFIG.subSlogan }}
       </p>
     </div>
   </aside>

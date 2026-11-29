@@ -21,11 +21,13 @@
   --solid-text-secondary: #475569;
   --solid-text-muted: #64748b;
 
+  /* === BRAND_PRIMARY_TOKENS_START === */
   /* 品牌主色（Light：深钴蓝 #1D4ED8） */
   --solid-primary: #1d4ed8;
   --solid-primary-hover: #1e40af;
   --solid-primary-soft: #eff6ff;
   --solid-primary-border: #bfdbfe;
+  /* === BRAND_PRIMARY_TOKENS_END === */
 
   /* 品牌图形主标双阶透明令牌（确保非文本对比度 >= 3:1） */
   --solid-mark-tertiary-opacity: 0.8;
@@ -80,11 +82,13 @@
     0 12px 28px -6px rgba(15, 23, 42, 0.14), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
   --solid-shadow-focus: 0 0 0 2px var(--solid-bg-surface), 0 0 0 4px var(--solid-primary);
 
+  /* === BRAND_EL_PRIMARY_LIGHT_START === */
   /* Light 态 Element Plus 1~9 级主色阶 */
   --el-color-primary-light-3: #6183e4;
   --el-color-primary-light-5: #8ea7ec;
   --el-color-primary-light-7: #bbcbf3;
   --el-color-primary-light-8: #d2dcf7;
+  /* === BRAND_EL_PRIMARY_LIGHT_END === */
 
   /* 开关关闭态轨道底色（保障 inline-prompt 白字 >= 4.5:1 对比度） */
   --solid-switch-off: #64748b;
@@ -107,11 +111,13 @@ html.dark {
   --solid-text-secondary: #94a3b8;
   --solid-text-muted: #64748b;
 
+  /* === BRAND_PRIMARY_DARK_TOKENS_START === */
   /* Dark 主色：亮钴蓝 #3B82F6 */
   --solid-primary: #3b82f6;
   --solid-primary-hover: #2563eb;
   --solid-primary-soft: rgba(59, 130, 246, 0.14);
   --solid-primary-border: rgba(59, 130, 246, 0.35);
+  /* === BRAND_PRIMARY_DARK_TOKENS_END === */
 
   /* 品牌图形主标 Dark 态双阶透明令牌 */
   --solid-mark-tertiary-opacity: 0.84;
@@ -153,11 +159,13 @@ html.dark {
   --solid-shadow-floating:
     0 14px 32px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(226, 232, 240, 0.16);
 
+  /* === BRAND_EL_PRIMARY_DARK_START === */
   /* Dark 态 Element Plus 1~9 级主色阶 */
   --el-color-primary-light-3: #2e64bc;
   --el-color-primary-light-5: #244b8b;
   --el-color-primary-light-7: #1a3259;
   --el-color-primary-light-8: #152540;
+  /* === BRAND_EL_PRIMARY_DARK_END === */
 
   /* Dark 态 Element Plus 语义按钮/标签辅助色阶（保障 #111827 深色表面禁用态 >= 4.5:1 对比度） */
   --el-color-danger-dark-2: #ef4444;

@@ -8,12 +8,13 @@ import {
   type ThemeMode,
 } from '@atengk/element-plus';
 
-/**
- * 本地持久化 UI 偏好存储键常量（严禁存入任何敏感令牌或业务数据）。
- */
-export const THEME_MODE_STORAGE_KEY = 'solid-theme-mode';
-export const SIDEBAR_COLLAPSED_STORAGE_KEY = 'solid-sidebar-collapsed';
-export const SHOW_TABS_STORAGE_KEY = 'solid-show-tabs';
+import {
+  SHOW_TABS_STORAGE_KEY,
+  SIDEBAR_COLLAPSED_STORAGE_KEY,
+  THEME_MODE_STORAGE_KEY,
+} from '@/config/brand';
+
+export { SHOW_TABS_STORAGE_KEY, SIDEBAR_COLLAPSED_STORAGE_KEY, THEME_MODE_STORAGE_KEY };
 
 let sharedThemeManager: ThemeManager | null = null;
 

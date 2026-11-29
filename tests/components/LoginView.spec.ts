@@ -8,7 +8,9 @@ import AtengElementPlus from '@atengk/element-plus';
 import { BusinessException, type Result } from '@atengk/core';
 import * as authApi from '@/api/auth';
 import type { AdminProfileVO, CaptchaVO, LoginLockDetailVO } from '@/api/auth';
-import { useAuthStore } from '@/stores/auth';
+import { useAuthStore, TENANT_ENABLED_STORAGE_KEY } from '@/stores/auth';
+import { BRAND_CONFIG } from '@/config/brand';
+import { LOGIN_REMEMBER_STORAGE_KEY } from '@/views/login/useLoginAuth';
 import LoginView from '@/views/login/index.vue';
 
 /**
@@ -120,7 +122,7 @@ describe('LoginView (/login)', () => {
     const logoMarks = singleWrapper.findAll('[data-testid="brand-logo-mark"]');
     const wordmarks = singleWrapper.findAll('[data-testid="brand-logo-wordmark"]');
     expect(logoMarks).toHaveLength(2);
-    expect(wordmarks.map(w => w.text())).toEqual(['ateng-solid', 'ateng-solid']);
+    expect(wordmarks.map(w => w.text())).toEqual([BRAND_CONFIG.shortName, BRAND_CONFIG.shortName]);
     expect(logoMarks.some(m => m.classes().includes('brand-mark-dark-panel'))).toBe(true);
     expect(logoMarks.some(m => m.classes().includes('brand-mark-primary'))).toBe(true);
 
@@ -152,7 +154,7 @@ describe('LoginView (/login)', () => {
       expect.objectContaining({ tenantCode: '000000', username: 'superadmin' }),
     );
     // 安全约定：localStorage 中绝不写入明文或可逆密码
-    const rawSaved = localStorage.getItem('solid-login-remember') ?? '';
+    const rawSaved = localStorage.getItem(LOGIN_REMEMBER_STORAGE_KEY) ?? '';
     expect(rawSaved).not.toContain('Ateng@2026');
     expect(router.currentRoute.value.path).toBe('/dashboard');
   });
@@ -418,7 +420,7 @@ describe('LoginView (/login)', () => {
   });
 
   it('renders multi-tenant input immediately on first frame from localStorage cache before getCaptcha settles (#71)', async () => {
-    localStorage.setItem('solid-tenant-enabled', 'true');
+    localStorage.setItem(TENANT_ENABLED_STORAGE_KEY, 'true');
     const cachedPinia = createPinia();
     setActivePinia(cachedPinia);
     const router = createLoginRouter();
@@ -452,7 +454,7 @@ describe('LoginView (/login)', () => {
   });
 
   it('renders neutral runtime mode placeholder on cold start before getCaptcha settles (#71)', async () => {
-    localStorage.removeItem('solid-tenant-enabled');
+    localStorage.removeItem(TENANT_ENABLED_STORAGE_KEY);
     const coldPinia = createPinia();
     setActivePinia(coldPinia);
     const router = createLoginRouter();
