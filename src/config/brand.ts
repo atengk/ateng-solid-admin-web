@@ -42,13 +42,13 @@ export interface BrandConfig {
  * 全站实例品牌单一真源。
  */
 export const BRAND_CONFIG: Readonly<BrandConfig> = {
-  shortName: 'ateng-solid',
-  appTitle: 'ateng-solid 管理后台',
+  shortName: 'Ateng Solid',
+  appTitle: 'Ateng Solid 管理后台',
   metaDescription:
-    'ateng-solid 企业级多租户通用管理后台：支持可开关 SaaS 多租户、RBAC 权限治理、组织架构、动态字典与审计追踪。',
+    'Ateng Solid 企业级多租户通用管理后台：支持可开关 SaaS 多租户、RBAC 权限治理、组织架构、动态字典与审计追踪。',
   slogan: '稳固底座 · 精密治理',
   subSlogan: '面向企业级二开场景的统一认证、多租户隔离与系统运维工作台。',
-  footerBrandText: 'ateng-solid 管理控制台',
+  footerBrandText: 'Ateng Solid 管理控制台',
   version: 'v0.1.0',
   markMode: 'default',
   customLogoUrl: '',

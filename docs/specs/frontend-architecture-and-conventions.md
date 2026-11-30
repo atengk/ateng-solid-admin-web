@@ -60,7 +60,7 @@ ateng-solid-admin-web/
 
 ```ini
 # 应用标题
-VITE_APP_TITLE=ateng-solid 管理后台
+VITE_APP_TITLE=Ateng Solid 管理后台
 
 # 本地开发与预览端口（仅 .env.development / .env.local）
 VITE_PORT=28000

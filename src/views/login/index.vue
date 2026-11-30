@@ -61,7 +61,7 @@ const runtimeModeText = computed<string>(() => {
   if (!tenantModeResolved.value) {
     return '运行模式检测中...';
   }
-  return captcha.tenantEnabled ? 'SaaS 多租户模式' : '单租户默认态 (000000)';
+  return captcha.tenantEnabled ? 'SaaS 多租户模式' : '平台单租户模式';
 });
 
 function detectCapsLock(event: Event): void {
