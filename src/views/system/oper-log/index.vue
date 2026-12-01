@@ -35,7 +35,7 @@ defineOptions({ name: 'SysOperLog' });
 const STORAGE_KEY = 'solid:table:sys-oper-log';
 const DEFAULT_HIDDEN_COLUMNS = ['id', 'traceId', 'browser'] as const;
 const QUERY_FORM_COLS = { xs: 1, sm: 2, md: 3, lg: 5, xl: 5 } as const;
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 
 const pagination = usePagination<OperLogVO, OperLogQuery>(
   params => withDictPreload(['operateType', 'logStatus'], () => getOperLogPage(params)),
@@ -69,7 +69,7 @@ function handleQueryReset(): void {
 </script>
 
 <template>
-  <section data-testid="sys-oper-log-page" class="flex flex-col gap-3">
+  <section data-testid="sys-oper-log-page" :class="pageContainerClass">
     <AtengTable
       :pagination="pagination"
       row-key="id"

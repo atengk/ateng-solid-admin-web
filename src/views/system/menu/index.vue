@@ -57,7 +57,7 @@ const STORAGE_KEY = 'solid:table:sys-menu';
 const router = useRouter();
 const authStore = useAuthStore();
 const permissionStore = usePermissionStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 
 const query = reactive<MenuQuery>({
   title: '',
@@ -221,7 +221,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section data-testid="sys-menu-page" class="flex flex-col gap-3">
+  <section data-testid="sys-menu-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       :data="menuTree"

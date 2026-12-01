@@ -46,7 +46,7 @@ defineOptions({ name: 'SysPost' });
 const STORAGE_KEY = 'solid:table:sys-post';
 
 const authStore = useAuthStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 const tableRef = ref<AtengTableInstance<PostVO>>();
 
 const pagination = usePagination<PostVO, PostQuery>(getPostPage, {
@@ -178,7 +178,7 @@ async function handleDialogSaved(): Promise<void> {
 </script>
 
 <template>
-  <section data-testid="sys-post-page" class="flex flex-col gap-3">
+  <section data-testid="sys-post-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       v-model:selected-rows="selectedRows"

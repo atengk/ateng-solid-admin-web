@@ -1,9 +1,11 @@
 # ADR-0005: 检索复杂度分级单行收口与表格弹性封顶滚动架构
 
-- **状态**：`Accepted`（上游 [`ateng-ui#380`](https://github.com/atengk/ateng-ui/issues/380) 已于 `19f79a7` / `1365732` 闭环并经本地 `yalc` 联调；`admin-web` 全站 12 个列表页已同步收口并通过本地四合一门禁，`dev` 分支已放行提交，合入 `main` 前待 npm 锁版）
+- **状态**：`Partially Superseded`（表格高度策略已由 [ADR-0007](./0007-viewport-filled-fixed-height-table.md) 替代为桌面纯 Flex 满高滚动；检索分级单行收口决策继续有效，且上游 [`ateng-ui#380`](https://github.com/atengk/ateng-ui/issues/380) 已于 `19f79a7` / `1365732` 闭环并经本地 `yalc` 联调）
 - **日期**：2026-11-26
 - **作者**：Ateng
 - **关联范围**：`ateng-ui#380`、`ateng-solid-admin-web` 全站 12 个系统列表页（8 个单分页表 + 2 个无分页树表 + 2 个分栏页）
+
+> **部分替代声明（2026-12-01）**：本文 §2.2 与 §3.2 中的「表格弹性封顶滚动（`autoHeightMode = 'max'`）」策略已由 [ADR-0007](./0007-viewport-filled-fixed-height-table.md) 替代为桌面纯 CSS Flex 容器满高滚动（`autoHeightMode = 'fill'`，经 `'fixed'` 过渡并在 [`ateng-ui#392`](https://github.com/atengk/ateng-ui/issues/392) 落地后升级至 `'fill'`）；本文的**检索复杂度分级单行收口决策（§2.1、§3.1）继续生效**，且 `ateng-ui#380` 新增的底层能力在底座中继续保留。
 
 ---
 

@@ -38,7 +38,7 @@ defineOptions({ name: 'SysTenantPackage' });
 const STORAGE_KEY = 'solid:table:sys-tenant-package';
 
 const authStore = useAuthStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 const tableRef = ref<AtengTableInstance<TenantPackageVO>>();
 const pagination = usePagination<TenantPackageVO, TenantPackageQuery>(getTenantPackagePage, {
   defaultSize: 10,
@@ -162,7 +162,7 @@ onActivated(() => {
 </script>
 
 <template>
-  <section data-testid="sys-tenant-package-page" class="flex flex-col gap-3">
+  <section data-testid="sys-tenant-package-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       v-model:selected-rows="selectedRows"

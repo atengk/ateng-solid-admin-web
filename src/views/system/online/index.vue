@@ -46,7 +46,7 @@ const pagination = usePagination<OnlineSessionVO, OnlineSessionQuery>(getOnlineS
 });
 
 const authStore = useAuthStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 const hasRowActions = computed<boolean>(() => authStore.hasPermission('auth:online:kickout'));
 const kickoutDialogVisible = ref<boolean>(false);
 const pendingSession = ref<OnlineSessionVO | null>(null);
@@ -123,7 +123,7 @@ async function handleConfirmKickout(): Promise<boolean> {
 </script>
 
 <template>
-  <section data-testid="online-session-page" class="flex flex-col gap-3">
+  <section data-testid="online-session-page" :class="pageContainerClass">
     <AtengTable
       :pagination="pagination"
       row-key="sessionId"

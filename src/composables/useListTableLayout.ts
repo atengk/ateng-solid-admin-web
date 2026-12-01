@@ -16,7 +16,7 @@ import {
 import { MOBILE_BREAKPOINT_PX } from '@/layouts/layoutHelper';
 
 /**
- * 列表页检索列数预设与表格弹性封顶高度组合式状态（对齐 ADR-0005）。
+ * 列表页检索列数预设与表格纯 CSS Flex 满高布局组合式状态（对齐 ADR-0005、ADR-0007 与 ateng-ui#392）。
  *
  * @author Ateng
  * @since 2026-11-26
@@ -45,14 +45,14 @@ export const QUERY_COLS_THREE_ITEMS: QueryFormResponsiveCols = {
 };
 
 /**
- * 表格弹性封顶距视口底部预留像素（对齐 AdminLayout `<main class="p-4">` 的 16px 下边距）。
+ * 表格视口偏移预留像素（保留供 `'fixed'`/`'max'` 视口偏移模式复用；当前默认 `'fill'` 纯 Flex 模式不依赖此偏移量）。
  */
 export const TABLE_AUTO_HEIGHT_OFFSET = 16;
 
 /**
- * 列表表格默认视口自适应高度模式（`max-height` 弹性封顶）。
+ * 列表表格默认高度自适应模式（`'fill'` 纯 CSS Flex 容器满高）。
  */
-export const TABLE_AUTO_HEIGHT_MODE: TableAutoHeightMode = 'max';
+export const TABLE_AUTO_HEIGHT_MODE: TableAutoHeightMode = 'fill';
 
 /**
  * 检索表单查询按钮 Loading 防闪烁延迟窗口（ms，对齐 ateng-ui#388）。
@@ -82,20 +82,24 @@ export interface UseListTableLayoutResult {
    */
   isStacked: ComputedRef<boolean>;
   /**
-   * 传给 AtengTable `:auto-height` 的动态值；堆叠态返回 `false` 退回整页自然滚动。
+   * 单栏列表页根容器响应式样式类名（桌面横排态提供 `h-full min-h-0` 打通 Flex 高度链，堆叠态退回自然高度）。
    */
-  tableAutoHeight: ComputedRef<number | false>;
+  pageContainerClass: ComputedRef<string>;
   /**
-   * 传给 AtengTable `:auto-height-mode` 的固定契约模式（`'max'`）。
+   * 传给 AtengTable `:auto-height` 的开关值；桌面横排态返回 `true` 开启 `'fill'` 满高，堆叠态返回 `false` 退回整页自然滚动。
+   */
+  tableAutoHeight: ComputedRef<boolean>;
+  /**
+   * 传给 AtengTable `:auto-height-mode` 的固定契约模式（`'fill'`）。
    */
   tableAutoHeightMode: TableAutoHeightMode;
 }
 
 /**
- * 为列表页提供一致的响应式堆叠判定与 AtengTable 弹性封顶高度控制。
+ * 为列表页提供一致的响应式堆叠判定与 AtengTable 纯 CSS Flex 容器满高控制。
  *
  * @param options 堆叠断点与受控状态配置
- * @returns 响应式堆叠态、`:auto-height` 与 `:auto-height-mode` 绑定值
+ * @returns 响应式堆叠态、根容器类名、`:auto-height` 与 `:auto-height-mode` 绑定值
  */
 export function useListTableLayout(
   options: UseListTableLayoutOptions = {},
@@ -131,12 +135,15 @@ export function useListTableLayout(
     ),
   );
 
-  const tableAutoHeight = computed<number | false>(() =>
-    isStacked.value ? false : TABLE_AUTO_HEIGHT_OFFSET,
+  const pageContainerClass = computed<string>(() =>
+    isStacked.value ? 'flex flex-col gap-3' : 'flex h-full min-h-0 flex-col gap-3',
   );
+
+  const tableAutoHeight = computed<boolean>(() => !isStacked.value);
 
   return {
     isStacked,
+    pageContainerClass,
     tableAutoHeight,
     tableAutoHeightMode: TABLE_AUTO_HEIGHT_MODE,
   };

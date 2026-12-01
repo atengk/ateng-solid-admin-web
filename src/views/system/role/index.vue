@@ -50,7 +50,7 @@ defineOptions({ name: 'SysRole' });
 const STORAGE_KEY = 'solid:table:sys-role';
 
 const authStore = useAuthStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 const tableRef = ref<AtengTableInstance<RoleVO>>();
 const pagination = usePagination<RoleVO, RoleQuery>(
   params => withDictPreload(['dataScopeType'], () => getRolePage(params)),
@@ -176,7 +176,7 @@ async function handleSaved(): Promise<void> {
 </script>
 
 <template>
-  <section data-testid="sys-role-page" class="flex flex-col gap-3">
+  <section data-testid="sys-role-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       v-model:selected-rows="selectedRows"

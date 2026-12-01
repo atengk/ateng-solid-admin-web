@@ -304,7 +304,13 @@ async function handleTableReload(): Promise<void> {
       </template>
 
       <template #second>
-        <div class="flex min-w-0 flex-1 flex-col gap-2.5 pl-0 sm:pl-2">
+        <div
+          data-testid="user-table-pane"
+          :class="[
+            'flex min-w-0 flex-1 flex-col gap-2.5 pl-0 sm:pl-2',
+            !isStackedLayout && 'h-full min-h-0',
+          ]"
+        >
           <AtengTable
             ref="tableRef"
             v-model:selected-rows="selectedRows"

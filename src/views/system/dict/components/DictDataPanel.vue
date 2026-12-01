@@ -58,7 +58,7 @@ const props = withDefaults(
      */
     selectedType: DictTypeVO | null;
     /**
-     * 所属分栏是否处于垂直堆叠布局态（堆叠态关闭表内高度封顶，退回整页滚动）。
+     * 所属分栏是否处于垂直堆叠布局态（堆叠态关闭表内固定铺满，退回整页滚动）。
      */
     stacked?: boolean;
   }>(),
@@ -67,7 +67,7 @@ const props = withDefaults(
   },
 );
 
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout({
+const { isStacked, tableAutoHeight, tableAutoHeightMode } = useListTableLayout({
   stacked: () => props.stacked,
 });
 
@@ -200,7 +200,7 @@ async function handleRefreshActiveCache(): Promise<void> {
   <div class="flex h-full min-h-0 min-w-0 flex-col gap-3 pl-2">
     <div
       v-if="selectedType"
-      class="flex flex-wrap items-center justify-between gap-2 rounded-[var(--solid-radius-md)] border border-border bg-surface-subtle px-3 py-2"
+      class="flex shrink-0 flex-wrap items-center justify-between gap-2 rounded-[var(--solid-radius-md)] border border-border bg-surface-subtle px-3 py-2"
     >
       <div data-testid="dict-active-type-badge" class="flex items-center gap-2 text-sm">
         <span class="font-medium text-ink">{{ selectedType.dictName }}</span>
@@ -223,10 +223,16 @@ async function handleRefreshActiveCache(): Promise<void> {
       </div>
     </div>
 
-    <AtengEmpty
+    <div
       v-if="!selectedType"
-      description="请先在左侧选择或新增一个字典类型，以查看和维护字典数据"
-    />
+      data-testid="dict-data-empty-card"
+      :class="[
+        'flex items-center justify-center rounded-[var(--solid-radius-lg)] border border-border bg-surface p-6',
+        isStacked ? 'min-h-[240px]' : 'min-h-0 flex-1',
+      ]"
+    >
+      <AtengEmpty description="请先在左侧选择或新增一个字典类型，以查看和维护字典数据" />
+    </div>
 
     <AtengTable
       v-else

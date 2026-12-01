@@ -22,7 +22,6 @@ import {
   QUERY_COLS_THREE_ITEMS,
   QUERY_COLS_TWO_ITEMS,
   QUERY_FORM_LOADING_DELAY,
-  TABLE_AUTO_HEIGHT_OFFSET,
   useListTableLayout,
 } from '@/composables/useListTableLayout';
 import { useAuthStore } from '@/stores/auth';
@@ -34,7 +33,7 @@ import OnlineSessionView from '@/views/system/online/index.vue';
 import UserView from '@/views/system/user/index.vue';
 
 /**
- * 列表检索复杂度分级单行收口与表格弹性封顶滚动契约测试（ADR-0005 / ateng-ui#380）。
+ * 列表检索复杂度分级单行收口与表格纯 CSS Flex 满高契约测试（ADR-0005 / ADR-0007 / ateng-ui#392）。
  *
  * @author Ateng
  * @since 2026-11-26
@@ -97,7 +96,7 @@ function createTestRouter(): Router {
   });
 }
 
-describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)', () => {
+describe('useListTableLayout & Tiered Query / Flex Fill Auto-Height Views (ADR-0005 / ADR-0007)', () => {
   let pinia: ReturnType<typeof createPinia>;
   let atengVue: ReturnType<typeof createAtengVue>;
 
@@ -131,7 +130,7 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     vi.restoreAllMocks();
   });
 
-  it('switches tableAutoHeight between 16 and false across viewport thresholds and layout isMobile context', async () => {
+  it('switches tableAutoHeight and pageContainerClass across viewport thresholds and layout isMobile context', async () => {
     const mobileRef = ref(false);
     const Consumer = defineComponent({
       props: {
@@ -145,6 +144,7 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
           'data-stacked': String(this.isStacked),
           'data-height': String(this.tableAutoHeight),
           'data-mode': this.tableAutoHeightMode,
+          'data-page-class': this.pageContainerClass,
         });
       },
     });
@@ -179,13 +179,16 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     await flushPromises();
 
     expect(wrapper.attributes('data-stacked')).toBe('false');
-    expect(wrapper.attributes('data-height')).toBe(String(TABLE_AUTO_HEIGHT_OFFSET));
-    expect(wrapper.attributes('data-mode')).toBe('max');
+    expect(wrapper.attributes('data-height')).toBe('true');
+    expect(wrapper.attributes('data-mode')).toBe('fill');
+    expect(wrapper.attributes('data-page-class')).toContain('h-full');
+    expect(wrapper.attributes('data-page-class')).toContain('min-h-0');
 
     setViewportWidth(1024);
     await flushPromises();
     expect(wrapper.attributes('data-stacked')).toBe('true');
     expect(wrapper.attributes('data-height')).toBe('false');
+    expect(wrapper.attributes('data-page-class')).toBe('flex flex-col gap-3');
 
     wrapper.unmount();
     expect(removeSpy).toHaveBeenCalledWith('resize', expect.any(Function));
@@ -194,15 +197,17 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     await flushPromises();
     setViewportWidth(1440);
     await flushPromises();
-    expect(layoutWrapper.attributes('data-height')).toBe(String(TABLE_AUTO_HEIGHT_OFFSET));
+    expect(layoutWrapper.attributes('data-height')).toBe('true');
+    expect(layoutWrapper.attributes('data-page-class')).toContain('h-full');
 
     mobileRef.value = true;
     await flushPromises();
     expect(layoutWrapper.attributes('data-stacked')).toBe('true');
     expect(layoutWrapper.attributes('data-height')).toBe('false');
+    expect(layoutWrapper.attributes('data-page-class')).toBe('flex flex-col gap-3');
   });
 
-  it('configures 3-item MenuView and 2-item OnlineSessionView as single-row non-collapsible with max autoHeight', async () => {
+  it('configures 3-item MenuView and 2-item OnlineSessionView as single-row non-collapsible with fill autoHeight', async () => {
     const router = createTestRouter();
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
     await useAuthStore().fetchUserInfo();
@@ -234,6 +239,10 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     );
     await flushPromises();
 
+    const menuSection = menuWrapper.find('[data-testid="sys-menu-page"]');
+    expect(menuSection.classes()).toContain('h-full');
+    expect(menuSection.classes()).toContain('min-h-0');
+
     const menuQueryForm = menuWrapper.findComponent({ name: 'AtengQueryForm' });
     expect(menuQueryForm.props('cols')).toEqual(QUERY_COLS_THREE_ITEMS);
     expect(menuQueryForm.props('defaultCollapsed')).toBe(false);
@@ -241,12 +250,13 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     expect(menuWrapper.find('.at-query-form__collapse-btn').exists()).toBe(false);
 
     const menuTable = menuWrapper.findComponent({ name: 'AtengTable' });
-    expect(menuTable.props('autoHeight')).toBe(TABLE_AUTO_HEIGHT_OFFSET);
-    expect(menuTable.props('autoHeightMode')).toBe('max');
+    expect(menuTable.props('autoHeight')).toBe(true);
+    expect(menuTable.props('autoHeightMode')).toBe('fill');
+    expect(menuTable.classes()).toContain('at-table--auto-height-fill');
 
     const menuElTable = menuTable.findComponent({ name: 'ElTable' });
-    expect(menuElTable.props('height')).toBeUndefined();
-    expect(menuElTable.props('maxHeight')).toBeTypeOf('number');
+    expect(menuElTable.props('height')).toBe('100%');
+    expect(menuElTable.props('maxHeight')).toBeUndefined();
 
     vi.spyOn(authApi, 'getOnlineSessionPage').mockResolvedValue({
       records: [],
@@ -265,6 +275,10 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     );
     await flushPromises();
 
+    const onlineSection = onlineWrapper.find('[data-testid="online-session-page"]');
+    expect(onlineSection.classes()).toContain('h-full');
+    expect(onlineSection.classes()).toContain('min-h-0');
+
     const onlineQueryForm = onlineWrapper.findComponent({ name: 'AtengQueryForm' });
     expect(onlineQueryForm.props('cols')).toEqual(QUERY_COLS_TWO_ITEMS);
     expect(onlineQueryForm.props('defaultCollapsed')).toBe(false);
@@ -272,12 +286,13 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     expect(onlineWrapper.find('.at-query-form__collapse-btn').exists()).toBe(false);
 
     const onlineTable = onlineWrapper.findComponent({ name: 'AtengTable' });
-    expect(onlineTable.props('autoHeight')).toBe(TABLE_AUTO_HEIGHT_OFFSET);
-    expect(onlineTable.props('autoHeightMode')).toBe('max');
+    expect(onlineTable.props('autoHeight')).toBe(true);
+    expect(onlineTable.props('autoHeightMode')).toBe('fill');
 
     setViewportWidth(640);
     await flushPromises();
     expect(onlineTable.props('autoHeight')).toBe(false);
+    expect(onlineSection.classes()).not.toContain('h-full');
   });
 
   it('applies viewport bounds and stacked fallback on DictView and UserView split layouts', async () => {
@@ -320,6 +335,7 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
     const dictSection = dictWrapper.find('[data-testid="sys-dict-page"]');
     expect(dictSection.classes()).toContain('h-full');
     expect(dictSection.classes()).toContain('min-h-0');
+    expect(dictWrapper.find('.shrink-0 [data-testid="dict-active-type-badge"]').exists()).toBe(true);
 
     const dictQueries = dictWrapper.findAllComponents({ name: 'AtengQueryForm' });
     expect(dictQueries).toHaveLength(2);
@@ -332,10 +348,10 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
 
     const dictTables = dictWrapper.findAllComponents({ name: 'AtengTable' });
     expect(dictTables).toHaveLength(2);
-    expect(dictTables[0]!.props('autoHeight')).toBe(TABLE_AUTO_HEIGHT_OFFSET);
-    expect(dictTables[0]!.props('autoHeightMode')).toBe('max');
-    expect(dictTables[1]!.props('autoHeight')).toBe(TABLE_AUTO_HEIGHT_OFFSET);
-    expect(dictTables[1]!.props('autoHeightMode')).toBe('max');
+    expect(dictTables[0]!.props('autoHeight')).toBe(true);
+    expect(dictTables[0]!.props('autoHeightMode')).toBe('fill');
+    expect(dictTables[1]!.props('autoHeight')).toBe(true);
+    expect(dictTables[1]!.props('autoHeightMode')).toBe('fill');
 
     setViewportWidth(980);
     await flushPromises();
@@ -364,16 +380,54 @@ describe('useListTableLayout & Tiered Query / Max Auto-Height Views (ADR-0005)',
 
     const userSection = userWrapper.find('[data-testid="sys-user-page"]');
     expect(userSection.classes()).toContain('h-full');
+    const userTablePane = userWrapper.find('[data-testid="user-table-pane"]');
+    expect(userTablePane.classes()).toContain('h-full');
+    expect(userTablePane.classes()).toContain('min-h-0');
     expect(userWrapper.findComponent({ name: 'AtengQueryForm' }).props('defaultCollapsed')).toBe(
       true,
     );
     const userTable = userWrapper.findComponent({ name: 'AtengTable' });
-    expect(userTable.props('autoHeight')).toBe(TABLE_AUTO_HEIGHT_OFFSET);
-    expect(userTable.props('autoHeightMode')).toBe('max');
+    expect(userTable.props('autoHeight')).toBe(true);
+    expect(userTable.props('autoHeightMode')).toBe('fill');
 
     setViewportWidth(820);
     await flushPromises();
     expect(userSection.classes()).toContain('min-h-[580px]');
+    expect(userTablePane.classes()).not.toContain('h-full');
     expect(userTable.props('autoHeight')).toBe(false);
+  });
+
+  it('fills DictDataPanel empty card height on desktop and falls back to min-h-[240px] when stacked', async () => {
+    const router = createTestRouter();
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
+    await useAuthStore().fetchUserInfo();
+
+    vi.spyOn(dictApi, 'getDictTypePage').mockResolvedValue({
+      records: [],
+      total: 0,
+      size: 10,
+      current: 1,
+      pages: 0,
+    });
+
+    await router.push('/system/dict');
+    await router.isReady();
+    const dictWrapper = trackWrapper(
+      mount(DictView, {
+        global: { plugins: [pinia, router, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    const emptyCard = dictWrapper.find('[data-testid="dict-data-empty-card"]');
+    expect(emptyCard.exists()).toBe(true);
+    expect(emptyCard.classes()).toContain('flex-1');
+    expect(emptyCard.classes()).toContain('min-h-0');
+    expect(emptyCard.classes()).not.toContain('min-h-[240px]');
+
+    setViewportWidth(980);
+    await flushPromises();
+    expect(emptyCard.classes()).toContain('min-h-[240px]');
+    expect(emptyCard.classes()).not.toContain('flex-1');
   });
 });

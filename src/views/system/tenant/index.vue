@@ -58,7 +58,7 @@ const DEFAULT_HIDDEN_COLUMNS = ['id', 'createTime'] as const;
 
 const authStore = useAuthStore();
 const tenantStore = useTenantStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 const tableRef = ref<AtengTableInstance<TenantVO>>();
 const pagination = usePagination<TenantVO, TenantQuery>(getTenantPage, { defaultSize: 10 });
 const selectedRows = ref<TenantVO[]>([]);
@@ -232,7 +232,7 @@ async function handleTenantCreated(payload: CreateTenantVO): Promise<void> {
 </script>
 
 <template>
-  <section data-testid="sys-tenant-page" class="flex flex-col gap-3">
+  <section data-testid="sys-tenant-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       v-model:selected-rows="selectedRows"

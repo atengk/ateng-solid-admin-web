@@ -45,7 +45,7 @@ defineOptions({ name: 'SysDept' });
 const STORAGE_KEY = 'solid:table:sys-dept';
 
 const authStore = useAuthStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 
 const query = reactive<DeptQuery>({
   deptName: '',
@@ -212,7 +212,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <section data-testid="dept-page" class="flex flex-col gap-3">
+  <section data-testid="dept-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       :data="deptTree"

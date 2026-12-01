@@ -33,7 +33,7 @@ defineOptions({ name: 'SysConfig' });
 const STORAGE_KEY = 'solid:table:sys-config';
 
 const authStore = useAuthStore();
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 const tableRef = ref<AtengTableInstance<ConfigVO>>();
 
 const hasRowActions = computed<boolean>(() =>
@@ -129,7 +129,7 @@ async function handleDialogSaved(): Promise<void> {
 </script>
 
 <template>
-  <section data-testid="sys-config-page" class="flex flex-col gap-3">
+  <section data-testid="sys-config-page" :class="pageContainerClass">
     <AtengTable
       ref="tableRef"
       v-model:selected-rows="selectedRows"

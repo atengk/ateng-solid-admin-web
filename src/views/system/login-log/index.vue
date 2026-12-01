@@ -31,7 +31,7 @@ defineOptions({ name: 'SysLoginLog' });
 const STORAGE_KEY = 'solid:table:sys-login-log';
 const DEFAULT_HIDDEN_COLUMNS = ['id', 'traceId', 'loginType'] as const;
 const QUERY_FORM_COLS = { xs: 1, sm: 2, md: 3, lg: 4, xl: 4 } as const;
-const { tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
 
 const pagination = usePagination<LoginLogVO, LoginLogQuery>(
   params => withDictPreload(['logStatus'], () => getLoginLogPage(params)),
@@ -57,7 +57,7 @@ function handleQueryReset(): void {
 </script>
 
 <template>
-  <section data-testid="sys-login-log-page" class="flex flex-col gap-3">
+  <section data-testid="sys-login-log-page" :class="pageContainerClass">
     <AtengTable
       :pagination="pagination"
       row-key="id"
