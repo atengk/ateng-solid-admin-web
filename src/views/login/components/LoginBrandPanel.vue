@@ -48,7 +48,7 @@ defineOptions({ name: 'LoginBrandPanel' });
       <BrandLogo :size="26" tone="dark-panel" wordmark-size="md" />
     </div>
 
-    <div class="relative z-10 mt-auto max-w-[340px]">
+    <div class="relative z-10 mt-auto">
       <h2 class="m-0 text-[22px] font-semibold leading-snug tracking-tight">
         {{ BRAND_CONFIG.slogan }}
       </h2>

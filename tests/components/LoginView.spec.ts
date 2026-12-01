@@ -128,11 +128,15 @@ describe('LoginView (/login)', () => {
 
     // 校验方案 C 建筑双栏结构与信息降噪规范：单一 ThemeToggle、无必填星号与技术行话、卡外页脚呈单租户态
     expect(singleWrapper.find('[data-testid="login-brand-panel"]').exists()).toBe(true);
+    expect(singleWrapper.find('[data-testid="login-brand-panel"]').text()).toContain(
+      '企业级统一认证、多租户与系统运维工作台',
+    );
     expect(singleWrapper.findAll('[data-testid="theme-toggle-btn"]')).toHaveLength(1);
     expect(singleWrapper.find('[data-testid="login-footer"]').text()).toContain(
       '平台单租户模式',
     );
     expect(singleWrapper.text()).toContain('请输入账号凭据以进入控制台');
+    expect(singleWrapper.find('[data-testid="login-remember-checkbox"]').text().trim()).toBe('记住账号');
     expect(singleWrapper.text()).not.toContain('会话令牌严格按租户作用域隔离');
     expect(singleWrapper.findAll('.el-form-item.is-no-asterisk').length).toBeGreaterThanOrEqual(2);
 
@@ -186,6 +190,9 @@ describe('LoginView (/login)', () => {
     expect((tenantInput.element as HTMLInputElement).value).toBe('000000');
     expect(multiWrapper.find('[data-testid="login-footer"]').text()).toContain('SaaS 多租户模式');
     expect(multiWrapper.text()).toContain('请输入租户编码与账号凭据以进入控制台');
+    expect(multiWrapper.find('[data-testid="login-remember-checkbox"]').text().trim()).toBe(
+      '记住账号与租户',
+    );
 
     // 仅空格的验证码不可绕过客户端必填校验
     await multiWrapper.find('[data-testid="login-username-input"]').setValue('superadmin');
@@ -444,6 +451,9 @@ describe('LoginView (/login)', () => {
 
     // getCaptcha 尚未返回时，应依据已知缓存直接渲染多租户输入框与模式标识，避免首帧闪变
     expect(wrapper.find('[data-testid="login-tenant-input"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="login-remember-checkbox"]').text().trim()).toBe(
+      '记住账号与租户',
+    );
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('SaaS 多租户模式');
 
     resolveCaptcha(createCaptchaPayload({ enabled: true, tenantEnabled: true }));
@@ -478,6 +488,7 @@ describe('LoginView (/login)', () => {
 
     // 冷启动且无本地缓存时，页脚显示中性检测文案而非错标为单租户模式
     expect(wrapper.find('[data-testid="login-tenant-input"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="login-remember-checkbox"]').text().trim()).toBe('记住账号');
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('运行模式检测中...');
     expect(wrapper.find('[data-testid="login-footer"]').text()).not.toContain('平台单租户模式');
 
@@ -485,6 +496,9 @@ describe('LoginView (/login)', () => {
     await flushPromises();
 
     expect(wrapper.find('[data-testid="login-tenant-input"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="login-remember-checkbox"]').text().trim()).toBe(
+      '记住账号与租户',
+    );
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('SaaS 多租户模式');
   });
 });

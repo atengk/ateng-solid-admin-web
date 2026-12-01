@@ -127,10 +127,7 @@ async function handleSubmit(): Promise<void> {
     // 后端已全端注销该账号会话，前端直接清理本地凭据并跳转 /login
     await authStore.logout({ remote: false, router });
   } catch (error) {
-    submitError.value = resolveContextualErrorMessage(
-      error,
-      '修改密码失败，请核对当前密码后重试',
-    );
+    submitError.value = resolveContextualErrorMessage(error, '修改密码失败，请核对当前密码后重试');
   } finally {
     submitting.value = false;
   }
@@ -167,25 +164,26 @@ defineExpose({
       </el-form-item>
 
       <el-form-item label="新密码" prop="newPassword">
-        <el-input
-          v-model="form.newPassword"
-          data-testid="profile-new-password-input"
-          type="password"
-          show-password
-          maxlength="20"
-          autocomplete="new-password"
-          placeholder="请输入 8~20 位强口令"
-          :prefix-icon="Lock"
-        />
+        <div class="flex w-full flex-col gap-1.5">
+          <el-input
+            v-model="form.newPassword"
+            data-testid="profile-new-password-input"
+            type="password"
+            show-password
+            maxlength="20"
+            autocomplete="new-password"
+            placeholder="请输入 8~20 位强口令"
+            :prefix-icon="Lock"
+          />
 
-        <PasswordPolicyChecklist
-          :password="form.newPassword"
-          layout="list"
-          :extra-rules="[
-            { key: 'different', label: '不能与当前密码完全一致', passed: isDifferentFromOld },
-          ]"
-          test-id="profile-password-policy"
-        />
+          <PasswordPolicyChecklist
+            :password="form.newPassword"
+            :extra-rules="[
+              { key: 'different', label: '不能与当前密码完全一致', passed: isDifferentFromOld },
+            ]"
+            test-id="profile-password-policy"
+          />
+        </div>
       </el-form-item>
 
       <el-form-item label="确认新密码" prop="confirmPassword">

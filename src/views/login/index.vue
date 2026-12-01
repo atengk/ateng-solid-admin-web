@@ -57,6 +57,10 @@ const subtitleText = computed<string>(() =>
     : '请输入账号凭据以进入控制台',
 );
 
+const rememberAccountText = computed<string>(() =>
+  tenantModeResolved.value && captcha.tenantEnabled ? '记住账号与租户' : '记住账号',
+);
+
 const runtimeModeText = computed<string>(() => {
   if (!tenantModeResolved.value) {
     return '运行模式检测中...';
@@ -238,7 +242,7 @@ function handleEnterKey(event: Event): void {
 
             <div class="mb-5 flex items-center justify-start text-[13px] text-ink-regular">
               <el-checkbox v-model="rememberAccount" name="rememberAccount" data-testid="login-remember-checkbox">
-                记住登录账号
+                {{ rememberAccountText }}
               </el-checkbox>
             </div>
 

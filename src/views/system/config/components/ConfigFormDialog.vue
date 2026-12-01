@@ -21,10 +21,7 @@ import FormErrorBanner from '@/components/FormErrorBanner.vue';
 import PasswordPolicyChecklist from '@/components/PasswordPolicyChecklist.vue';
 import { useDetailDialogState } from '@/composables/useDetailDialogState';
 import { withDictPreload } from '@/utils/dict';
-import {
-  evaluatePasswordPolicy,
-  PASSWORD_POLICY_SHORT_MESSAGE,
-} from '@/utils/password';
+import { evaluatePasswordPolicy, PASSWORD_POLICY_SHORT_MESSAGE } from '@/utils/password';
 
 /**
  * 系统参数新增/编辑表单弹窗（560px）：
@@ -293,7 +290,7 @@ async function handleBeforeConfirm(): Promise<boolean> {
         </el-form-item>
 
         <el-form-item label="参数键值" prop="configValue">
-          <div class="flex w-full flex-col gap-2">
+          <div class="flex w-full flex-col gap-1.5">
             <el-input
               v-model="form.configValue"
               data-testid="config-form-value"

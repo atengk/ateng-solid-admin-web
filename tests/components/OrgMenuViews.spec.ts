@@ -367,6 +367,49 @@ describe('Dept / Post / Menu views and helpers', () => {
     expect(treeSpy).toHaveBeenCalledTimes(3);
   });
 
+  it('renders tree indent placeholder for top-level leaf departments alongside expandable root rows (#391)', async () => {
+    const router = createOrgRouter();
+    await router.push('/system/dept');
+    await router.isReady();
+
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
+    vi.spyOn(deptApi, 'getDeptTree').mockResolvedValue([
+      ...createSampleDeptTree(),
+      {
+        id: 'Z',
+        parentId: '0',
+        ancestors: '0',
+        deptName: '顶层独立部门',
+        sort: 99,
+        leaderUserId: null,
+        leaderNickname: null,
+        leaderUsername: null,
+        phone: null,
+        email: null,
+        status: 0,
+        createTime: '2026-11-30 10:00:00',
+        children: [],
+      },
+    ]);
+
+    const wrapper = trackWrapper(
+      mount(DeptView, {
+        global: { plugins: [pinia, router, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    const rows = wrapper.findAll('.el-table__body tbody tr');
+    const rootWithChildrenRow = rows.find(row => row.text().includes('平台总部'));
+    const topLevelLeafRow = rows.find(row => row.text().includes('顶层独立部门'));
+
+    expect(rootWithChildrenRow).toBeDefined();
+    expect(topLevelLeafRow).toBeDefined();
+    expect(rootWithChildrenRow?.find('td .el-table__expand-icon').exists()).toBe(true);
+    expect(topLevelLeafRow?.find('td .el-table__placeholder').exists()).toBe(true);
+    expect(topLevelLeafRow?.find('td .el-table__expand-icon').exists()).toBe(false);
+  });
+
   it('loads paginated posts, edits with 102002 guard, creates post, toggles status, and batch-deletes via deletePosts', async () => {
     const router = createOrgRouter();
     await router.push('/system/post');
@@ -990,21 +1033,19 @@ describe('Dept / Post / Menu views and helpers', () => {
     await router.isReady();
 
     let resolveSlowSearch!: (list: userApi.UserOptionVO[]) => void;
-    const userOptSpy = vi
-      .spyOn(userApi, 'getUserOptions')
-      .mockImplementation(async keyword => {
-        if (keyword === '慢查询') {
-          return new Promise(resolve => {
-            resolveSlowSearch = resolve;
-          });
-        }
-        return keyword
-          ? [{ userId: '1002', username: 'linyun', nickname: '林芸' }]
-          : [
-              { userId: '1001', username: 'chenmo', nickname: '陈默' },
-              { userId: '1002', username: 'linyun', nickname: '林芸' },
-            ];
-      });
+    const userOptSpy = vi.spyOn(userApi, 'getUserOptions').mockImplementation(async keyword => {
+      if (keyword === '慢查询') {
+        return new Promise(resolve => {
+          resolveSlowSearch = resolve;
+        });
+      }
+      return keyword
+        ? [{ userId: '1002', username: 'linyun', nickname: '林芸' }]
+        : [
+            { userId: '1001', username: 'chenmo', nickname: '陈默' },
+            { userId: '1002', username: 'linyun', nickname: '林芸' },
+          ];
+    });
     vi.spyOn(deptApi, 'getDeptDetail').mockResolvedValue({
       id: 'B',
       parentId: 'A',

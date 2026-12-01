@@ -80,15 +80,19 @@ describe('evaluatePasswordPolicy & PasswordPolicyChecklist', () => {
       global: { plugins: [ElementPlus] },
     });
 
-    expect(wrapper.text()).toContain('3/20');
+    expect(wrapper.text()).toContain('(3/20)');
     expect(wrapper.text()).toContain('1 / 3 类');
     expect(wrapper.text()).toContain('无空白字符');
     expect(wrapper.text()).toContain('不能与当前密码完全一致');
+    expect(wrapper.classes()).toContain('border');
+    expect(wrapper.classes()).toContain('border-border');
     expect(wrapper.find('[data-testid="pwd-checklist-lower"]').classes()).toContain('font-medium');
-    expect(wrapper.find('[data-testid="pwd-checklist-upper"]').classes()).not.toContain('font-medium');
+    expect(wrapper.find('[data-testid="pwd-checklist-upper"]').classes()).not.toContain(
+      'font-medium',
+    );
 
     await wrapper.setProps({ password: 'Abc 1234' });
-    expect(wrapper.text()).toContain('8/20');
+    expect(wrapper.text()).toContain('(8/20)');
     expect(wrapper.text()).toContain('检测到空白字符，请删除');
     expect(wrapper.text()).toContain('3 / 3 类 · 已达标');
     expect(wrapper.find('[data-testid="pwd-checklist-upper"]').classes()).toContain('font-medium');

@@ -52,16 +52,6 @@ const lengthStatusClass = computed<string>(() => {
   return 'text-ink-secondary';
 });
 
-const lengthBadgeClass = computed<string>(() => {
-  if (policy.value.lengthOk) {
-    return 'bg-[var(--solid-success-soft)] text-[var(--solid-success)]';
-  }
-  if (policy.value.length > PASSWORD_MAX_LENGTH) {
-    return 'bg-[var(--solid-danger-soft)] text-[var(--solid-danger)]';
-  }
-  return 'bg-surface-subtle text-ink-secondary';
-});
-
 const whitespaceState = computed<'error' | 'passed' | 'clean' | 'idle'>(() => {
   if (policy.value.hasWhitespace) {
     return 'error';
@@ -96,11 +86,10 @@ const categoryChips = computed(() => [
 <template>
   <div
     :data-testid="testId"
-    class="box-border flex w-full flex-col gap-1.5 text-xs"
-    :class="layout === 'list' ? 'mt-2' : ''"
+    class="box-border mt-1 flex w-full flex-col gap-1.5 rounded-[var(--solid-radius-md)] border border-border bg-canvas/70 px-3 py-2 text-xs"
   >
     <!-- 基础硬性约束行：长度计数器 + 空白字符防护 -->
-    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+    <div class="flex flex-wrap items-center justify-between gap-2">
       <span class="inline-flex items-center gap-1.5 leading-snug" :class="lengthStatusClass">
         <el-icon v-if="policy.lengthOk" :size="13"><Check /></el-icon>
         <el-icon v-else-if="policy.length > PASSWORD_MAX_LENGTH" :size="13"><Warning /></el-icon>
@@ -110,11 +99,8 @@ const categoryChips = computed(() => [
           class="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-current opacity-65"
         />
         <span>8~20 位</span>
-        <span
-          class="font-mono-data inline-flex h-[18px] items-center rounded-[var(--solid-radius-sm)] px-1.5 text-xs leading-none"
-          :class="lengthBadgeClass"
-        >
-          {{ policy.length }}/{{ PASSWORD_MAX_LENGTH }}
+        <span class="font-mono-data tabular-nums opacity-85">
+          ({{ policy.length }}/{{ PASSWORD_MAX_LENGTH }})
         </span>
       </span>
 
@@ -129,10 +115,7 @@ const categoryChips = computed(() => [
         "
       >
         <el-icon v-if="whitespaceState === 'error'" :size="13"><Warning /></el-icon>
-        <el-icon
-          v-else-if="whitespaceState === 'passed' || whitespaceState === 'clean'"
-          :size="13"
-        >
+        <el-icon v-else-if="whitespaceState === 'passed' || whitespaceState === 'clean'" :size="13">
           <Check />
         </el-icon>
         <span
@@ -144,53 +127,38 @@ const categoryChips = computed(() => [
       </span>
     </div>
 
-    <!-- 4 选 3 字符组合矩阵 -->
+    <!-- 4 选 3 字符组合进度与芯片矩阵 -->
     <div
-      class="flex flex-col gap-1.5 rounded-[var(--solid-radius-md)] border border-border-subtle bg-canvas/70 px-2.5 py-2"
+      class="flex items-center justify-between gap-2 leading-snug"
+      :class="
+        policy.categoriesOk ? 'text-[var(--solid-success)] font-medium' : 'text-ink-secondary'
+      "
     >
-      <div
-        class="flex items-center justify-between gap-2 leading-snug"
-        :class="policy.categoriesOk ? 'text-[var(--solid-success)] font-medium' : 'text-ink-secondary'"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <el-icon v-if="policy.categoriesOk" :size="13"><Check /></el-icon>
-          <span
-            v-else
-            aria-hidden="true"
-            class="inline-block h-2.5 w-2.5 shrink-0 rounded-full border border-current opacity-65"
-          />
-          <span>字符组合至少 3 类</span>
-        </span>
-        <span class="tabular-nums">
-          {{ policy.categoryCount }} / 3 类{{ policy.categoriesOk ? ' · 已达标' : '' }}
-        </span>
-      </div>
+      <span>字符组合至少 3 类</span>
+      <span class="tabular-nums">
+        {{ policy.categoryCount }} / 3 类{{ policy.categoriesOk ? ' · 已达标' : '' }}
+      </span>
+    </div>
 
-      <div class="grid grid-cols-[repeat(auto-fit,minmax(74px,1fr))] gap-1.5">
-        <span
-          v-for="chip in categoryChips"
-          :key="chip.key"
-          :data-testid="testId ? `${testId}-${chip.key}` : undefined"
-          class="inline-flex h-6 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--solid-radius-sm)] border px-1.5 text-xs transition-colors"
-          :class="
-            chip.hit
-              ? 'border-[var(--solid-success-border)] bg-[var(--solid-success-soft)] text-[var(--solid-success)] font-medium'
-              : policy.categoriesOk
-                ? 'border-dashed border-border bg-surface text-ink-muted opacity-70'
-                : 'border-border bg-surface text-ink-secondary'
-          "
-        >
-          <el-icon v-if="chip.hit" :size="12"><Check /></el-icon>
-          <span>{{ chip.label }}</span>
-        </span>
-      </div>
+    <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+      <span
+        v-for="chip in categoryChips"
+        :key="chip.key"
+        :data-testid="testId ? `${testId}-${chip.key}` : undefined"
+        class="inline-flex h-6 items-center justify-center gap-1 whitespace-nowrap rounded-[var(--solid-radius-sm)] border px-1.5 text-xs transition-colors"
+        :class="
+          chip.hit
+            ? 'border-[var(--solid-success-border)] bg-[var(--solid-success-soft)] font-medium text-[var(--solid-success)]'
+            : 'border-border bg-surface text-ink-secondary'
+        "
+      >
+        <el-icon v-if="chip.hit" :size="12"><Check /></el-icon>
+        <span>{{ chip.label }}</span>
+      </span>
     </div>
 
     <!-- 场景追加约束（如个人中心不能与当前密码一致） -->
-    <ul
-      v-if="extraRules?.length"
-      class="m-0 flex list-none flex-col gap-1 p-0 pt-0.5"
-    >
+    <ul v-if="extraRules?.length" class="m-0 flex list-none flex-col gap-1 p-0 pt-0.5">
       <li
         v-for="item in extraRules"
         :key="item.key"
