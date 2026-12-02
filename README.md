@@ -1,12 +1,149 @@
-# ateng-solid-admin-web 管理后台前端工程
+# ateng-solid-admin-web
 
-**ateng-solid-admin-web** 是 **ateng-solid** 全端开源上层框架的管理后台 Web 前端工程，基于 [`ateng-ui`](https://github.com/atengk/ateng-ui) 基础设施套件（`@atengk/core`、`@atengk/vue`、`@atengk/element-plus`）与 **TailwindCSS v4（禁用 Preflight）+ `Precision Slate & Cobalt` 自有令牌**混合样式架构构建。
+> **ateng-solid 全端企业级上层应用框架的自研管理后台 Web 前端工程** —— 基于 [`ateng-ui`](https://github.com/atengk/ateng-ui) 基础设施套件（`@atengk/core`、`@atengk/vue`、`@atengk/element-plus`）与 **TailwindCSS v4（禁用 Preflight）+ `Precision Slate & Cobalt` 自有令牌**混合样式架构构建，默认端口 `28000`，以零外部包依赖与手写强类型 `src/api/*` 契约透明兼容单体与 Cloud 微服务双态后端。
 
-> `Spec 1` ~ `Spec 4` 全量能力已交付并通过 Vitest 三层离线自洽单测与四合一门禁：覆盖 `Spec 1`（`Precision Slate & Cobalt` 设计令牌、三单例 HTTP、双轨字典与隔离基线）、`Spec 2`（方案 A 轻量布局壳与 `/login`、`/dashboard`、`/profile`、`/system/online`）、`Spec 3`（组织与 RBAC 全套视图 `/system/{dept,post,menu,role,user}` 含 Fesod 500 行导入批注导出，以及可开关 SaaS `/system/{tenant,tenant-package}` 含缩减裁剪预览）与 `Spec 4`（`/system/{dict,config,oper-log,login-log}`）。
+[![Frontend CI](https://github.com/atengk/ateng-solid-admin-web/actions/workflows/ci.yml/badge.svg)](https://github.com/atengk/ateng-solid-admin-web/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/atengk/ateng-solid-admin-web?style=flat-square&color=blue)](https://github.com/atengk/ateng-solid-admin-web/releases)
+[![GHCR](https://img.shields.io/badge/GHCR-ateng--solid--admin--web-0ea5e9?style=flat-square)](https://github.com/atengk/ateng-solid-admin-web/pkgs/container/ateng-solid-admin-web)
+[![Vue](https://img.shields.io/badge/Vue-3.5+-42b883.svg?style=flat-square)](https://vuejs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict-3178c6.svg?style=flat-square)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6+-646cff.svg?style=flat-square)](https://vitejs.dev/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-v4%20(No%20Preflight)-06b6d4.svg?style=flat-square)](https://tailwindcss.com/)
+[![AI-Ready](https://img.shields.io/badge/AI--Ready-llms.txt-00b4d8.svg?style=flat-square)](./llms.txt)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg?style=flat-square)](./LICENSE)
 
 ---
 
-## 0. 已落地前端基线全景速查矩阵 (`Spec 1` ~ `Spec 4` 全量基线)
+## 界面预览
+
+> 基于 `1440×900` 桌面列宽基准与多租户开启态实拍，支持 `Precision Slate & Cobalt` 浅色 / 暗黑双态主题切换。
+
+| 认证登录（浅色 · 图形验证码与多租户） | 工作台首页（浅色 · 租户切换与快捷导航） |
+| :---: | :---: |
+| ![认证登录](./docs/assets/screenshots/login-light.webp) | ![工作台首页](./docs/assets/screenshots/dashboard-light.webp) |
+
+<details>
+<summary>展开查看其余 6 张核心业务与暗黑模式界面截图</summary>
+
+| 用户管理（左部门树 + 右分栏脱敏列表） | 菜单权限（树表与双向图标） |
+| :---: | :---: |
+| ![用户管理](./docs/assets/screenshots/user-management-light.webp) | ![菜单权限](./docs/assets/screenshots/menu-management-light.webp) |
+| **动态数据字典（同屏双面板）** | **多租户管理（平台租户与切换器）** |
+| ![动态数据字典](./docs/assets/screenshots/dict-management-light.webp) | ![多租户管理](./docs/assets/screenshots/tenant-management-light.webp) |
+| **登录审计日志（只读检索与终端指纹）** | **暗黑模式（用户管理深色令牌态）** |
+| ![登录审计日志](./docs/assets/screenshots/login-log-light.webp) | ![暗黑模式](./docs/assets/screenshots/user-management-dark.webp) |
+
+</details>
+
+---
+
+## 1. 工程定位、核心亮点与双管理端对照
+
+- **定位与技术基线**：Node.js `22+` / pnpm `11+` / Vue `3.5+` / Vite `6+` / TypeScript Strict / Vue Router / Pinia / Element Plus / TailwindCSS v4（无 Preflight），精确包版本真源见 [`package.json`](./package.json)。
+- **核心亮点**：
+  - **纯自有视觉令牌 + 无 Preflight 混用**：彻底剥离 `theme-pro.css` 与 `preflight.css`，由 `src/styles/tokens.css` 统一管理 Light (`#1D4ED8`) / Dark (`#3B82F6`) 双主色与防闪烁首屏注色；
+  - **三单例强类型与 `100002` 无登出恢复**：`adminHttpClient` / `adminAuthManager` / `adminTenantManager` 统一注入 `satoken-admin` + `X-Tenant-Id`，拦截 `401`/`101005`/`100002`/`429`/`40003` 与 `Blob` JSON 异常；
+  - **双轨字典与双向菜单图标**：`/[A-Z]/` 路由静态枚举、`snake_case` 路由动态字典，自动并发预加载防闪烁；兼容 PascalCase / kebab-case / `el-icon-*`；
+  - **纯 Flex 视口满高列表 + 内存真明文分离**：全站 12 页（13 张表）桌面端自适应铺满视口（`autoHeightMode="fill"`）并严守 1440px 列宽预算，列表出界脱敏与详情弹窗真明文严格隔离。
+- **双管理端选型对照**：与平行子仓 [`ateng-solid-admin-web-vben`](https://github.com/atengk/ateng-solid-admin-web-vben) 共享同一后端 `/admin/**` 契约、互不共享任何前端源码包：
+
+| 对比维度 | `ateng-solid-admin-web`（本仓 · 自研极简版） | `ateng-solid-admin-web-vben`（平行仓 · VBen 生态版） |
+| :--- | :--- | :--- |
+| **UI 与组件栈** | Element Plus + `ateng-ui` + TailwindCSS v4（无 Preflight） | Vue Vben Admin v5 + `antdv-next` + VxeTable |
+| **默认端口 / 命名空间** | `28000` / `BRAND_CONFIG.storagePrefix`（默认 `solid`） | `28001` / `solid-vben` |
+| **适用场景** | 偏好极简可控目录结构、零冗余封装、深度复用 `ateng-ui` | 偏好开箱 VBen v5 生态体系、VxeGrid 与 `antdv-next` 风格 |
+
+---
+
+## 2. 极速上手与白标定制 (Quick Start)
+
+### 2.1 方式一：Docker Compose 容器启动与双仓镜像发版
+
+容器构建与编排文件统一置于 `deploy/` 目录，运行阶段复用非特权基础镜像 `ghcr.io/atengk/nginx-unprivileged:1.30-alpine`（端口 `8080`），并通过 [`deploy/docker/default.conf.template`](./deploy/docker/default.conf.template) 读取 `API_UPSTREAM` 环境变量开箱反向代理 `/admin/**` 与 `/storage/local/download`：
+
+```bash
+# 1. 使用 Docker Compose 快速拉起（默认映射 28000:8080，并代理至宿主机 28100 后端）
+cp deploy/compose/.env.example deploy/compose/.env
+docker compose -f deploy/compose/compose.yaml up -d --build
+
+# 2. 直接单镜像构建与运行（裸 docker run 请将 API_UPSTREAM 指向可达的后端地址）
+docker build -f deploy/docker/Dockerfile -t ateng-solid-admin-web:local .
+docker run -d -p 28000:8080 -e API_UPSTREAM=http://host.docker.internal:28100 ateng-solid-admin-web:local
+```
+
+- **国内加速与发版同步**：本地构建可通过 `--build-arg BASE_NGINX_IMAGE=registry.cn-chengdu.aliyuncs.com/atengk/nginx-unprivileged:1.30-alpine` 与 `--build-arg PNPM_REGISTRY=https://registry.npmmirror.com` 切换国内源（`dev` 期若含 `file:.yalc` 本地联调依赖请基于已锁版 `main` 分支或直接拉取发布镜像）；[`.github/workflows/release.yml`](./.github/workflows/release.yml) 发版时自动推送双架构镜像至 GHCR，配置 `ACR_REGISTRY` / `ACR_NAMESPACE`（Variables）与 `ACR_USERNAME` / `ACR_PASSWORD`（Secrets）后自动非阻断同步至阿里云 ACR，并支持触发服务器 SSH 自动更新。
+
+### 2.2 方式二：本地源码开发与推送前门禁
+
+开发与生产公共变量分别收敛于受追踪的 `.env.development` 与 `.env.production`（完整模板见 [`.env.example`](./.env.example)），个人本机覆盖写入被 `.gitignore` 忽略的 `.env.local`。稳定发布以 `main` 分支为准，跨仓本地底座协同约定见 [`foundation-first-gate.md`](./docs/agents/foundation-first-gate.md)。
+
+```bash
+# 安装依赖并启动开发服务器（默认端口 28000，代理至 http://127.0.0.1:28100）
+pnpm install
+pnpm dev
+
+# 推送至远端前统一执行四合一验证门禁
+pnpm typecheck && pnpm lint && pnpm test && pnpm build
+```
+
+### 2.3 首次登录：默认账号、密码与租户
+
+启动后端与前端后访问 `http://localhost:28000`（后端遵循零内置弱口令基线，首次空库启动由 `SuperAdminBootstrapper` 自动引导建号）：
+
+| 登录项 | 默认值 / 行为说明 | 后端配置项 / 环境变量 |
+| :--- | :--- | :--- |
+| **默认租户** | 租户编码 `000000`（租户 ID `0`，名称 `平台默认租户`）；默认单租户态自动隐藏租户输入框并归属 `0`，开启多租户后登录页默认预填 `000000` | `SOLID_TENANT_ENABLED`（默认 `false`，联动 `ateng.solid.tenant.enabled` 与 `ateng.boot.mybatis-plus.tenant.enabled`） |
+| **默认超管账号** | `superadmin`（角色编码 `super_admin`，默认昵称 `超级管理员`，归属根部门 `平台总部`） | `ateng.solid.init.super-admin-username` |
+| **超管初始密码** | **零硬编码口令**：留空时首次启动自动生成 **16 位无歧义强随机口令**并在启动日志 `WARN` 框打印一次（容器看 `docker logs ateng-solid-server`，本地看 `logs/server.log`）；亦可在首次建号前显式注入强口令（`8~20` 位无空白，含大小写字母/数字/特殊字符至少 3 类） | `SOLID_INIT_SUPER_ADMIN_PASSWORD` / `ateng.solid.init.super-admin-password` |
+| **图形验证码** | 默认开启，登录页自动拉取并展示图形验证码；本地联调或自动化测试可临时关闭 | `SOLID_AUTH_CAPTCHA_ENABLED`（默认 `true`） |
+| **新建用户初始密码** | 由内置系统参数 `sys.user.initPassword` 托管，首次登录后可在「基础配置 ➔ 系统参数」查看与修改（受内置保护禁止删除） | `sys_config`（键名 `sys.user.initPassword`） |
+
+> 安全提示：使用自动生成或预设的初始口令首次登录后，工作台顶部会提示尽快前往「个人中心」修改密码；改密成功后系统将强制注销当前及同账号全部活跃会话并要求重新登录。
+
+### 2.4 实例品牌单源换标与单仓白标脱壳
+
+- **手工轻度换标**：仅修改实例品牌或主色时，直接调整 [`src/config/brand.ts`](./src/config/brand.ts)（品牌名称、标语、`markMode`、`customLogoUrl`、`showLoginWatermark`、`storagePrefix`）、[`src/styles/tokens.css`](./src/styles/tokens.css) 顶部的品牌主色区块（`BRAND_PRIMARY_TOKENS` / `BRAND_EL_PRIMARY_*`）及 [`public/favicon.svg`](./public/favicon.svg) 即可，HTML `<title>` 与存储键均自动联动；
+- **一键单仓脱壳（[`scripts/customize.sh`](./scripts/customize.sh)）**：若需前后端全栈改名或合并为 Monorepo，请在根工作区执行根仓定制脚本；若仅独立检出 `ateng-solid-admin-web` 单仓，可直接在当前目录运行：
+
+```bash
+# 1. 演练单仓全量脱壳（改写包名、brand.ts、tokens.css 主色色阶、Logo/Favicon、.env* 与存储前缀）
+bash scripts/customize.sh --mode full --topology single \
+  --slug acme-erp --brand "Acme ERP" --title "星辰 ERP 管理后台" \
+  --primary-color "#1d4ed8" --dry-run --json
+
+# 2. 执行全量脱壳并自动跑四合一校验（可加 --logo path/to/logo.svg --favicon path/to/fav.svg；无图默认切换首字母徽标）
+bash scripts/customize.sh --mode full --topology single \
+  --slug acme-erp --brand "Acme ERP" --title "星辰 ERP 管理后台" --verify
+
+# 3. 轻度换标（保留仓库包名与定制脚本，仅换品牌、主色与 Logo）
+bash scripts/customize.sh --mode brand --topology single \
+  --slug star-oa --brand "Star OA" --title "星耀协同办公" --primary-color "#7c3aed"
+```
+
+> 门禁提示：引擎严格保护 `@atengk/*`、`Ateng*`、`ATENG_PRO_LAYOUT_KEY`、`--solid-*`/`.solid-*` 及个人未跟踪的 `.env.local`；若 `package.json` 处于 `file:.yalc` 本地联调期，脚本会默认拦截（建议基于已锁版 `main` 分支脱壳，测试联调可传 `--allow-prerelease` 放行）。
+
+---
+
+## 3. 核心链路与双轨分流架构
+
+```mermaid
+flowchart TD
+    REQ["业务请求 (adminHttpClient)"] --> HDR["自动注入 satoken-admin + X-Tenant-Id"]
+    HDR --> RES{"响应 / 异常分流"}
+    RES -->|"200 & Result.code === 200"| UNWRAP["自动解包返回 Promise<T>"]
+    RES -->|"401 / 已认证态 101005"| LOCK["防重入锁 -> 清凭据/字典/置租户'0' -> onSessionExpired"]
+    RES -->|"100002"| TENANT["不注销会话 -> 仅置租户'0' + 清字典 -> onTenantInvalid"]
+    RES -->|"101004 / AbortError"| PASS["静默透传至调用方"]
+    RES -->|"429 / 40003"| RATE["2s 节流合并 Warning"]
+    RES -->|"5xx / Blob JSON 异常"| ERR["转译 BusinessException 并附带 TraceId 提示"]
+```
+
+---
+
+## 4. 全量功能域与源码全景速查矩阵 (五维契约 100% 覆盖)
+
+<details>
+<summary>展开查看全量前端基线模块、API、Store、12 业务视图与 26 个单测全景速查矩阵（100% 覆盖）</summary>
 
 | 能力域          | 文件 / 导出成员                                                                                                                                                                                                                                                                                                         | 关键机制 / 契约路径                                                                                                                                                                                     | 核心职责与边界守卫                                                                                                                                           | 锚定验证测试 (`*.spec.ts`)                                                                     |
 | :-------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- |
@@ -57,64 +194,13 @@
 | 登录审计日志    | [`system/login-log/index.vue`](./src/views/system/login-log/index.vue)、[`AuditTraceCell.vue`](./src/views/system/log/components/AuditTraceCell.vue)、[`logHelper.ts`](./src/views/system/log/logHelper.ts)                                                                                                             | `/system/login-log`（路由名 `SysLoginLog`，`keepAlive: false`）                                                                                                                                         | 严格只读（无增删改/清空/导出）；首行 3 筛选 + 展开 `traceId`/时间区间；空 `loginLocation` 安全回落 `--` 并复用 `TraceId` 一键复制                            | [`tests/components/AuditLogViews.spec.ts`](./tests/components/AuditLogViews.spec.ts)           |
 | 测试隔离基线    | [`tests/setup.ts`](./tests/setup.ts)、[`vitest.config.ts`](./vitest.config.ts)                                                                                                                                                                                                                                          | `setupFiles: ['tests/setup.ts']`                                                                                                                                                                        | 每个用例前后清空 Storage、`DictManager`、`useAuth` `WeakMap`、租户状态与 Mock                                                                                | 全量 `vitest run`                                                                              |
 
----
-
-## 1. 工程定位、技术栈与质量门禁
-
-- **技术基线**：Node.js `22+` / pnpm `11+` / Vue `3.5+` / Vite `6+` / TypeScript Strict / Vue Router / Pinia / Element Plus / TailwindCSS v4（无 Preflight）。
-- **多环境与本地联调说明**：开发与生产公共变量分别收敛于受追踪的 `.env.development` 与 `.env.production`（完整模板见 [`.env.example`](./.env.example)），个人本机覆盖写入被 `.gitignore` 忽略的 `.env.local`；`dev` 分支当前通过 `file:.yalc/@atengk/*` 本地联调（`@atengk/core` 与 `@atengk/element-plus`），按阶段策略暂保留至 `Spec 5` 微服务协同阶段结束后一并锁回正式 npm 版本（合入 `main` 前须同步更新 [`pnpm-workspace.yaml`](./pnpm-workspace.yaml) `minimumReleaseAgeExclude`）再合并 `main`。
-
-```bash
-# 安装依赖与启动开发
-pnpm install
-pnpm dev
-
-# 提交前四合一验证门禁
-pnpm typecheck && pnpm lint && pnpm test && pnpm build
-```
-
-- **白标换标与单仓脱壳定制**：
-  - **手工轻度换标**：仅修改实例品牌或主色时，直接调整 [`src/config/brand.ts`](./src/config/brand.ts)（品牌名称、标语、`markMode`、`customLogoUrl`、`showLoginWatermark`、`storagePrefix`）、[`src/styles/tokens.css`](./src/styles/tokens.css) 顶部的品牌主色区块（`BRAND_PRIMARY_TOKENS` / `BRAND_EL_PRIMARY_*`）及 [`public/favicon.svg`](./public/favicon.svg) 即可，HTML `<title>` 与存储键均自动联动；
-  - **一键单仓脱壳（[`scripts/customize.sh`](./scripts/customize.sh)）**：若需前后端全栈改名或合并为 Monorepo，请在根工作区执行根仓定制脚本；若仅独立检出 `ateng-solid-admin-web` 单仓，可直接在当前目录运行：
-
-```bash
-# 1. 演练单仓全量脱壳（改写包名、brand.ts、tokens.css 主色色阶、Logo/Favicon、.env* 与存储前缀）
-bash scripts/customize.sh --mode full --topology single \
-  --slug acme-erp --brand "Acme ERP" --title "星辰 ERP 管理后台" \
-  --primary-color "#1d4ed8" --dry-run --json
-
-# 2. 执行全量脱壳并自动跑四合一校验（可加 --logo path/to/logo.svg --favicon path/to/fav.svg；无图默认切换首字母徽标）
-bash scripts/customize.sh --mode full --topology single \
-  --slug acme-erp --brand "Acme ERP" --title "星辰 ERP 管理后台" --verify
-
-# 3. 轻度换标（保留仓库包名与定制脚本，仅换品牌、主色与 Logo）
-bash scripts/customize.sh --mode brand --topology single \
-  --slug star-oa --brand "Star OA" --title "星耀协同办公" --primary-color "#7c3aed"
-```
-
-> 门禁提示：引擎严格保护 `@atengk/*`、`Ateng*`、`ATENG_PRO_LAYOUT_KEY`、`--solid-*`/`.solid-*` 及个人未跟踪的 `.env.local`；若 `package.json` 处于 `file:.yalc` 本地联调期，脚本会默认拦截（生产开新项目建议基于已锁版 `main` 分支，测试联调可传 `--allow-prerelease` 放行）。
+</details>
 
 ---
 
-## 2. 核心链路与双轨分流架构
+## 5. 核心基线能力详解
 
-```mermaid
-flowchart TD
-    REQ["业务请求 (adminHttpClient)"] --> HDR["自动注入 satoken-admin + X-Tenant-Id"]
-    HDR --> RES{"响应 / 异常分流"}
-    RES -->|"200 & Result.code === 200"| UNWRAP["自动解包返回 Promise<T>"]
-    RES -->|"401 / 已认证态 101005"| LOCK["防重入锁 -> 清凭据/字典/置租户'0' -> onSessionExpired"]
-    RES -->|"100002"| TENANT["不注销会话 -> 仅置租户'0' + 清字典 -> onTenantInvalid"]
-    RES -->|"101004 / AbortError"| PASS["静默透传至调用方"]
-    RES -->|"429 / 40003"| RATE["2s 节流合并 Warning"]
-    RES -->|"5xx / Blob JSON 异常"| ERR["转译 BusinessException 并附带 TraceId 提示"]
-```
-
----
-
-## 3. 核心基线能力详解
-
-### 3.1 `Precision Slate & Cobalt` 令牌与无 Preflight 样式（`tokens.css` / `main.css`）
+### 5.1 `Precision Slate & Cobalt` 令牌与无 Preflight 样式（`tokens.css` / `main.css`）
 
 1. **配置基线（`src/styles/main.css` 6 段导入序 + `initTheme`）**：
    - 彻底移除 `@atengk/element-plus/theme-pro.css`，按序导入 `element-plus/dist/index.css` ➔ `element-plus/theme-chalk/dark/css-vars.css` ➔ `@atengk/element-plus/style.css` ➔ `./tokens.css` ➔ `tailwindcss/theme.css` ➔ `tailwindcss/utilities.css`。
@@ -134,7 +220,7 @@ initAppTheme();
 
 3. **边界防御**：`initTheme` 严禁传入 `themeColor`，避免内联样式覆盖 Light (`#1D4ED8`) / Dark (`#3B82F6`) 双主色切换；除 `tokens.css` 外全站样式与组件禁止硬编码十六进制颜色。
 
-### 3.2 三单例 HTTP 客户端与全局错误分流（`src/utils/http.ts`）
+### 5.2 三单例 HTTP 客户端与全局错误分流（`src/utils/http.ts`）
 
 1. **配置项（`.env.example`）**：
 
@@ -161,7 +247,7 @@ registerHttpErrorHandlers({
    - `101005` 严格区分是否已认证请求（未认证态如登录表单提交直接透传业务异常，已认证态执行全端会话清理）；
    - `Blob` 下载遇 HTTP `4xx/5xx` 返回 JSON 错误体时，经 `checkBlobForJsonError` 二次兜底转译为强类型 `BusinessException`。
 
-### 3.3 正交双轨 `DictManager` 与图标解析（`src/utils/dict.ts`、`src/utils/icon.ts`）
+### 5.3 正交双轨 `DictManager` 与图标解析（`src/utils/dict.ts`、`src/utils/icon.ts`）
 
 1. **装配调用（提取自 `src/main.ts` 与 `src/utils/icon.ts`）**：
 
@@ -177,7 +263,7 @@ const icon = resolveMenuIcon('UserFilled');
    - `withDictPreload` 在列表首次拉取前以 `DictManager.loadDict` 单飞并发预热表格列所需的枚举/字典，与 `AtengDictSelect` 共享并发去重并避免 `AtengDictTag` 等待网络导致的绘制帧原码闪烁；
    - `resolveMenuIcon` 支持 PascalCase、kebab-case 与 `el-icon-*` 前缀，基于 `Map` 查找绝不命中 `toString`/`constructor` 等原型链键。
 
-### 3.4 认证、多租户状态与动态路由守卫（`src/stores/`、`src/router/`、`src/main.ts`）
+### 5.4 认证、多租户状态与动态路由守卫（`src/stores/`、`src/router/`、`src/main.ts`）
 
 1. **配置与启动装配（提取自 [`src/main.ts`](./src/main.ts)）**：
    - 严格遵循 8 步启动顺序：`initAppTheme()` ➔ `setupDictManager()` ➔ `app.use(pinia)` ➔ `app.use(ElementPlus, { locale: zhCn })` ➔ `app.use(createAtengVue({ httpClient: adminHttpClient, authManager: adminAuthManager, tenantManager: adminTenantManager, superAdminRoles: ['super_admin'], defaultSize: 10 }))` ➔ `app.use(AtengElementPlus)` ➔ 接线 `registerHttpErrorHandlers` + `setupRouterGuards(router, pinia)` + `app.use(router)` ➔ `app.mount('#app')`。
@@ -197,7 +283,7 @@ await tenantStore.switchTenant('10002', router);
    - **超管 7 步切租户与 `100002` 回退**：普通租户用户在 `initForUser` 强制矫正回真实归属 `tenantId` 并阻断越权切换；超管切换按“写租户头 ➔ 清字典 ➔ 关非固定页签 ➔ 卸旧路由 ➔ 并行重拉 `info`+`routes` ➔ 不可见页面回退 `/dashboard` ➔ 更新名称”严格串行执行，遇 `100002` 回退 `'0'` 且不注销平台超管会话；
    - **安全守卫与 404 降级**：未登录仅放行 `/login` 与 `/403`（未知路径跳 `/login?redirect=...`）；`sanitizeRedirectTarget` 递归解码拦截协议外链（`https://`、`//`、`/\`）与 `/login`/`/403`/`/404`；动态 `component` 在 `import.meta.glob('../views/**/*.vue')` 未命中时自动降级 404，零菜单账户访问未授权动态路径重定向至 `/403`。
 
-### 3.5 方案 A 轻量布局壳与全局协同组件（`src/layouts/`、`src/components/`、`src/views/error/`）
+### 5.5 方案 A 轻量布局壳与全局协同组件（`src/layouts/`、`src/components/`、`src/views/error/`）
 
 1. **核心配置与布局骨架（[`AdminLayout.vue`](./src/layouts/AdminLayout.vue)）**：
    - 采用 TailwindCSS v4 Flex 构筑 `228px`/`60px` 侧栏（[`AdminSidebar.vue`](./src/layouts/AdminSidebar.vue)）、`48px` 单行顶栏（[`AdminHeader.vue`](./src/layouts/AdminHeader.vue)）、`36px` 线型多页签栏（`AtengTabsNav`）与 `36px` 跨租户观察态琥珀金通栏（[`TenantObserveBanner.vue`](./src/layouts/TenantObserveBanner.vue)），完全基于 `--solid-*` 语义令牌，零负 `margin` 与零全局 `!important`。
@@ -230,7 +316,7 @@ await tenantStore.switchTenant('10002', router);
    - **全局监听回收与按键隔离**：`AdminLayout` 的 `Esc`/`resize`/`matchMedia` 监听与 [`CommandPalette.vue`](./src/components/CommandPalette.vue) 的 `Ctrl+K` / `Cmd+K` 监听均在 `onBeforeUnmount` 精确卸载，`tabsResetHandler` 同步置空；`CommandPalette` 展开时独占 `Esc`（`stopImmediatePropagation`），避免误退出底层工作区最大化；
    - **零菜单防死锁与观察态显式退出**：[`403.vue`](./src/views/error/403.vue) 对已登录持菜单账户自动嵌入 `AdminLayout`（刷新直达 `/403` 与 `/404` 经路由守卫优先完成权限水合），对已登录零菜单账户显式渲染 `[退出登录]` 按钮避免死锁；[`TenantSwitcher.vue`](./src/components/TenantSwitcher.vue) 每次开启切换浮层时静默刷新可切换租户清单确保新建/改名同步，与 `TenantObserveBanner` 共同受 `tenantEnabled` 及 `isObservingTenant` 门控。
 
-### 3.6 认证工作台、个人中心与在线会话视图（`src/views/{login,dashboard,profile,system/online}/`）
+### 5.6 认证工作台、个人中心与在线会话视图（`src/views/{login,dashboard,profile,system/online}/`）
 
 1. **客户端基线与令牌配置（[`src/styles/tokens.css`](./src/styles/tokens.css)、[`src/utils/password.ts`](./src/utils/password.ts)）**：
    - 左侧深岩品牌面板配色（`--solid-brand-panel-*`）、建筑网格/三阶基座线稿水印令牌（`--solid-brand-watermark-*`）与语义告警边框（`--solid-danger-border` 等）统一托管于 `tokens.css` 的 Light/Dark 双态变量；强口令策略常量对齐后端 `8~20` 位、禁止 ISO 控制与空白字符、至少包含 3 类 ASCII 字符。
@@ -254,7 +340,7 @@ await kickoutOnlineSession(sessionId);
    - **工作台与个人中心真明文隔离**：工作台初始口令提示条 `[本次不再提醒]` 绑定 `sessionStorage` 并在 `login`/`clearLocalSession` 自动清理以保障退出重登恢复；个人中心左栏通过 `AtengDescriptions`（`mask="phone"`/`mask="email"` + `:copyable="true"` + `.tabular-nums`）展示脱敏值并复制内存真明文，头像经 `AtengUpload :http-request` 校验 `<=2MB` 后直传并保留失败前旧头像，修改密码成功后调用 `logout({ remote: false, router })` 强制重登；
    - **在线会话自强退与权限防护**：`currentSession === true` 时禁用强退按钮并展示禁止原因提示；操作区域受 `v-permission="'auth:online:kickout'"` 统一控制，无权限时物理移除按钮及外层 Tooltip DOM；强退弹窗捕获 `101007` 等业务异常明示提示并保留弹窗，不因列表刷新异常阻断已成功强退后的弹窗关闭。
 
-### 3.7 组织架构与基础 RBAC 视图（`src/views/system/{dept,post,menu}/`）
+### 5.7 组织架构与基础 RBAC 视图（`src/views/system/{dept,post,menu}/`）
 
 1. **树形表格与分页协同（提取自 [`src/composables/useTreeTableControls.ts`](./src/composables/useTreeTableControls.ts) 与 [`src/views/system/post/index.vue`](./src/views/system/post/index.vue)）**：
 
@@ -273,7 +359,7 @@ const pagination = usePagination<PostVO, PostQuery>(getPostPage, { defaultSize: 
    - **岗位（`SysPost`）分页与批量删除**：未选行时工具栏 `[批量删除]` 保持禁用；支持行内状态 Switch 二次确认后全表刷新同步，避免直接修改只读响应式列表项；
    - **菜单权限（`SysMenu`）动态字段、即时路由同步与拓扑安全**：`MenuFormDrawer`（`500px`）随 `M`/`C`/`F` 与外链开关实时裁剪表单字段并在提交前执行 `sanitizeMenuSavePayload` 清洗；`getAllowedMenuTypesForEdit` 禁止含子节点目录/菜单降级；`isMenuParentPlatformOnly` 检测父链平台专属并锁定子节点 `platformOnly`；新增、编辑、停启用或删除菜单后即时重建 `permissionStore.buildRoutes(router)` 同步侧栏与路由；`<AtengIconSelect>` 注入剔除内建重复项的 `EXTRA_ELEMENT_ICONS`，合并提供全量 Element Plus 图标与拼音检索。
 
-### 3.8 动态字典双面板与系统参数视图（`src/views/system/{dict,config}/`）
+### 5.8 动态字典双面板与系统参数视图（`src/views/system/{dict,config}/`）
 
 1. **双面板协同与缓存失效（提取自 [`src/views/system/dict/index.vue`](./src/views/system/dict/index.vue) 与 [`src/views/system/dict/components/DictDataPanel.vue`](./src/views/system/dict/components/DictDataPanel.vue)）**：
 
@@ -297,7 +383,7 @@ DictManager.clearCache(row.dictType);
    - **内置参数防护与强口令约束（`SysConfig`）**：表格多选列 `:selectable` 与 `[删除]` 按钮对 `configType === 'Y'` 系统内置参数均置灰禁用，编辑态锁定 `configKey` 只读且不允许与业务自建类型 `N` 互转；当维护 `sys.user.initPassword` 时复用 `evaluatePasswordPolicy` 对未裁剪原始文本实时执行 8~20 位无空白且至少 3 类字符校验；
    - **共用详情防串行与确认收敛**：`useDetailDialogState` 通过自增请求序号防止弹窗快速重开回写错乱，并在详情拉取失败时隐藏确认按钮防止误提交；`runConfirmedAction` 统一收口警告级二次确认与错误提示。
 
-### 3.9 只读审计日志与追踪检索视图（`src/views/system/{oper-log,login-log,log}/`）
+### 5.9 只读审计日志与追踪检索视图（`src/views/system/{oper-log,login-log,log}/`）
 
 1. **只读时间区间绑定与载荷安全美化（提取自 [`src/utils/dateRange.ts`](./src/utils/dateRange.ts) 与 [`src/views/system/log/logHelper.ts`](./src/views/system/log/logHelper.ts)）**：
 
@@ -327,7 +413,7 @@ export function createDateTimeRangeBinding<T extends DateRangeQueryShape>(
    - **查询栏响应折叠与时间绑定**：`<AtengQueryForm>` 在 `SysOperLog` 配置 `:cols="{ xs: 1, sm: 2, md: 3, lg: 5, xl: 5 }"`、在 `SysLoginLog` 配置 `:cols="{ xs: 1, sm: 2, md: 3, lg: 4, xl: 4 }"`，保障桌面端折叠首行分别稳定展示 `module`/`userName`/`operateType`/`status` 与 `username`/`clientIp`/`status`；`<AtengDateRange>` 结合 `createTimeRangeBinding` 在清空（emit `null`）与重置时同步把 `beginTime`/`endTime` 归一为 `undefined`；
    - **TraceId 复用与 720px 只读详查抽屉**：列表与详情共同复用 `AuditTraceCell` / `copyAuditText` 进行 `navigator.clipboard.writeText` 复制并兜底剪贴板异常；`OperLogDetailDrawer`（`size="720px"`）对 `userName`/`browser` 采用 `AtengDescriptions` 具名插槽避免主字段为空时跳过 `formatter`，并在限高可滚动面板（默认 `max-h-[240px]`、展开 `max-h-[480px]`）内对合法 JSON 执行 2 空格缩进美化、按需呈现 `extraJson` 扩展面板及 `max-h-[160px]` 限高失败异常摘要。
 
-### 3.10 角色权限（5 级 `@DataScope`）与用户分栏/导入导出视图（`src/views/system/{role,user}/`）
+### 5.10 角色权限（5 级 `@DataScope`）与用户分栏/导入导出视图（`src/views/system/{role,user}/`）
 
 1. **核心配置、超管保护与树勾选模型（[`roleHelper.ts`](./src/views/system/role/roleHelper.ts)、[`userHelper.ts`](./src/views/system/user/userHelper.ts)）**：
    - `SysRole`（表格存储键 `solid:table:sys-role`）与 `SysUser`（`AtengSplitLayout` 键 `solid:split:sys-user`、表格键 `solid:table:sys-user`，`< 960px` 自动切换上下堆叠）共同消费 [`FormErrorBanner.vue`](./src/components/FormErrorBanner.vue) 与 [`src/utils/dateRange.ts`](./src/utils/dateRange.ts)；[`UserFormDrawer.vue`](./src/views/system/user/components/UserFormDrawer.vue) 与 [`UserResetPwdDialog.vue`](./src/views/system/user/components/UserResetPwdDialog.vue) 统一集成 [`PasswordPolicyChecklist.vue`](./src/components/PasswordPolicyChecklist.vue) 对齐 8~20 位强口令规则。
@@ -349,7 +435,7 @@ const result = await adminHttpClient.post<ImportResultVO, FormData>(
    - **用户左右分栏、默认隐藏列与保护矩阵（`SysUser`）**：右侧表格遵循 `904px` 分栏列宽预算并默认隐藏 `['id', 'email', 'createTime']`；左侧 [`UserDeptSidebar.vue`](./src/views/system/user/components/UserDeptSidebar.vue) 支持关键字过滤并点击按子树筛选；手机号检索锁定完整 11 位精确密文匹配（占位提示 `请输入完整手机号（精确查询）`）；表格使用 `formatMaskPhone`/`formatMaskEmail` 脱敏而抽屉加载真明文，`buildUserDeptTreeOptions` 与 `buildAssignablePostOptions` 对已停用原部门/岗位自动补入禁用占位回显防止显示空白雪花 ID；[`UserRowActions.vue`](./src/views/system/user/components/UserRowActions.vue) 依据 `resolveUserRowProtection` 禁止当前登录用户与内置超管被停用/删除、禁止非平台超管视角编辑超管及越权重置超管密码，编辑自身时禁用自身绑定角色多选框防锁定。
    - **用户批量导入与流式导出（`UserImportDialog`）**：[`UserImportDialog.vue`](./src/views/system/user/components/UserImportDialog.vue) 强约束 `.xlsx` 与 `<= 2MB`（上限 `500` 行），抑制非预期的上传控制台错误噪音并收敛错误横幅展示与跨页清理，失败后唤起 `AtengExcelFeedback`（`720px`）消费 `feedbackToken` 并复用 `adminHttpClient` 下载标红批注工作簿；导出经 `buildUserExportPayload` 自动区分“仅勾选 ID”与“全量筛选条件”。
 
-### 3.11 多租户与租户套餐管理视图（`src/views/system/{tenant,tenant-package}/`）
+### 5.11 多租户与租户套餐管理视图（`src/views/system/{tenant,tenant-package}/`）
 
 1. **存储键与双层菜单过滤契约（[`tenantHelper.ts`](./src/views/system/tenant/tenantHelper.ts)、[`tenantPackageHelper.ts`](./src/views/system/tenant-package/tenantPackageHelper.ts)）**：
    - `SysTenant`（`solid:table:sys-tenant`）与 `SysTenantPackage`（`solid:table:sys-tenant-package`）仅在开启多租户且平台默认租户 `"0"` 可见；新建租户成功后不直接关闭流程，而是拉起 [`TenantInitCredentialDialog.vue`](./src/views/system/tenant/components/TenantInitCredentialDialog.vue) 展示 `CreateTenantVO` 一次性登录指引与剪贴板复制。
@@ -368,20 +454,20 @@ const shrinkPreview = await previewPackageShrink({ id: packageId, menuIds });
 
 ---
 
-## 4. 扩展点（`SolidFeatureModule`）与非功能边界
+## 6. 扩展点（`SolidFeatureModule`）与非功能边界
 
-### 4.1 扩展机制与总线契约
+### 6.1 扩展机制与总线契约
 - **装配期特性自发现 (`SolidFeatureModule`)**：后续扩展特性内聚于 `src/modules/<feature>/`（独立维护 `api/`、`views/`、`stores/` 与 `index.ts`），由核心通过 `import.meta.glob('@/modules/*/index.ts', { eager: true })` 按开关发现装配，移除目录或关闭开关即可经 Vite Tree-shaking 自动剥离零残留。
 - **核心布局与单例扩展总线**：
   - `AdminLayout.vue` 主动 `provide(ATENG_PRO_LAYOUT_KEY)` 与 `provide(SOLID_LAYOUT_TABS_KEY)` 复用底座栏件并开放最大化/页签控制；
   - 所有脱离开组件 `setup()` 的认证、租户或 HTTP 调用强制显式传入 `adminAuthManager`、`adminTenantManager` 与 `adminHttpClient` 三单例，并统一设置 `superAdminRoles: ['super_admin']`；
   - `DictManager` 对外通过 `setupDictManager` 同步装配 `setProvider` 与 `setBatchProvider` 双轨扩展点。
 
-### 4.2 非功能底线与全量离线测试基线
-- **类型安全与样式隔离**：Strict TS（零 `any`、雪花 ID 全量 `string`）、TailwindCSS v4 禁 Preflight、全站零硬件编码 Hex 色值，受 [`tests/styles/themeTokens.spec.ts`](./tests/styles/themeTokens.spec.ts) 与 [`tests/styles/atengUiScopedHash.spec.ts`](./tests/styles/atengUiScopedHash.spec.ts) 自动化守卫。
+### 6.2 非功能底线与全量离线测试基线
+- **类型安全与样式隔离**：Strict TS（零 `any`、雪花 ID 全量 `string`）、TailwindCSS v4 禁 Preflight、全站零硬编码 Hex 色值，受 [`tests/styles/themeTokens.spec.ts`](./tests/styles/themeTokens.spec.ts) 与 [`tests/styles/atengUiScopedHash.spec.ts`](./tests/styles/atengUiScopedHash.spec.ts) 自动化守卫。
 - **1440px 列宽预算与隔离测试门禁**：所有列表页受 [`tests/components/TableColumnBudget.spec.ts`](./tests/components/TableColumnBudget.spec.ts) 守卫列宽预算与三按钮操作列；Vitest 26 个离线测试套件（[`tests/setup.ts`](./tests/setup.ts)）在每次用例前后重置 Storage、`DictManager`、`WeakMap` 与租户态，全量离线执行无需外部 Mock 服务。
 
-### 4.3 规范与架构文档导航
+### 6.3 规范与架构文档导航
 
 - 独立开发行为准则：[`AGENTS.md`](./AGENTS.md)
 - 跨端通信契约（同步副本）：[`docs/agents/contracts.md`](./docs/agents/contracts.md)
@@ -397,9 +483,9 @@ const shrinkPreview = await previewPackageShrink({ id: packageId, menuIds });
 
 ---
 
-## 5. 环境变量、多环境矩阵与全局错误码分流附录
+## 7. 环境变量、多环境矩阵、错误码附录与开源协议
 
-### 5.1 环境变量与多环境矩阵
+### 7.1 环境变量与多环境矩阵
 
 | 环境变量            | 默认值 / 生效环境                           | 用途与防呆规则                                      |
 | :------------------ | :------------------------------------------ | :-------------------------------------------------- |
@@ -409,7 +495,7 @@ const shrinkPreview = await previewPackageShrink({ id: packageId, menuIds });
 | `VITE_API_TIMEOUT`  | `15000`（全环境，毫秒）                     | 全局请求超时；非法值由 `resolveApiTimeoutMs` 兜底 `15000` |
 | `VITE_PROXY_TARGET` | `http://127.0.0.1:28100`（仅开发与 `.local`） | Vite `/admin` 代理目标（已同步配 `timeout`/`proxyTimeout: 120_000ms`） |
 
-### 5.2 全局 HTTP / 业务错误码分流速查
+### 7.2 全局 HTTP / 业务错误码分流速查
 
 | 错误码 / 类型 | 拦截行为与页面协同处理 |
 | :--- | :--- |

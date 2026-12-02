@@ -11,11 +11,12 @@
   - TailwindCSS 禁用 Preflight 且仅用于布局与间距，彻底剥离 `theme-pro.css`，通过 `src/styles/tokens.css` 静态定义 Light (`#1D4ED8`) / Dark (`#3B82F6`) 双主色映射至 `--el-*` 与 Tailwind `@theme`（`initTheme` 不传 `themeColor`）；
   - 布局壳采用方案 A 轻量自建 `AdminLayout.vue` + `provide(ATENG_PRO_LAYOUT_KEY)` 组合复用 `AtengTabsNav`/`useTabsNav`；`createAtengVue` 必须在 `app.use(router)` 前挂载并显式配置 `superAdminRoles: ['super_admin']`，脱离 `setup()` 的 Store/守卫/工具层须显式传入三单例；
   - 状态与表单保持“内存真明文”，展示脱敏仅在渲染层调用 `formatMask*`；Vitest + `happy-dom` 坚持三层离线单测且零外部 Mock 库依赖。
-- **交付与 1:1 文档沉淀**：编码前核对 [底层零补丁与跨仓联调门禁 SOP](./docs/agents/foundation-first-gate.md)；完成功能并通过 `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 四合一门禁后，按 [文档 1:1 保真与模块规范](./docs/agents/documentation-specification.md) 逆向更新 [README.md](./README.md)、Specs、[CONTEXT.md](./CONTEXT.md) 与本索引。
+- **交付与 1:1 文档沉淀**：编码前核对 [底层零补丁与跨仓联调门禁 SOP](./docs/agents/foundation-first-gate.md)；完成功能并统一在推送前通过 `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 四合一门禁后，按 [文档 1:1 保真与模块规范](./docs/agents/documentation-specification.md) 逆向更新 [README.md](./README.md)、Specs、[CONTEXT.md](./CONTEXT.md) 与本索引。
 
 ## 核心规范与架构文档
 
-- [前端项目门面 README.md](./README.md): 技术栈基线、首期范围与本地自检入口
+- [前端项目门面 README.md](./README.md): 双管理端选型、容器部署与本地快速启动、实例品牌单源 [`src/config/brand.ts`](./src/config/brand.ts)、单仓脱壳与五维全景基线
+- [容器构建与编排](./deploy/docker/Dockerfile) | [Nginx 模板](./deploy/docker/default.conf.template) | [Compose 编排](./deploy/compose/compose.yaml): `API_UPSTREAM` 动态反代与 GHCR/ACR 双仓镜像交付入口
 - [前端工程规范 AGENTS.md](./AGENTS.md): Vue / TS 硬约束、本地联调与按需触发导航
 - [前端领域词汇表 CONTEXT.md](./CONTEXT.md): 认证、多租户、权限路由与字典展示术语表
 - [前端架构决策看板](./docs/adr/README.md): TailwindCSS 无 Preflight + `Precision Slate & Cobalt` 自有令牌（ADR-0001）、手写强类型 API 与 `ateng-ui` 集成（ADR-0002）、方案 A 轻量 `AdminLayout` 与单源鉴权桥接（ADR-0003）、列表双卡分体与自适应分页（ADR-0004）、检索复杂度分级单行收口（ADR-0005）、非行内表单绝对定位固定校验槽位与单行文案收口（ADR-0006）、列表页桌面视口固定铺满滚动与分栏底边齐平（ADR-0007）
