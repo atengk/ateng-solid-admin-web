@@ -1,0 +1,32 @@
+# ateng-solid-admin-web
+
+> `ateng-solid` 全端框架的 PC 企业级管理后台前端工程（Vue + Vite + TypeScript Strict + `ateng-ui` + TailwindCSS v4 无 Preflight），采用手写强类型 `src/api/*` 直接对齐后端 `/admin/**` 契约，透明兼容单体与微服务网关双态后端。
+
+## AI 编程助手必读约定 (Instructions for AI Agents)
+
+- **版本基线真源**：Node.js、pnpm、Vue、Element Plus 及 `@atengk/*` 依赖版本号以 [package.json](./package.json) 为准，严禁在此硬编码或擅自引入 `lodash`/`moment`/OpenAPI 生成器/外部 Mock 库。
+- **核心架构红线**：
+  - 所有雪花主外键 ID 与 `tenantId` 在 TypeScript 中统一声明为 `string`，严禁使用 `number`；`sys_user.gender` 声明为 `'0' | '1' | '2'`；
+  - 仅使用 `<script setup lang="ts">`、泛型 `defineProps<{...}>()` / `defineEmits<{...}>()`，严禁 Options API、裸 `any` 与直接突变 `props`；
+  - TailwindCSS 禁用 Preflight 且仅用于布局与间距，彻底剥离 `theme-pro.css`，通过 `src/styles/tokens.css` 静态定义 Light (`#1D4ED8`) / Dark (`#3B82F6`) 双主色映射至 `--el-*` 与 Tailwind `@theme`（`initTheme` 不传 `themeColor`）；
+  - 布局壳采用方案 A 轻量自建 `AdminLayout.vue` + `provide(ATENG_PRO_LAYOUT_KEY)` 组合复用 `AtengTabsNav`/`useTabsNav`；`createAtengVue` 必须在 `app.use(router)` 前挂载并显式配置 `superAdminRoles: ['super_admin']`，脱离 `setup()` 的 Store/守卫/工具层须显式传入三单例；
+  - 状态与表单保持“内存真明文”，展示脱敏仅在渲染层调用 `formatMask*`；Vitest + `happy-dom` 坚持三层离线单测且零外部 Mock 库依赖。
+- **交付与 1:1 文档沉淀**：编码前核对 [底层零补丁与跨仓联调门禁 SOP](./docs/agents/foundation-first-gate.md)；完成功能并统一在推送前通过 `pnpm typecheck && pnpm lint && pnpm test && pnpm build` 四合一门禁后，按 [文档 1:1 保真与模块规范](./docs/agents/documentation-specification.md) 逆向更新 [README.md](./README.md)、Specs、[CONTEXT.md](./CONTEXT.md) 与本索引。
+
+## 核心规范与架构文档
+
+- [前端项目门面 README.md](./README.md): 双管理端选型、容器部署与本地快速启动、实例品牌单源 [`src/config/brand.ts`](./src/config/brand.ts)、单仓脱壳与五维全景基线
+- [容器构建与编排](./deploy/docker/Dockerfile) | [Nginx 模板](./deploy/docker/default.conf.template) | [Compose 编排](./deploy/compose/compose.yaml): `API_UPSTREAM` 动态反代与 GHCR/ACR 双仓镜像交付入口
+- [前端工程规范 AGENTS.md](./AGENTS.md): Vue / TS 硬约束、本地联调与按需触发导航
+- [前端领域词汇表 CONTEXT.md](./CONTEXT.md): 认证、多租户、权限路由与字典展示术语表
+- [前端架构决策看板](./docs/adr/README.md): TailwindCSS 无 Preflight + `Precision Slate & Cobalt` 自有令牌（ADR-0001）、手写强类型 API 与 `ateng-ui` 集成（ADR-0002）、方案 A 轻量 `AdminLayout` 与单源鉴权桥接（ADR-0003）、列表双卡分体与自适应分页（ADR-0004）、检索复杂度分级单行收口（ADR-0005）、非行内表单绝对定位固定校验槽位与单行文案收口（ADR-0006）、列表页桌面视口固定铺满滚动与分栏底边齐平（ADR-0007）
+- [混合样式与 `ateng-ui` 守则](./docs/agents/styling-and-ateng-ui.md): TailwindCSS v4 禁 Preflight、`Precision Slate & Cobalt` 令牌与组件接入避坑
+- [跨端通信与数据契约](./docs/agents/contracts.md): 响应解包、分页 `current`/`size`/`records`/`total`、Blob 双态拦截与 Fesod 导入协议
+- [编码规范、架构拆解与注释准则](./docs/agents/coding-standards.md): 复用提取阶梯、复杂视图/Composable 拆分线、查找表与文档/逻辑注释规范
+- [底层零补丁与跨仓联调门禁 SOP](./docs/agents/foundation-first-gate.md): 零补丁停工门禁、提单先行与 `pnpm pack + yalc` 跨仓联调还原 SOP
+- [文档 1:1 保真与模块规范](./docs/agents/documentation-specification.md): 应用五维文档结构与 10 项自检清单
+
+## 前端架构与视图规格 (Specs)
+
+- [前端工程结构与配置规范](./docs/specs/frontend-architecture-and-conventions.md): 目录拓扑、ESLint 9 / TS Strict 基线、多环境 `.env.*` + `vite-env.d.ts` 与可扩展模块约定
+- [页面视图、动态路由与 Store 规格](./docs/specs/views-and-routes-spec.md): 静态/动态路由表、Pinia Setup Stores 与 `src/api/*` 域映射

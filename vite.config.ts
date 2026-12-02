@@ -1,0 +1,104 @@
+import { fileURLToPath, URL } from 'node:url';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
+import vue from '@vitejs/plugin-vue';
+import tailwindcss from '@tailwindcss/vite';
+import { BRAND_CONFIG, THEME_MODE_STORAGE_KEY } from './src/config/brand';
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function escapeHtmlText(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/**
+ * 将实例品牌单一真源同步注入 HTML 入口，保持标题、摘要与防闪烁主题存储键零漂移。
+ */
+function createBrandHtmlPlugin(appTitle: string): Plugin {
+  return {
+    name: 'brand-html-inject',
+    transformIndexHtml(html: string): string {
+      return html
+        .replace(/<title>[\s\S]*?<\/title>/, `<title>${escapeHtmlText(appTitle)}</title>`)
+        .replace(
+          /<meta\s+name="description"\s+content="[^"]*"\s*\/>/,
+          `<meta\n      name="description"\n      content="${escapeHtmlAttribute(BRAND_CONFIG.metaDescription)}"\n    />`,
+        )
+        .replace(
+          /localStorage\.getItem\((['"])[^'"]+\1\)/,
+          `localStorage.getItem(${JSON.stringify(THEME_MODE_STORAGE_KEY)})`,
+        );
+    },
+  };
+}
+
+/**
+ * Vite 6 构建与本地开发代理配置（集成 TailwindCSS v4 无 Preflight、直通 /admin 代理与底座分包）。
+ *
+ * @author Ateng
+ * @since 2026-11-19
+ */
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const webPort = Number(env.VITE_PORT || 28000);
+  const proxyTarget = env.VITE_PROXY_TARGET || 'http://127.0.0.1:28100';
+  const appTitle = env.VITE_APP_TITLE || BRAND_CONFIG.appTitle;
+  const adminProxy = {
+    '/admin': {
+      target: proxyTarget,
+      changeOrigin: true,
+      timeout: 120_000,
+      proxyTimeout: 120_000,
+    },
+  };
+
+  return {
+    plugins: [vue(), tailwindcss(), createBrandHtmlPlugin(appTitle)],
+    resolve: {
+      alias: {
+        '@': fileURLToPath(new URL('./src', import.meta.url)),
+      },
+    },
+    server: {
+      host: true,
+      port: webPort,
+      proxy: adminProxy,
+    },
+    preview: {
+      host: true,
+      port: webPort,
+      proxy: adminProxy,
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id: string) {
+            if (!id.includes('node_modules')) {
+              return undefined;
+            }
+            if (id.includes('/node_modules/element-plus/') || id.includes('/node_modules/@element-plus/')) {
+              return 'vendor-element-plus';
+            }
+            if (id.includes('/node_modules/@atengk/')) {
+              return 'vendor-ateng-ui';
+            }
+            if (
+              id.includes('/node_modules/vue/') ||
+              id.includes('/node_modules/@vue/') ||
+              id.includes('/node_modules/vue-router/') ||
+              id.includes('/node_modules/pinia/')
+            ) {
+              return 'vendor-vue';
+            }
+            return 'vendor-misc';
+          },
+        },
+      },
+    },
+  };
+});

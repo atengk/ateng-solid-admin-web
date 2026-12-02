@@ -1,0 +1,155 @@
+/*
+ * 全局混合样式入口：严格遵循 6 段导入序，彻底剥离 theme-pro.css 并禁用 Tailwind Preflight。
+ *
+ * @author Ateng
+ * @since 2026-11-19
+ */
+
+@import 'element-plus/dist/index.css';
+@import 'element-plus/theme-chalk/dark/css-vars.css';
+@import '@atengk/element-plus/style.css';
+@import './tokens.css';
+@import 'tailwindcss/theme.css';
+@import 'tailwindcss/utilities.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* 画布与容器语义映射 */
+  --color-canvas: var(--solid-bg-canvas);
+  --color-page: var(--solid-bg-canvas);
+  --color-surface: var(--solid-bg-surface);
+  --color-card: var(--solid-bg-surface);
+  --color-surface-elevated: var(--solid-bg-elevated);
+  --color-surface-subtle: var(--solid-bg-subtle);
+
+  /* 文字与边框语义映射 */
+  --color-ink: var(--solid-text-primary);
+  --color-main: var(--solid-text-primary);
+  --color-ink-regular: var(--solid-text-regular);
+  --color-regular: var(--solid-text-regular);
+  --color-ink-secondary: var(--solid-text-secondary);
+  --color-secondary: var(--solid-text-secondary);
+  --color-ink-muted: var(--solid-text-muted);
+  --color-border: var(--solid-border);
+  --color-border-subtle: var(--solid-border-light);
+  --color-subtle: var(--solid-border);
+
+  /* 品牌与状态语义映射 */
+  --color-brand: var(--solid-primary);
+  --color-primary: var(--solid-primary);
+  --color-primary-hover: var(--solid-primary-hover);
+  --color-primary-soft: var(--solid-primary-soft);
+  --color-success: var(--solid-success);
+  --color-warning: var(--solid-warning);
+  --color-danger: var(--solid-danger);
+  --color-info: var(--solid-info);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--solid-font-sans);
+  background-color: var(--solid-bg-canvas);
+  color: var(--solid-text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-data {
+  font-family: var(--solid-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-variant-ligatures: none;
+}
+
+/* 补齐剥离 theme-pro.css 后 Element Plus 分页栏轻量视觉与等宽焦环（零 !important） */
+.el-pagination {
+  --el-pagination-font-size: 13px;
+  --el-pagination-border-radius: var(--solid-radius-md);
+  --el-pagination-text-color: var(--solid-text-secondary);
+  --el-pagination-button-color: var(--solid-text-regular);
+  --el-pagination-button-bg-color: var(--solid-bg-subtle);
+  --el-pagination-hover-color: var(--solid-primary);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum';
+}
+
+.el-pagination .el-pagination__total,
+.el-pagination .el-pagination__jump {
+  font-size: 13px;
+  color: var(--solid-text-secondary);
+}
+
+.el-pagination .el-pager li:focus-visible,
+.el-pagination .btn-prev:focus-visible,
+.el-pagination .btn-next:focus-visible {
+  outline: none;
+  box-shadow: var(--solid-shadow-focus);
+}
+
+.el-pagination.is-background .el-pager li.is-active {
+  font-weight: 600;
+}
+
+/* 非行内表单保留绝对定位固定错误槽位（排除检索栏 AtengQueryForm），防止校验显隐引发容器高度跳动（零 !important） */
+.el-form:not(.el-form--inline):not(.at-query-form) .el-form-item:not(.el-form-item--large) {
+  --el-form-item-margin-bottom: 20px;
+}
+
+.el-form:not(.el-form--inline):not(.at-query-form) .el-form-item__content .el-form-item__error {
+  padding-top: 3px;
+  line-height: 1.3;
+}
+
+/* 阻止 AtengDialog 末行表单项外边距穿透塌陷，保障最后一行绝对定位校验提示完整可见且不触发额外滚动条 */
+.at-dialog__content .el-form:not(.el-form--inline) {
+  padding-bottom: 1px;
+}
+
+.el-form p {
+  margin-bottom: 0;
+}
+
+/* 覆写 .el-switch 自身声明的关闭底色（保障 inline-prompt 白字对比度） */
+.el-switch {
+  --el-switch-off-color: var(--solid-switch-off);
+}
+
+/* 为未显式指定宽度且含内嵌文案的常规开关提供舒适最小宽度（容纳 2 个中文字符） */
+.el-switch:not(.el-switch--small):not(.el-switch--large) .el-switch__core:has(.el-switch__inner) {
+  min-width: 54px;
+}
+
+/* 全局轻量双态薄滚动条：承接剥离 theme-pro.css 后的原生溢出容器（零 !important，不干扰 ElScrollbar） */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--solid-scrollbar-thumb) var(--solid-scrollbar-track);
+  }
+}
+
+::-webkit-scrollbar {
+  width: var(--solid-scrollbar-size);
+  height: var(--solid-scrollbar-size);
+}
+
+::-webkit-scrollbar-track {
+  background: var(--solid-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--solid-scrollbar-thumb);
+  border-radius: var(--solid-radius-pill);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--solid-scrollbar-thumb-hover);
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
