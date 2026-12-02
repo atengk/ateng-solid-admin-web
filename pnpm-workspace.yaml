@@ -2,6 +2,6 @@ allowBuilds:
   '@parcel/watcher': true
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@atengk/core@1.1.0'
-  - '@atengk/element-plus@1.1.0'
-  - '@atengk/vue@1.1.0'
+  - '@atengk/core@1.1.0 || 1.1.1'
+  - '@atengk/element-plus@1.1.0 || 1.1.1'
+  - '@atengk/vue@1.1.0 || 1.1.1'

@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@atengk/core':
-        specifier: file:.yalc/@atengk/core
-        version: file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        specifier: ^1.1.1
+        version: 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@atengk/element-plus':
-        specifier: file:.yalc/@atengk/element-plus
-        version: file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+        specifier: ^1.1.1
+        version: 1.1.1(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@atengk/vue':
-        specifier: ^1.1.0
-        version: 1.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+        specifier: ^1.1.1
+        version: 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@element-plus/icons-vue':
         specifier: ^2.3.1
         version: 2.3.2(vue@3.5.45(typescript@5.9.3))
@@ -93,20 +93,17 @@ importers:
 
 packages:
 
-  '@atengk/core@1.1.0':
-    resolution: {integrity: sha512-bPL9YdqSugYPi+jBvRn2VMmlQihpEcmGVSB6tMSz/3+dG68N4trdHYtSAcWKrUGw/Yi6eGVb2a/sFk5/SP6zcg==}
+  '@atengk/core@1.1.1':
+    resolution: {integrity: sha512-wpgEU5cLEiD5IO7rZBx//ITmmBYEhcmcU7k0PSUnNc6CzX9P9LWt7A9JwhVTD5ECcvEEgf8lO2bN/9mmKyAC9Q==}
 
-  '@atengk/core@file:.yalc/@atengk/core':
-    resolution: {directory: .yalc/@atengk/core, type: directory}
-
-  '@atengk/element-plus@file:.yalc/@atengk/element-plus':
-    resolution: {directory: .yalc/@atengk/element-plus, type: directory}
+  '@atengk/element-plus@1.1.1':
+    resolution: {integrity: sha512-2tG6ZDLwdaQUxMifHUt7acAQOhRk0GvCCP6wGwnYu4VccYEWDhdluZcWZo5RuMvTg4rDIpdd8r+hvuzSh0AJkg==}
     peerDependencies:
       element-plus: '>=2.8.0'
       vue: '>=3.5.0'
 
-  '@atengk/vue@1.1.0':
-    resolution: {integrity: sha512-Ow0D5g7FeeIgyLR+iheHs+s5z325dym6EfFjiB9xUZk2tNo92FDFiSC3y1YZ6JUmBXLNcEr1V+He9KdAUvqmGw==}
+  '@atengk/vue@1.1.1':
+    resolution: {integrity: sha512-IPfJ8a5ocOEdfYQYpB72FiAoMP8bh5p+xgHJSrfFw4vIzANMZHfrYzt7hLrdmE9x4zc+pHDcuBjPxIhkw2Xfew==}
     peerDependencies:
       vue: '>=3.5.0'
 
@@ -1914,33 +1911,26 @@ packages:
 
 snapshots:
 
-  '@atengk/core@1.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@atengk/core@1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
     dependencies:
       axios: 1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@atengk/core@file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+  '@atengk/element-plus@1.1.1(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
-      axios: 1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-
-  '@atengk/element-plus@file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
-    dependencies:
-      '@atengk/core': 1.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@atengk/vue': 1.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/vue': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       element-plus: 2.14.8(vue@3.5.45(typescript@5.9.3))
       vue: 3.5.45(typescript@5.9.3)
     transitivePeerDependencies:
       - debug
       - supports-color
 
-  '@atengk/vue@1.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
+  '@atengk/vue@1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
-      '@atengk/core': 1.1.0(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       vue: 3.5.45(typescript@5.9.3)
     transitivePeerDependencies:
       - debug
