@@ -1,15 +1,20 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import type { Router } from 'vue-router';
 import { DictManager } from '@atengk/element-plus';
 import { useAuth, type PermissionMatchMode } from '@atengk/vue';
 import {
   getAuthInfo,
+  getLoginConfig,
   login as loginApi,
   logout as logoutApi,
+  normalizeExtensionId,
+  normalizeExtensionIds,
   type AdminLoginRequest,
   type AdminLoginVO,
   type AdminProfileVO,
+  type LoginConfigVO,
+  type LoginExtensionVO,
 } from '@/api/auth';
 import { adminAuthManager, DEFAULT_TENANT_ID, resetSessionExpiredCooldown } from '@/utils/http';
 import { useAppStore } from '@/stores/app';
@@ -82,9 +87,17 @@ export const useAuthStore = defineStore('auth', () => {
   const isInitialized = ref<boolean>(false);
   const tenantEnabled = ref<boolean>(storedTenantState.value);
   const tenantEnabledKnown = ref<boolean>(storedTenantState.known);
+  const loginConfig = ref<LoginConfigVO | null>(null);
+  const enabledGrantTypes = computed<string[]>(() => loginConfig.value?.enabledGrantTypes ?? []);
+  const loginExtensions = computed<LoginExtensionVO[]>(
+    () => loginConfig.value?.loginExtensions ?? [],
+  );
+  const enabledExtensions = computed<string[]>(() =>
+    normalizeExtensionIds(auth.user.value?.enabledExtensions),
+  );
 
   /**
-   * 同步更新多租户功能开关状态（来源于 /admin/auth/captcha、/admin/auth/info 真源或运行期兜底推断）。
+   * 同步更新多租户功能开关状态（来源于 /admin/auth/login-config、/admin/auth/captcha、/admin/auth/info 真源或运行期兜底推断）。
    *
    * @param enabled 是否开启 SaaS 多租户
    */
@@ -92,6 +105,50 @@ export const useAuthStore = defineStore('auth', () => {
     tenantEnabled.value = enabled;
     tenantEnabledKnown.value = true;
     writeStoredTenantEnabled(enabled);
+  }
+
+  /**
+   * 拉取匿名登录前置最小能力配置并同步更新多租户开关状态与登录前扩展元数据。
+   *
+   * @returns 归一化后的登录前置能力配置
+   */
+  async function fetchLoginConfig(): Promise<LoginConfigVO> {
+    const config = await getLoginConfig();
+    loginConfig.value = config;
+    setTenantEnabled(config.tenantEnabled);
+    return config;
+  }
+
+  /**
+   * 读取指定登录前扩展在 login-config 下发的公开元数据条目。
+   *
+   * @param extensionId 扩展唯一标识
+   */
+  function getLoginExtension(extensionId: string): LoginExtensionVO | undefined {
+    const normalized = normalizeExtensionId(extensionId);
+    if (!normalized) {
+      return undefined;
+    }
+    return loginExtensions.value.find(item => item.id === normalized);
+  }
+
+  /**
+   * 判断登录前是否声明启用了指定扩展。
+   *
+   * @param extensionId 扩展唯一标识
+   */
+  function hasLoginExtension(extensionId: string): boolean {
+    return getLoginExtension(extensionId) !== undefined;
+  }
+
+  /**
+   * 判断当前已登录账号在归属租户套餐与运行态下是否启用了指定扩展。
+   *
+   * @param extensionId 扩展唯一标识
+   */
+  function hasExtension(extensionId: string): boolean {
+    const normalized = normalizeExtensionId(extensionId);
+    return Boolean(normalized) && enabledExtensions.value.includes(normalized);
   }
 
   function inferTenantEnabledFromId(tenantId?: string | null): void {
@@ -128,6 +185,7 @@ export const useAuthStore = defineStore('auth', () => {
     const profile = await getAuthInfo();
     const roles = profile.roles ?? [];
     const permissions = profile.permissions ?? [];
+    const normalizedExtensions = normalizeExtensionIds(profile.enabledExtensions);
 
     if (typeof profile.tenantEnabled === 'boolean') {
       setTenantEnabled(profile.tenantEnabled);
@@ -135,12 +193,24 @@ export const useAuthStore = defineStore('auth', () => {
       inferTenantEnabledFromId(profile.tenantId);
     }
 
-    auth.setUser(profile);
+    auth.setUser({
+      ...profile,
+      roles,
+      permissions,
+      enabledExtensions: normalizedExtensions,
+    });
     auth.setRoles(roles);
     auth.setPermissions(permissions);
     useTenantStore().initForUser(profile);
     isInitialized.value = true;
     return profile;
+  }
+
+  /**
+   * 清理登录前置最小能力配置（用于注销会话或配置拉取失败防残留）。
+   */
+  function clearLoginConfig(): void {
+    loginConfig.value = null;
   }
 
   /**
@@ -151,6 +221,7 @@ export const useAuthStore = defineStore('auth', () => {
   function clearLocalSession(router?: Router): void {
     auth.logout();
     isInitialized.value = false;
+    clearLoginConfig();
     clearPasswordReminderDismissals();
     useTenantStore().resetLocalTenant();
     DictManager.clearCache();
@@ -219,11 +290,15 @@ export const useAuthStore = defineStore('auth', () => {
     if (!auth.user.value) {
       return;
     }
+    const nextExtensions = normalizeExtensionIds(
+      patch.enabledExtensions ?? auth.user.value.enabledExtensions,
+    );
     auth.setUser({
       ...auth.user.value,
       roles: [...auth.user.value.roles],
       permissions: [...auth.user.value.permissions],
       ...patch,
+      enabledExtensions: nextExtensions,
     });
   }
 
@@ -251,7 +326,16 @@ export const useAuthStore = defineStore('auth', () => {
     isInitialized,
     tenantEnabled,
     tenantEnabledKnown,
+    loginConfig,
+    enabledGrantTypes,
+    loginExtensions,
+    enabledExtensions,
     setTenantEnabled,
+    fetchLoginConfig,
+    clearLoginConfig,
+    getLoginExtension,
+    hasLoginExtension,
+    hasExtension,
     login,
     fetchUserInfo,
     logout,

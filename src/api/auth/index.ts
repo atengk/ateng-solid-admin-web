@@ -6,6 +6,8 @@ import type {
   AdminProfileVO,
   AvatarUploadVO,
   CaptchaVO,
+  LoginConfigVO,
+  LoginExtensionVO,
   OnlineSessionQuery,
   OnlineSessionVO,
   PersonalProfileVO,
@@ -17,11 +19,81 @@ import type {
 export * from './types';
 
 /**
- * 管理端认证、个人中心与在线会话域强类型 API（对齐后端 /admin/auth/** 全量 11 个端点）。
+ * 管理端认证、个人中心与在线会话域强类型 API（对齐后端 /admin/auth/** 全量端点）。
  *
  * @author Ateng
  * @since 2026-11-25
  */
+
+function dedupeNormalizedStrings(
+  items: readonly string[] | null | undefined,
+  transform: (value: string) => string,
+): string[] {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const item of items) {
+    const normalized = typeof item === 'string' ? transform(item) : '';
+    if (normalized && !seen.has(normalized)) {
+      seen.add(normalized);
+      result.push(normalized);
+    }
+  }
+  return result;
+}
+
+/**
+ * 将扩展唯一标识归一化为去空白小写形式。
+ *
+ * @param rawId 原始扩展标识
+ * @returns 归一化小写标识；空值或非字符串返回空串
+ */
+export function normalizeExtensionId(rawId?: string | null): string {
+  return typeof rawId === 'string' ? rawId.trim().toLowerCase() : '';
+}
+
+/**
+ * 归一化扩展唯一标识集合（小写、去空白并保持首次出现顺序去重）。
+ *
+ * @param items 原始扩展标识列表
+ * @returns 空安全去重小写集合
+ */
+export function normalizeExtensionIds(items?: readonly string[] | null): string[] {
+  return dedupeNormalizedStrings(items, normalizeExtensionId);
+}
+
+function normalizeGrantTypes(items?: readonly string[] | null): string[] {
+  return dedupeNormalizedStrings(items, value => value.trim());
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function normalizeLoginExtensions(items?: readonly LoginExtensionVO[] | null): LoginExtensionVO[] {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  const seen = new Set<string>();
+  const result: LoginExtensionVO[] = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object') {
+      continue;
+    }
+    const id = normalizeExtensionId(item.id);
+    if (!id || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    result.push({
+      id,
+      metadata: isPlainRecord(item.metadata) ? { ...item.metadata } : {},
+    });
+  }
+  return result;
+}
 
 function normalizeRouteMenus(nodes?: RouteMenuVO[] | null): RouteMenuVO[] {
   if (!Array.isArray(nodes)) {
@@ -31,6 +103,21 @@ function normalizeRouteMenus(nodes?: RouteMenuVO[] | null): RouteMenuVO[] {
     ...node,
     children: normalizeRouteMenus(node.children),
   }));
+}
+
+/**
+ * 拉取登录前置最小能力配置与登录前公开扩展元数据（匿名访问）。
+ *
+ * @returns 登录前能力配置视图对象
+ */
+export async function getLoginConfig(): Promise<LoginConfigVO> {
+  const config = await adminHttpClient.get<LoginConfigVO>('/admin/auth/login-config');
+  return {
+    tenantEnabled: Boolean(config?.tenantEnabled),
+    captchaEnabled: Boolean(config?.captchaEnabled),
+    enabledGrantTypes: normalizeGrantTypes(config?.enabledGrantTypes),
+    loginExtensions: normalizeLoginExtensions(config?.loginExtensions),
+  };
 }
 
 /**
@@ -72,6 +159,7 @@ export async function getAuthInfo(): Promise<AdminProfileVO> {
     ...profile,
     roles: profile.roles ?? [],
     permissions: profile.permissions ?? [],
+    enabledExtensions: normalizeExtensionIds(profile.enabledExtensions),
   };
 }
 

@@ -14,6 +14,7 @@ import { AtengCaptcha } from '@atengk/element-plus';
 import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { BRAND_CONFIG } from '@/config/brand';
+import SolidSlotOutlet from '@/extensions/SolidSlotOutlet.vue';
 import LoginBrandPanel from './components/LoginBrandPanel.vue';
 import { useLoginAuth } from './useLoginAuth';
 
@@ -44,6 +45,7 @@ const {
   submitDisabled,
   activeErrorText,
   submitButtonText,
+  loadLoginConfig,
   loadCaptcha,
   handleSubmit,
 } = useLoginAuth({
@@ -136,7 +138,7 @@ function handleEnterKey(event: Event): void {
               plain
               :icon="RefreshRight"
               :loading="captchaLoading"
-              @click="loadCaptcha"
+              @click="loadLoginConfig"
             >
               重新获取
             </el-button>
@@ -259,6 +261,11 @@ function handleEnterKey(event: Event): void {
               {{ submitButtonText }}
             </el-button>
           </el-form>
+
+          <SolidSlotOutlet
+            target="login-extra"
+            :slot-props="{ tenantEnabled: captcha.tenantEnabled, tenantCode: form.tenantCode }"
+          />
         </div>
 
         <div class="hidden h-2 min-[960px]:block" aria-hidden="true" />

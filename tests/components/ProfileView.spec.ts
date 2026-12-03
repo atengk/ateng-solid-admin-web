@@ -10,6 +10,9 @@ import { createAtengVue } from '@atengk/vue';
 import * as authApi from '@/api/auth';
 import type { AdminProfileVO, PersonalProfileVO } from '@/api/auth';
 import { setupDictManager } from '@/utils/dict';
+import { solidSlotRegistry } from '@/extensions/registry';
+import type { SolidSlotContext } from '@/extensions/types';
+import { usePermissionStore } from '@/stores/permission';
 import { adminAuthManager, adminHttpClient, adminTenantManager } from '@/utils/http';
 import { staticRoutes } from '@/router/routes';
 import { useAuthStore } from '@/stores/auth';
@@ -592,5 +595,166 @@ describe('ProfileView (/profile)', () => {
     expect((wrapper.find('[data-testid="profile-nickname-input"]').element as HTMLInputElement).value).toBe(
       '离页保留草稿',
     );
+  });
+
+  it('renders profile-tab async extension panes lazily when enabled, handles key collisions & zero-menu isolation, and clears stale query when disabled', async () => {
+    const sampleMenus = [
+      {
+        id: '1000',
+        parentId: '0',
+        menuType: 'C' as const,
+        title: '工作台直达',
+        path: '/system/visible',
+        component: 'dashboard/index',
+        visible: 0 as const,
+        children: [],
+      },
+    ];
+    const reservedOverrideLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'IllegalBasicOverride',
+        template: '<div data-testid="illegal-basic-override">override</div>',
+      }),
+    }));
+    const socialBindLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'SocialBindPanelStub',
+        props: {
+          context: { type: Object as () => SolidSlotContext, required: true },
+          profile: { type: Object as () => PersonalProfileVO | null, default: null },
+        },
+        template:
+          '<div data-testid="ext-profile-social-panel">social:{{ profile?.username }}:{{ context.hasExtension("auth-social") }}</div>',
+      }),
+    }));
+    const collideLoaderA = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'CollidePanelA',
+        template: '<div data-testid="ext-collide-a">A</div>',
+      }),
+    }));
+    const collideLoaderB = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'CollidePanelB',
+        template: '<div data-testid="ext-collide-b">B</div>',
+      }),
+    }));
+
+    solidSlotRegistry.registerModule({
+      id: 'auth-social',
+      slots: [
+        {
+          target: 'profile-tab',
+          key: 'basic',
+          label: '非法覆盖基本资料',
+          order: 1,
+          loader: reservedOverrideLoader,
+        },
+        {
+          target: 'profile-tab',
+          key: 'social-bind',
+          label: '第三方绑定',
+          order: 10,
+          loader: socialBindLoader,
+        },
+      ],
+    });
+    solidSlotRegistry.registerModule({
+      id: 'mod-a',
+      slots: [{ target: 'profile-tab', key: 'settings', label: '模块A设置', order: 20, loader: collideLoaderA }],
+    });
+    solidSlotRegistry.registerModule({
+      id: 'mod-b',
+      slots: [{ target: 'profile-tab', key: 'settings', label: '模块B设置', order: 30, loader: collideLoaderB }],
+    });
+
+    // 1. 未启用扩展或零菜单账号时：仅渲染基础双页签，不触发扩展 loader
+    const disabledRouter = createProfileRouter();
+    await disabledRouter.push('/profile');
+    await disabledRouter.isReady();
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createAuthProfile({ enabledExtensions: ['auth-social'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce([]);
+    vi.spyOn(authApi, 'getPersonalProfile').mockResolvedValueOnce(createPersonalProfile());
+    await useAuthStore().fetchUserInfo();
+    await usePermissionStore().buildRoutes(disabledRouter);
+
+    const disabledWrapper = trackWrapper(
+      mount(ProfileView, {
+        global: { plugins: [pinia, disabledRouter, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+    expect(disabledWrapper.find('#tab-social-bind').exists()).toBe(false);
+    expect(socialBindLoader).not.toHaveBeenCalled();
+    expect(reservedOverrideLoader).not.toHaveBeenCalled();
+
+    // 2. 非零菜单用户启用 auth-social + 跨模块重名页签：过滤保留键 basic、自动隔离重名键且默认停留在 basic 时延迟加载
+    const enabledPinia = createPinia();
+    setActivePinia(enabledPinia);
+    const enabledRouter = createProfileRouter();
+    await enabledRouter.push('/profile');
+    await enabledRouter.isReady();
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createAuthProfile({ enabledExtensions: ['auth-social', 'mod-a', 'mod-b'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce(sampleMenus);
+    vi.spyOn(authApi, 'getPersonalProfile').mockResolvedValueOnce(createPersonalProfile());
+    await useAuthStore(enabledPinia).fetchUserInfo();
+    await usePermissionStore(enabledPinia).buildRoutes(enabledRouter);
+
+    const enabledWrapper = trackWrapper(
+      mount(ProfileView, {
+        global: { plugins: [enabledPinia, enabledRouter, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    expect(enabledWrapper.find('#tab-social-bind').exists()).toBe(true);
+    expect(enabledWrapper.find('#tab-social-bind').text()).toContain('第三方绑定');
+    expect(enabledWrapper.find('[id="tab-mod-a:settings"]').text()).toContain('模块A设置');
+    expect(enabledWrapper.find('[id="tab-mod-b:settings"]').text()).toContain('模块B设置');
+    expect(enabledWrapper.text()).not.toContain('非法覆盖基本资料');
+    expect(reservedOverrideLoader).not.toHaveBeenCalled();
+    expect(socialBindLoader).not.toHaveBeenCalled();
+
+    await enabledWrapper.find('#tab-social-bind').trigger('click');
+    await flushPromises();
+
+    expect(enabledRouter.currentRoute.value.fullPath).toBe('/profile?tab=social-bind');
+    expect(socialBindLoader).toHaveBeenCalledTimes(1);
+    expect(enabledWrapper.find('[data-testid="ext-profile-social-panel"]').text()).toContain(
+      'social:alice:true',
+    );
+
+    // 3. 扩展运行态失效后自动退回 basic 页签并清理 URL 陈旧 ?tab=
+    useAuthStore(enabledPinia).updateUserSummary({ enabledExtensions: [] });
+    await flushPromises();
+    expect(enabledWrapper.find('#tab-social-bind').exists()).toBe(false);
+    expect(enabledWrapper.find('[data-testid="profile-nickname-input"]').exists()).toBe(true);
+    expect(enabledRouter.currentRoute.value.fullPath).toBe('/profile');
+
+    // 4. URL query ?tab=social-bind 直达加载
+    const deepPinia = createPinia();
+    setActivePinia(deepPinia);
+    const deepRouter = createProfileRouter();
+    await deepRouter.push('/profile?tab=social-bind');
+    await deepRouter.isReady();
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createAuthProfile({ enabledExtensions: ['auth-social'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce(sampleMenus);
+    vi.spyOn(authApi, 'getPersonalProfile').mockResolvedValueOnce(createPersonalProfile());
+    await useAuthStore(deepPinia).fetchUserInfo();
+    await usePermissionStore(deepPinia).buildRoutes(deepRouter);
+
+    const deepWrapper = trackWrapper(
+      mount(ProfileView, {
+        global: { plugins: [deepPinia, deepRouter, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+    expect(deepWrapper.find('[data-testid="ext-profile-social-panel"]').exists()).toBe(true);
   });
 });

@@ -13,6 +13,7 @@ import AtengElementPlus, {
 import * as authApi from '@/api/auth';
 import * as tenantApi from '@/api/system/tenant';
 import type { AdminProfileVO, RouteMenuVO } from '@/api/auth';
+import { solidSlotRegistry } from '@/extensions/registry';
 import { adminAuthManager, adminTenantManager } from '@/utils/http';
 import { BRAND_CONFIG } from '@/config/brand';
 import { useAppStore } from '@/stores/app';
@@ -903,5 +904,129 @@ describe('AdminLayout Core Shell', () => {
 
     expect(tenantStore.switching).toBe(false);
     expect(getUserMountCount()).toBe(1);
+  });
+
+  it('renders header-right async extension slots in order, respects isAvailable & zero-menu isolation, and stays alive in tenant observation', async () => {
+    const noticeLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'HeaderNoticeBellStub',
+        template: '<button type="button" data-testid="ext-header-notice-bell">通知</button>',
+      }),
+    }));
+    const openapiLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'HeaderOpenApiStub',
+        template: '<button type="button" data-testid="ext-header-openapi-btn">文档</button>',
+      }),
+    }));
+
+    solidSlotRegistry.registerModule({
+      id: 'openapi',
+      slots: [
+        {
+          target: 'header-right',
+          key: 'openapi-entry',
+          order: 20,
+          loader: openapiLoader,
+          isAvailable: ctx => ctx.hasRole('super_admin'),
+        },
+      ],
+    });
+    solidSlotRegistry.registerModule({
+      id: 'notice',
+      slots: [
+        {
+          target: 'header-right',
+          key: 'notice-bell',
+          order: 10,
+          loader: noticeLoader,
+        },
+      ],
+    });
+
+    const router = createLayoutTestRouter();
+    await router.push('/dashboard');
+    await router.isReady();
+
+    const authStore = useAuthStore();
+    const permissionStore = usePermissionStore();
+    const tenantStore = useTenantStore();
+    authStore.setTenantEnabled(true);
+    vi.spyOn(tenantApi, 'getTenantOptions').mockResolvedValue([
+      { id: '10002', tenantCode: '100002', tenantName: '星辰智能科技', status: 0 },
+    ]);
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue(buildSampleMenus());
+
+    // 1. enabledExtensions 为 [] 时：顶栏无插槽容器且绝不加载任何扩展 chunk
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce({
+      ...createSuperAdminProfile(),
+      enabledExtensions: [],
+    });
+    await authStore.fetchUserInfo();
+    await permissionStore.buildRoutes(router);
+
+    const RootOutlet = defineComponent({ name: 'RootOutletStub', template: '<router-view />' });
+    const wrapper = trackWrapper(
+      mount(RootOutlet, {
+        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="extension-slot-header-right"]').exists()).toBe(false);
+    expect(noticeLoader).not.toHaveBeenCalled();
+    expect(openapiLoader).not.toHaveBeenCalled();
+
+    // 2. super_admin 启用 ['openapi', 'notice'] 后：按 order 升序渲染通知(10) 与文档(20)
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce({
+      ...createSuperAdminProfile(),
+      tenantEnabled: true,
+      enabledExtensions: ['openapi', 'notice'],
+    });
+    await authStore.fetchUserInfo();
+    await flushPromises();
+
+    const headerOutlet = wrapper.find('[data-testid="extension-slot-header-right"]');
+    expect(headerOutlet.exists()).toBe(true);
+    expect(noticeLoader).toHaveBeenCalledTimes(1);
+    expect(openapiLoader).toHaveBeenCalledTimes(1);
+    const renderedIds = headerOutlet
+      .findAll('[data-testid^="ext-header-"]')
+      .map(el => el.attributes('data-testid'));
+    expect(renderedIds).toEqual(['ext-header-notice-bell', 'ext-header-openapi-btn']);
+
+    // 3. 切入跨租户观察态：超管个人侧按归属租户 '0' 返回 enabledExtensions 时，顶栏插槽持续稳定展示
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce({
+      ...createSuperAdminProfile(),
+      tenantId: '10002',
+      tenantName: '星辰智能科技',
+      tenantEnabled: true,
+      enabledExtensions: ['openapi', 'notice'],
+    });
+    await expect(tenantStore.switchTenant('10002', router)).resolves.toBe(true);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="tenant-observe-banner"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ext-header-notice-bell"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ext-header-openapi-btn"]').exists()).toBe(true);
+
+    // 4. 非 super_admin 用户：isAvailable 拦截 openapi 且重置加载计数时不再渲染 openapi
+    openapiLoader.mockClear();
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce({
+      ...createSuperAdminProfile(),
+      roles: ['tenant_admin'],
+      permissions: ['system:user:list'],
+      enabledExtensions: ['openapi', 'notice'],
+    });
+    await authStore.fetchUserInfo();
+    await flushPromises();
+    expect(wrapper.find('[data-testid="ext-header-notice-bell"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="ext-header-openapi-btn"]').exists()).toBe(false);
+    expect(openapiLoader).not.toHaveBeenCalled();
+
+    // 5. 零菜单账号：即使 enabledExtensions 含 notice，依然完全抑制顶栏插槽
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce([]);
+    await permissionStore.buildRoutes(router);
+    await flushPromises();
+    expect(wrapper.find('[data-testid="extension-slot-header-right"]').exists()).toBe(false);
   });
 });

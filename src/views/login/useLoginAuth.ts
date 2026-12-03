@@ -142,6 +142,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   const authStore = useAuthStore();
   const permissionStore = usePermissionStore();
 
+  const loginConfigLoaded = ref<boolean>(false);
   const captchaReady = ref<boolean>(false);
   const captchaLoading = ref<boolean>(false);
   const captchaConfigError = ref<string>('');
@@ -295,32 +296,71 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     }
   });
 
-  async function loadCaptcha(): Promise<void> {
+  async function fetchCaptchaPayload(): Promise<void> {
+    const res = await getCaptcha();
+    captcha.enabled = Boolean(res.enabled);
+    captcha.tenantEnabled = Boolean(res.tenantEnabled);
+    captcha.captchaKey = res.captchaKey ?? '';
+    captcha.imageBase64 = res.imageBase64 ?? '';
+    captcha.expireSeconds = res.expireSeconds ?? 120;
+    form.captchaCode = '';
+    authStore.setTenantEnabled(captcha.tenantEnabled);
+  }
+
+  function applyDefaultTenantCodeIfUntouched(): void {
+    if (captcha.tenantEnabled && !tenantCodeTouched.value && !form.tenantCode) {
+      form.tenantCode = remembered?.tenantCode ?? DEFAULT_TENANT_CODE;
+    }
+  }
+
+  async function runConfigRequest(task: () => Promise<void>): Promise<void> {
     if (captchaLoading.value) {
       return;
     }
     captchaLoading.value = true;
     captchaConfigError.value = '';
     try {
-      const res = await getCaptcha();
-      captcha.enabled = Boolean(res.enabled);
-      captcha.tenantEnabled = Boolean(res.tenantEnabled);
-      captcha.captchaKey = res.captchaKey ?? '';
-      captcha.imageBase64 = res.imageBase64 ?? '';
-      captcha.expireSeconds = res.expireSeconds ?? 120;
+      await task();
       captchaReady.value = true;
-      form.captchaCode = '';
-      authStore.setTenantEnabled(captcha.tenantEnabled);
-
-      if (captcha.tenantEnabled && !tenantCodeTouched.value && !form.tenantCode) {
-        form.tenantCode = remembered?.tenantCode ?? DEFAULT_TENANT_CODE;
-      }
+      applyDefaultTenantCodeIfUntouched();
     } catch {
+      loginConfigLoaded.value = false;
       captchaReady.value = false;
+      authStore.clearLoginConfig();
       captchaConfigError.value = '获取登录安全配置失败，请检查服务连接后点击重试';
     } finally {
       captchaLoading.value = false;
     }
+  }
+
+  /**
+   * 拉取登录前置最小能力配置，并在启用图形验证码时继续拉取验证码图像。
+   */
+  async function loadLoginConfig(): Promise<void> {
+    await runConfigRequest(async () => {
+      const config = await authStore.fetchLoginConfig();
+      captcha.tenantEnabled = Boolean(config.tenantEnabled);
+      captcha.enabled = Boolean(config.captchaEnabled);
+      if (captcha.enabled) {
+        await fetchCaptchaPayload();
+      } else {
+        captcha.captchaKey = '';
+        captcha.imageBase64 = '';
+        form.captchaCode = '';
+      }
+      loginConfigLoaded.value = true;
+    });
+  }
+
+  /**
+   * 手动或失败后刷新图形验证码（若前置能力尚未就绪则先完整重拉 login-config）。
+   */
+  async function loadCaptcha(): Promise<void> {
+    if (!loginConfigLoaded.value) {
+      await loadLoginConfig();
+      return;
+    }
+    await runConfigRequest(fetchCaptchaPayload);
   }
 
   async function handleSubmit(): Promise<void> {
@@ -363,8 +403,9 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
           : null,
       );
 
-      // 2. 并行拉取认证身份与动态路由表，并经白名单与权限可达校验后安全跳转
+      // 2. 并行拉取认证身份与动态路由表，同步扩展受保护路由后按权限校验安全跳转
       await awaitAllSettledRequests([authStore.fetchUserInfo(), permissionStore.buildRoutes(router)]);
+      permissionStore.syncExtensionProtectedRoutes(router, authStore.enabledExtensions);
       const targetPath = resolveAuthenticatedRedirectTarget(route.query.redirect, permissionStore);
       await router.replace(targetPath);
     } catch (error) {
@@ -394,7 +435,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   }
 
   onMounted(() => {
-    void loadCaptcha();
+    void loadLoginConfig();
   });
 
   onBeforeUnmount(() => {
@@ -414,6 +455,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     submitDisabled,
     activeErrorText,
     submitButtonText,
+    loadLoginConfig,
     loadCaptcha,
     handleSubmit,
   };

@@ -7,7 +7,9 @@ import ElementPlus from 'element-plus';
 import AtengElementPlus from '@atengk/element-plus';
 import { BusinessException, type Result } from '@atengk/core';
 import * as authApi from '@/api/auth';
-import type { AdminProfileVO, CaptchaVO, LoginLockDetailVO } from '@/api/auth';
+import type { AdminProfileVO, CaptchaVO, LoginConfigVO, LoginLockDetailVO } from '@/api/auth';
+import { solidSlotRegistry } from '@/extensions/registry';
+import type { SolidSlotContext } from '@/extensions/types';
 import { useAuthStore, TENANT_ENABLED_STORAGE_KEY } from '@/stores/auth';
 import { BRAND_CONFIG } from '@/config/brand';
 import { LOGIN_REMEMBER_STORAGE_KEY } from '@/views/login/useLoginAuth';
@@ -15,7 +17,8 @@ import LoginView from '@/views/login/index.vue';
 
 /**
  * 管理端登录页（/login）Layer 3 组件契约测试：
- * 覆盖多租户显隐、安全配置异常重试、CapsLock 提示、101004 ACCOUNT/IP 锁定倒计时差异化清除、AtengCaptcha `:refresh` 与 redirect 安全跳转。
+ * 覆盖多租户显隐、login-config 最小能力探测、安全配置异常重试、CapsLock 提示、
+ * 101004 ACCOUNT/IP 锁定倒计时差异化清除、AtengCaptcha `:refresh`、redirect 安全跳转及 login-extra 异步插槽。
  *
  * @author Ateng
  * @since 2026-11-25
@@ -38,6 +41,16 @@ function createLoginRouter(): Router {
       { path: '/profile', name: 'Profile', component: EmptyView },
     ],
   });
+}
+
+function createLoginConfigPayload(overrides: Partial<LoginConfigVO> = {}): LoginConfigVO {
+  return {
+    tenantEnabled: false,
+    captchaEnabled: true,
+    enabledGrantTypes: ['password'],
+    loginExtensions: [],
+    ...overrides,
+  };
 }
 
 function createCaptchaPayload(overrides: Partial<CaptchaVO> = {}): CaptchaVO {
@@ -98,9 +111,14 @@ describe('LoginView (/login)', () => {
     await router.push('/login');
     await router.isReady();
 
-    vi.spyOn(authApi, 'getCaptcha').mockResolvedValue(
-      createCaptchaPayload({ enabled: false, tenantEnabled: false }),
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({
+        enabledGrantTypes: ['password'],
+        captchaEnabled: false,
+        tenantEnabled: false,
+      }),
     );
+    const captchaSpy = vi.spyOn(authApi, 'getCaptcha');
     const loginSpy = vi.spyOn(authApi, 'login').mockResolvedValue({
       tokenName: 'satoken-admin',
       tokenValue: 'tok-single',
@@ -117,6 +135,7 @@ describe('LoginView (/login)', () => {
       }),
     );
     await flushPromises();
+    expect(captchaSpy).not.toHaveBeenCalled();
 
     // 校验桌面深岩面板与窄屏头均使用统一 BrandLogo 组合标（无占位 'S' 方块）
     const logoMarks = singleWrapper.findAll('[data-testid="brand-logo-mark"]');
@@ -169,6 +188,9 @@ describe('LoginView (/login)', () => {
     await router.isReady();
 
     let seq = 0;
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({ captchaEnabled: true, tenantEnabled: true }),
+    );
     const captchaSpy = vi.spyOn(authApi, 'getCaptcha').mockImplementation(async () => {
       seq += 1;
       return createCaptchaPayload({ enabled: true, tenantEnabled: true, captchaKey: `t-${seq}` });
@@ -222,6 +244,9 @@ describe('LoginView (/login)', () => {
     await router.isReady();
 
     let seq = 0;
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({ captchaEnabled: true, tenantEnabled: false }),
+    );
     const captchaSpy = vi.spyOn(authApi, 'getCaptcha').mockImplementation(async () => {
       seq += 1;
       return createCaptchaPayload({ captchaKey: `cap-${seq}` });
@@ -277,6 +302,9 @@ describe('LoginView (/login)', () => {
     await router.isReady();
 
     let callNum = 0;
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({ captchaEnabled: true, tenantEnabled: false }),
+    );
     const captchaSpy = vi.spyOn(authApi, 'getCaptcha').mockImplementation(async () => {
       callNum += 1;
       return createCaptchaPayload({ captchaKey: `k-${callNum}` });
@@ -319,15 +347,18 @@ describe('LoginView (/login)', () => {
     expect(router.currentRoute.value.path).toBe('/profile');
   });
 
-  it('disables submit when captcha config fails until retried, shows CapsLock warning, and blocks unsafe redirect', async () => {
+  it('disables submit when loginConfig fails until retried, shows CapsLock warning, and blocks unsafe redirect', async () => {
     const router = createLoginRouter();
     await router.push('/login?redirect=https://evil.example/phish');
     await router.isReady();
 
-    const captchaSpy = vi
-      .spyOn(authApi, 'getCaptcha')
+    const loginConfigSpy = vi
+      .spyOn(authApi, 'getLoginConfig')
       .mockRejectedValueOnce(new Error('network down'))
-      .mockResolvedValueOnce(createCaptchaPayload({ enabled: false, tenantEnabled: false }));
+      .mockResolvedValueOnce(
+        createLoginConfigPayload({ captchaEnabled: false, tenantEnabled: false }),
+      );
+    const captchaSpy = vi.spyOn(authApi, 'getCaptcha');
 
     const wrapper = trackWrapper(
       mount(LoginView, {
@@ -341,7 +372,8 @@ describe('LoginView (/login)', () => {
 
     await wrapper.find('[data-testid="login-captcha-retry-btn"]').trigger('click');
     await flushPromises();
-    expect(captchaSpy).toHaveBeenCalledTimes(2);
+    expect(loginConfigSpy).toHaveBeenCalledTimes(2);
+    expect(captchaSpy).not.toHaveBeenCalled();
     expect(wrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="login-submit-btn"]').attributes('disabled')).toBeUndefined();
 
@@ -379,8 +411,8 @@ describe('LoginView (/login)', () => {
     await router.push('/login');
     await router.isReady();
 
-    vi.spyOn(authApi, 'getCaptcha').mockResolvedValue(
-      createCaptchaPayload({ enabled: false, tenantEnabled: true }),
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({ captchaEnabled: false, tenantEnabled: true }),
     );
 
     const wrapper = trackWrapper(
@@ -426,7 +458,7 @@ describe('LoginView (/login)', () => {
     expect(router.currentRoute.value.path).toBe('/login');
   });
 
-  it('renders multi-tenant input immediately on first frame from localStorage cache before getCaptcha settles (#71)', async () => {
+  it('renders multi-tenant input immediately on first frame from localStorage cache before getLoginConfig settles (#71)', async () => {
     localStorage.setItem(TENANT_ENABLED_STORAGE_KEY, 'true');
     const cachedPinia = createPinia();
     setActivePinia(cachedPinia);
@@ -434,12 +466,15 @@ describe('LoginView (/login)', () => {
     await router.push('/login');
     await router.isReady();
 
-    let resolveCaptcha!: (payload: CaptchaVO) => void;
-    vi.spyOn(authApi, 'getCaptcha').mockImplementationOnce(
+    let resolveConfig!: (payload: LoginConfigVO) => void;
+    vi.spyOn(authApi, 'getLoginConfig').mockImplementationOnce(
       () =>
-        new Promise<CaptchaVO>(resolve => {
-          resolveCaptcha = resolve;
+        new Promise<LoginConfigVO>(resolve => {
+          resolveConfig = resolve;
         }),
+    );
+    vi.spyOn(authApi, 'getCaptcha').mockResolvedValue(
+      createCaptchaPayload({ enabled: true, tenantEnabled: true }),
     );
 
     const wrapper = trackWrapper(
@@ -449,21 +484,21 @@ describe('LoginView (/login)', () => {
     );
     await Promise.resolve();
 
-    // getCaptcha 尚未返回时，应依据已知缓存直接渲染多租户输入框与模式标识，避免首帧闪变
+    // getLoginConfig 尚未返回时，应依据已知缓存直接渲染多租户输入框与模式标识，避免首帧闪变
     expect(wrapper.find('[data-testid="login-tenant-input"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="login-remember-checkbox"]').text().trim()).toBe(
       '记住账号与租户',
     );
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('SaaS 多租户模式');
 
-    resolveCaptcha(createCaptchaPayload({ enabled: true, tenantEnabled: true }));
+    resolveConfig(createLoginConfigPayload({ captchaEnabled: true, tenantEnabled: true }));
     await flushPromises();
 
     expect(wrapper.find('[data-testid="login-tenant-input"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('SaaS 多租户模式');
   });
 
-  it('renders neutral runtime mode placeholder on cold start before getCaptcha settles (#71)', async () => {
+  it('renders neutral runtime mode placeholder on cold start before getLoginConfig settles (#71)', async () => {
     localStorage.removeItem(TENANT_ENABLED_STORAGE_KEY);
     const coldPinia = createPinia();
     setActivePinia(coldPinia);
@@ -471,12 +506,15 @@ describe('LoginView (/login)', () => {
     await router.push('/login');
     await router.isReady();
 
-    let resolveCaptcha!: (payload: CaptchaVO) => void;
-    vi.spyOn(authApi, 'getCaptcha').mockImplementationOnce(
+    let resolveConfig!: (payload: LoginConfigVO) => void;
+    vi.spyOn(authApi, 'getLoginConfig').mockImplementationOnce(
       () =>
-        new Promise<CaptchaVO>(resolve => {
-          resolveCaptcha = resolve;
+        new Promise<LoginConfigVO>(resolve => {
+          resolveConfig = resolve;
         }),
+    );
+    vi.spyOn(authApi, 'getCaptcha').mockResolvedValue(
+      createCaptchaPayload({ enabled: true, tenantEnabled: true }),
     );
 
     const wrapper = trackWrapper(
@@ -492,7 +530,7 @@ describe('LoginView (/login)', () => {
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('运行模式检测中...');
     expect(wrapper.find('[data-testid="login-footer"]').text()).not.toContain('平台单租户模式');
 
-    resolveCaptcha(createCaptchaPayload({ enabled: true, tenantEnabled: true }));
+    resolveConfig(createLoginConfigPayload({ captchaEnabled: true, tenantEnabled: true }));
     await flushPromises();
 
     expect(wrapper.find('[data-testid="login-tenant-input"]').exists()).toBe(true);
@@ -500,5 +538,112 @@ describe('LoginView (/login)', () => {
       '记住账号与租户',
     );
     expect(wrapper.find('[data-testid="login-footer"]').text()).toContain('SaaS 多租户模式');
+  });
+
+  it('mounts login-extra async extension slots only when enabled in loginConfig without loading disabled modules', async () => {
+    const otpLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'OtpLoginExtraStub',
+        props: {
+          context: { type: Object as () => SolidSlotContext, required: true },
+          tenantCode: { type: String, default: '' },
+        },
+        template:
+          '<div data-testid="ext-otp-login-widget">otp:{{ context.loginExtensionMetadata["auth-otp"]?.channels?.join(",") }}:{{ tenantCode }}</div>',
+      }),
+    }));
+    const socialLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'SocialLoginExtraStub',
+        template: '<div data-testid="ext-social-login-widget">social</div>',
+      }),
+    }));
+
+    solidSlotRegistry.registerModule({
+      id: 'auth-otp',
+      slots: [{ target: 'login-extra', key: 'otp-trigger', order: 10, loader: otpLoader }],
+    });
+    solidSlotRegistry.registerModule({
+      id: 'auth-social',
+      slots: [{ target: 'login-extra', key: 'social-btns', order: 20, loader: socialLoader }],
+    });
+
+    // 1. loginExtensions 为空时：零插槽 DOM 且绝不触发任何异步组件 loader
+    const disabledRouter = createLoginRouter();
+    await disabledRouter.push('/login');
+    await disabledRouter.isReady();
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValueOnce(
+      createLoginConfigPayload({ captchaEnabled: false, tenantEnabled: false, loginExtensions: [] }),
+    );
+    const disabledWrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [pinia, disabledRouter, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    expect(disabledWrapper.find('[data-testid="extension-slot-login-extra"]').exists()).toBe(false);
+    expect(otpLoader).not.toHaveBeenCalled();
+    expect(socialLoader).not.toHaveBeenCalled();
+
+    // 2. 仅启用 auth-otp 时：按需加载对应异步组件并透传公开元数据与租户输入，未启用的 auth-social 保持零加载
+    const enabledPinia = createPinia();
+    setActivePinia(enabledPinia);
+    const enabledRouter = createLoginRouter();
+    await enabledRouter.push('/login');
+    await enabledRouter.isReady();
+    vi.spyOn(authApi, 'getLoginConfig')
+      .mockResolvedValueOnce(
+        createLoginConfigPayload({
+          captchaEnabled: true,
+          tenantEnabled: true,
+          enabledGrantTypes: ['password', 'otp'],
+          loginExtensions: [{ id: 'auth-otp', metadata: { channels: ['sms', 'email'] } }],
+        }),
+      )
+      .mockResolvedValueOnce(
+        createLoginConfigPayload({
+          captchaEnabled: true,
+          tenantEnabled: true,
+          enabledGrantTypes: ['password'],
+          loginExtensions: [],
+        }),
+      );
+    vi.spyOn(authApi, 'getCaptcha')
+      .mockResolvedValueOnce(createCaptchaPayload({ enabled: true, tenantEnabled: true }))
+      .mockRejectedValueOnce(new Error('captcha backend down'))
+      .mockResolvedValueOnce(createCaptchaPayload({ enabled: true, tenantEnabled: true }));
+    const enabledWrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [enabledPinia, enabledRouter, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    expect(otpLoader).toHaveBeenCalledTimes(1);
+    expect(socialLoader).not.toHaveBeenCalled();
+    const outlet = enabledWrapper.find('[data-testid="extension-slot-login-extra"]');
+    expect(outlet.exists()).toBe(true);
+    expect(outlet.find('[data-testid="ext-otp-login-widget"]').text()).toContain(
+      'otp:sms,email:000000',
+    );
+    expect(outlet.find('[data-testid="ext-social-login-widget"]').exists()).toBe(false);
+
+    await enabledWrapper.find('[data-testid="login-tenant-input"]').setValue('10002');
+    await flushPromises();
+    expect(outlet.find('[data-testid="ext-otp-login-widget"]').text()).toContain(
+      'otp:sms,email:10002',
+    );
+
+    // 3. 若刷新验证码失败，自动清理 loginConfig 防止错误态残留旧扩展按钮；点击重试时重新拉取 login-config
+    await enabledWrapper.find('.at-captcha__image-box').trigger('click');
+    await flushPromises();
+    expect(enabledWrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(true);
+    expect(enabledWrapper.find('[data-testid="extension-slot-login-extra"]').exists()).toBe(false);
+
+    await enabledWrapper.find('[data-testid="login-captcha-retry-btn"]').trigger('click');
+    await flushPromises();
+    expect(enabledWrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(false);
+    expect(enabledWrapper.find('[data-testid="extension-slot-login-extra"]').exists()).toBe(false);
   });
 });

@@ -139,6 +139,7 @@ export function setupRouterGuards(router: Router, pinia: Pinia): () => void {
         authStore.fetchUserInfo(),
         permissionStore.buildRoutes(router),
       ]);
+      permissionStore.syncExtensionProtectedRoutes(router, authStore.enabledExtensions);
     })();
 
     try {
@@ -177,9 +178,12 @@ export function setupRouterGuards(router: Router, pinia: Pinia): () => void {
     const permissionStore = usePermissionStore(pinia);
     authStore.syncTokenFromManager();
 
-    // 1. 未登录态：仅放行公开白名单（/login、/403），其余路径（含未知路径）统一跳转登录页
+    // 1. 未登录态：仅放行公开白名单（/login、/403 与扩展声明的匿名公开路由），其余路径一律跳转登录页
     if (!authStore.isAuthenticated) {
-      if (ANONYMOUS_WHITELIST_PATHS.has(to.path)) {
+      if (
+        ANONYMOUS_WHITELIST_PATHS.has(to.path) ||
+        (to.meta.extensionPublic === true && to.name !== 'NotFound')
+      ) {
         return true;
       }
       return buildLoginRedirectLocation(to.fullPath);
@@ -227,8 +231,11 @@ export function setupRouterGuards(router: Router, pinia: Pinia): () => void {
       return resolveAuthenticatedRedirectTarget(to.query.redirect, permissionStore);
     }
 
-    // 5. 零菜单保护：无任何可用动态菜单时访问未命中路径统一引导至 /403（附退出出口）
-    if (!permissionStore.hasAccessibleMenus && to.name === 'NotFound') {
+    // 5. 零菜单保护：无任何可用动态菜单时访问未命中路径或非公开扩展路由统一引导至 /403（附退出出口）
+    if (
+      !permissionStore.hasAccessibleMenus &&
+      (to.name === 'NotFound' || (Boolean(to.meta.extensionId) && !to.meta.extensionPublic))
+    ) {
       return '/403';
     }
 

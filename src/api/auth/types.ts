@@ -14,6 +14,42 @@ import type { GenderValue, MenuType, VisibleStatus } from '@/api/types';
 export type LoginLockType = 'IP' | 'ACCOUNT';
 
 /**
+ * 登录前扩展公开元数据条目（对应 GET /admin/auth/login-config 中 loginExtensions 项）。
+ */
+export interface LoginExtensionVO {
+  /**
+   * 扩展唯一标识
+   */
+  id: string;
+  /**
+   * 允许匿名读取的扩展元数据
+   */
+  metadata: Record<string, unknown>;
+}
+
+/**
+ * 登录前置最小能力探测响应模型（GET /admin/auth/login-config）。
+ */
+export interface LoginConfigVO {
+  /**
+   * 是否开启 SaaS 多租户模式
+   */
+  tenantEnabled: boolean;
+  /**
+   * 是否开启登录图形验证码
+   */
+  captchaEnabled: boolean;
+  /**
+   * 当前管理端已启用的登录授权模式集合（例如 ['password']）
+   */
+  enabledGrantTypes: string[];
+  /**
+   * 显式声明登录前可见的扩展元数据列表
+   */
+  loginExtensions: LoginExtensionVO[];
+}
+
+/**
  * 登录图形验证码与运行时多租户开关前置配置响应模型。
  */
 export interface CaptchaVO {
@@ -145,6 +181,10 @@ export interface AdminProfileVO {
    * 拥有细粒度按钮权限标识集合
    */
   permissions: string[];
+  /**
+   * 当前账号在运行态与归属租户套餐边界下已启用的可插拔扩展标识集合
+   */
+  enabledExtensions?: string[];
   /**
    * 当前服务端是否开启多租户模式
    */

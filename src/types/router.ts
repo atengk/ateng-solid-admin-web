@@ -146,5 +146,13 @@ declare module 'vue-router' {
      * 所属领域分组标题（供顶栏面包屑渲染）
      */
     groupTitle?: string;
+    /**
+     * 归属可插拔扩展唯一标识（供扩展路由隔离与清理使用）
+     */
+    extensionId?: string;
+    /**
+     * 是否为扩展模块注册的匿名公开路由
+     */
+    extensionPublic?: boolean;
   }
 }

@@ -5,6 +5,7 @@ import {
   getAuthInfo,
   getAuthRoutes,
   getCaptcha,
+  getLoginConfig,
   getOnlineSessionPage,
   getPersonalProfile,
   kickoutOnlineSession,
@@ -207,6 +208,98 @@ describe('auth & tenant options API contracts', () => {
         'GET /admin/system/tenant/options',
       ]);
       expect(calls[7]?.data).toBeInstanceOf(FormData);
+    } finally {
+      adminHttpClient.instance.defaults.adapter = origAdapter;
+    }
+  });
+
+  it('fetches /admin/auth/login-config and normalizes enabledExtensions on /admin/auth/info with empty fallbacks', async () => {
+    const calls: CapturedCall[] = [];
+    const origAdapter = adminHttpClient.instance.defaults.adapter;
+
+    try {
+      adminHttpClient.instance.defaults.adapter = captureAdapter(
+        {
+          tenantEnabled: 1 as unknown as boolean,
+          captchaEnabled: 0 as unknown as boolean,
+          enabledGrantTypes: [' password ', '', 'password', 'sms'],
+          loginExtensions: [
+            { id: ' Auth-Otp ', metadata: { channels: ['sms'] } },
+            { id: 'auth-otp', metadata: { ignoredDuplicate: true } },
+            { id: 'auth-social', metadata: null },
+            { id: '   ', metadata: {} },
+          ],
+        },
+        calls,
+      );
+      const loginConfig = await getLoginConfig();
+      expect(loginConfig).toEqual({
+        tenantEnabled: true,
+        captchaEnabled: false,
+        enabledGrantTypes: ['password', 'sms'],
+        loginExtensions: [
+          { id: 'auth-otp', metadata: { channels: ['sms'] } },
+          { id: 'auth-social', metadata: {} },
+        ],
+      });
+
+      adminHttpClient.instance.defaults.adapter = captureAdapter(
+        {
+          tenantEnabled: false,
+          captchaEnabled: false,
+          enabledGrantTypes: null,
+          loginExtensions: undefined,
+        },
+        calls,
+      );
+      const emptyConfig = await getLoginConfig();
+      expect(emptyConfig).toEqual({
+        tenantEnabled: false,
+        captchaEnabled: false,
+        enabledGrantTypes: [],
+        loginExtensions: [],
+      });
+
+      adminHttpClient.instance.defaults.adapter = captureAdapter(
+        {
+          userId: '100',
+          tenantId: '0',
+          tenantName: '平台默认租户',
+          username: 'superadmin',
+          nickname: '超级管理员',
+          roles: ['super_admin'],
+          permissions: ['*:*:*'],
+          enabledExtensions: [' File ', 'notice', 'FILE', '  ', 'openapi'],
+          passwordNeedsChange: false,
+        },
+        calls,
+      );
+      const infoWithExtensions = await getAuthInfo();
+      expect(infoWithExtensions.enabledExtensions).toEqual(['file', 'notice', 'openapi']);
+
+      adminHttpClient.instance.defaults.adapter = captureAdapter(
+        {
+          userId: '100',
+          tenantId: '0',
+          tenantName: '平台默认租户',
+          username: 'superadmin',
+          nickname: '超级管理员',
+          roles: undefined,
+          permissions: undefined,
+          enabledExtensions: undefined,
+          passwordNeedsChange: false,
+        },
+        calls,
+      );
+      const infoWithoutExtensions = await getAuthInfo();
+      expect(infoWithoutExtensions.enabledExtensions).toEqual([]);
+
+      expect(calls.map(c => `${c.method} ${c.url}`)).toEqual([
+        'GET /admin/auth/login-config',
+        'GET /admin/auth/login-config',
+        'GET /admin/auth/info',
+        'GET /admin/auth/info',
+      ]);
     } finally {
       adminHttpClient.instance.defaults.adapter = origAdapter;
     }

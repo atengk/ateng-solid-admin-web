@@ -15,7 +15,9 @@ import {
 import { Close, Loading, RefreshRight, Upload, Warning } from '@element-plus/icons-vue';
 import { AtengDescriptions, AtengDescriptionsItem, AtengUpload } from '@atengk/element-plus';
 import { getPersonalProfile, uploadProfileAvatar, type PersonalProfileVO } from '@/api/auth';
+import { useResolvedExtensionSlots } from '@/extensions/useExtensionSlots';
 import { useAuthStore } from '@/stores/auth';
+import { usePermissionStore } from '@/stores/permission';
 import { withDictPreload } from '@/utils/dict';
 import { resolveContextualErrorMessage } from '@/utils/http';
 import ProfileBasicForm from '@/views/profile/components/ProfileBasicForm.vue';
@@ -31,7 +33,7 @@ import ProfilePasswordForm from '@/views/profile/components/ProfilePasswordForm.
  */
 defineOptions({ name: 'Profile' });
 
-type ProfileTabKey = 'basic' | 'password';
+const CORE_PROFILE_TAB_KEYS = new Set<string>(['basic', 'password']);
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_ACCEPT = '.jpg,.jpeg,.png,.webp';
@@ -41,6 +43,27 @@ const SKELETON_DELAY_MS = 120;
 const route = useRoute();
 const router = useRouter();
 const authStore = useAuthStore();
+const permissionStore = usePermissionStore();
+
+const {
+  slotContext: profileSlotContext,
+  resolvedSlots: rawProfileExtensionSlots,
+  getSlotComponent: getProfileSlotComponent,
+} = useResolvedExtensionSlots('profile-tab');
+
+const extensionTabs = computed(() => {
+  const nonReserved = rawProfileExtensionSlots.value.filter(
+    slot => !CORE_PROFILE_TAB_KEYS.has(slot.key),
+  );
+  const keyCounts = new Map<string, number>();
+  for (const slot of nonReserved) {
+    keyCounts.set(slot.key, (keyCounts.get(slot.key) ?? 0) + 1);
+  }
+  return nonReserved.map(slot => ({
+    ...slot,
+    paneName: (keyCounts.get(slot.key) ?? 0) > 1 ? `${slot.moduleId}:${slot.key}` : slot.key,
+  }));
+});
 
 const avatarUploadRef = ref<InstanceType<typeof AtengUpload>>();
 const basicFormRef = ref<InstanceType<typeof ProfileBasicForm>>();
@@ -54,7 +77,7 @@ const profileError = ref<string>('');
 const avatarUploading = ref<boolean>(false);
 const avatarFailed = ref<boolean>(false);
 const avatarError = ref<string>('');
-const activeTab = ref<ProfileTabKey>('basic');
+const activeTab = ref<string>('basic');
 let skeletonTimer: ReturnType<typeof setTimeout> | null = null;
 
 const isInitialLoading = computed<boolean>(
@@ -74,33 +97,61 @@ function clearTransientErrors(): void {
   passwordFormRef.value?.clearError();
 }
 
+function resolveAllowedProfileTab(rawTab: unknown): string {
+  if (typeof rawTab !== 'string') {
+    return 'basic';
+  }
+  const candidate = rawTab.trim();
+  if (!candidate) {
+    return 'basic';
+  }
+  if (CORE_PROFILE_TAB_KEYS.has(candidate)) {
+    return candidate;
+  }
+  const matched = extensionTabs.value.find(
+    slot => slot.paneName === candidate || `${slot.moduleId}:${slot.key}` === candidate,
+  );
+  return matched ? matched.paneName : 'basic';
+}
+
 let tabWatcherInitialized = false;
 
 watch(
-  () => route.query.tab,
-  rawTab => {
-    const nextTab: ProfileTabKey = rawTab === 'password' ? 'password' : 'basic';
+  [
+    () => route.query.tab,
+    () => extensionTabs.value.map(slot => slot.paneName).join('|'),
+    () => authStore.isInitialized && permissionStore.routesLoaded,
+  ],
+  ([rawTab, , ready]) => {
+    const nextTab = resolveAllowedProfileTab(rawTab);
     if (tabWatcherInitialized && nextTab !== activeTab.value) {
       clearTransientErrors();
     }
     activeTab.value = nextTab;
     tabWatcherInitialized = true;
+
+    // 当会话与菜单已完全水合且 URL ?tab= 对应扩展页签已失效或非法时，同步清理陈旧查询参数
+    if (ready && typeof rawTab === 'string' && rawTab.trim() && nextTab === 'basic') {
+      const nextQuery = { ...route.query };
+      delete nextQuery.tab;
+      void router.replace({ path: route.path, query: nextQuery });
+    }
   },
   { immediate: true },
 );
 
 function handleInnerTabChange(tabName: string | number): void {
-  const normalized: ProfileTabKey = tabName === 'password' ? 'password' : 'basic';
+  const normalized = resolveAllowedProfileTab(String(tabName));
   clearTransientErrors();
-  const currentQueryTab: ProfileTabKey = route.query.tab === 'password' ? 'password' : 'basic';
+  const currentQueryTab = resolveAllowedProfileTab(route.query.tab);
   if (normalized === currentQueryTab) {
     return;
   }
   const nextQuery = { ...route.query };
-  if (normalized === 'password') {
-    nextQuery.tab = 'password';
-  } else {
+  if (normalized === 'basic') {
     delete nextQuery.tab;
+  } else {
+    nextQuery.tab = normalized;
   }
   void router.replace({ path: route.path, query: nextQuery });
 }
@@ -396,6 +447,22 @@ onBeforeUnmount(() => {
         <el-tab-pane label="修改密码" name="password" lazy>
           <div data-testid="profile-password-panel">
             <ProfilePasswordForm ref="passwordFormRef" />
+          </div>
+        </el-tab-pane>
+
+        <el-tab-pane
+          v-for="extTab in extensionTabs"
+          :key="`${extTab.moduleId}:${extTab.key}`"
+          :label="extTab.label"
+          :name="extTab.paneName"
+          lazy
+        >
+          <div :data-testid="`profile-ext-panel-${extTab.paneName}`">
+            <component
+              :is="getProfileSlotComponent(extTab)"
+              :context="profileSlotContext"
+              :profile="profile"
+            />
           </div>
         </el-tab-pane>
       </el-tabs>

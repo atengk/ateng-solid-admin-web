@@ -1,8 +1,11 @@
+import { defineComponent } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { type RouteMenuVO } from '@/api/auth';
 import * as authApi from '@/api/auth';
+import { solidSlotRegistry } from '@/extensions/registry';
+import { registerExtraViewModules } from '@/extensions/viewResolver';
 import { usePermissionStore } from '@/stores/permission';
 
 /**
@@ -196,5 +199,135 @@ describe('usePermissionStore', () => {
     expect(router.hasRoute('RootLayout')).toBe(true);
     expect(router.hasRoute('Dashboard')).toBe(true);
     expect(router.hasRoute('Login')).toBe(true);
+  });
+
+  it('normalizes ext-<id>/views/**/*.vue to ext/<id>/<page>/index, supports shorthand, falls back to 404, and cleans protected routes', async () => {
+    registerExtraViewModules({
+      '../modules/ext-demo/views/index.vue': async () => ({
+        default: defineComponent({ name: 'ExtDemoIndex', template: '<div>demo-index</div>' }),
+      }),
+      '../modules/ext-demo/views/item/index.vue': async () => ({
+        default: defineComponent({ name: 'ExtDemoItem', template: '<div>demo-item</div>' }),
+      }),
+      '../modules/ext-job-local/views/task/index.vue': async () => ({
+        default: defineComponent({ name: 'ExtJobLocalTask', template: '<div>job-task</div>' }),
+      }),
+    });
+
+    const extMenus: RouteMenuVO[] = [
+      {
+        id: '51000',
+        parentId: '0',
+        menuType: 'M',
+        title: '扩展中心',
+        path: '/ext',
+        sort: 10,
+        visible: 0,
+        children: [
+          {
+            id: '51010',
+            parentId: '51000',
+            menuType: 'C',
+            title: '示例主页',
+            name: 'ExtDemoHome',
+            path: '/ext/demo',
+            component: 'ext/demo/index',
+            sort: 1,
+            visible: 0,
+            children: [],
+          },
+          {
+            id: '51020',
+            parentId: '51000',
+            menuType: 'C',
+            title: '示例子页',
+            name: 'ExtDemoItemPage',
+            path: '/ext/demo/item',
+            component: '/ext/demo/item/index.vue',
+            sort: 2,
+            visible: 0,
+            children: [],
+          },
+          {
+            id: '51030',
+            parentId: '51000',
+            menuType: 'C',
+            title: '本地任务',
+            name: 'ExtJobLocalTaskPage',
+            path: '/ext/job-local/task',
+            component: 'ext/job-local/task',
+            sort: 3,
+            visible: 0,
+            children: [],
+          },
+          {
+            id: '51040',
+            parentId: '51000',
+            menuType: 'C',
+            title: '未装配扩展',
+            name: 'ExtUninstalledPage',
+            path: '/ext/uninstalled',
+            component: 'ext/uninstalled/index',
+            sort: 4,
+            visible: 0,
+            children: [],
+          },
+        ],
+      },
+    ];
+
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue(extMenus);
+    solidSlotRegistry.registerModule({
+      id: 'demo',
+      protectedRoutes: [
+        {
+          path: '/ext/demo/inbox',
+          name: 'ExtDemoInbox',
+          component: defineComponent({ name: 'ExtDemoInbox', template: '<div>inbox</div>' }),
+        },
+      ],
+    });
+
+    const store = usePermissionStore();
+    const router = createTestRouter();
+    await store.buildRoutes(router);
+    store.syncExtensionProtectedRoutes(router, ['demo']);
+
+    const resolveRouteComponentName = async (targetPath: string, routeName: string) => {
+      await router.push(targetPath);
+      const matched = router.currentRoute.value.matched.find(item => item.name === routeName);
+      const comp = matched?.components?.default as
+        | { name?: string }
+        | (() => Promise<{ default?: { name?: string }; name?: string }>)
+        | undefined;
+      if (typeof comp === 'function') {
+        const mod = await comp();
+        return mod?.default?.name ?? mod?.name;
+      }
+      return comp?.name;
+    };
+
+    expect(await resolveRouteComponentName('/ext/demo', 'ExtDemoHome')).toBe('ExtDemoIndex');
+    expect(await resolveRouteComponentName('/ext/demo/item', 'ExtDemoItemPage')).toBe('ExtDemoItem');
+    expect(await resolveRouteComponentName('/ext/job-local/task', 'ExtJobLocalTaskPage')).toBe(
+      'ExtJobLocalTask',
+    );
+    expect(await resolveRouteComponentName('/ext/uninstalled', 'ExtUninstalledPage')).toBe(
+      'NotFound',
+    );
+    expect(router.hasRoute('ExtDemoInbox')).toBe(true);
+    expect(store.hasMenuPath('/ext/demo/inbox')).toBe(true);
+
+    // 动态菜单重建归零后同步清理已挂载的扩展受保护路由，防止 hasMenuPath 残留
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce([]);
+    await store.buildRoutes(router);
+    store.syncExtensionProtectedRoutes(router, ['demo']);
+    expect(router.hasRoute('ExtDemoInbox')).toBe(false);
+    expect(store.hasMenuPath('/ext/demo/inbox')).toBe(false);
+
+    store.resetRoutes(router);
+    expect(router.hasRoute('ExtDemoHome')).toBe(false);
+    expect(router.hasRoute('ExtDemoInbox')).toBe(false);
+    expect(store.hasMenuPath('/ext/demo/inbox')).toBe(false);
   });
 });

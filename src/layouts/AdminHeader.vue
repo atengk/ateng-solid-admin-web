@@ -14,6 +14,7 @@ import { ArrowDown, Expand, Fold, Lock, Search, SwitchButton, User } from '@elem
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { ADMIN_HOME_PATH, ADMIN_PROFILE_PATH } from '@/layouts/layoutHelper';
+import SolidSlotOutlet from '@/extensions/SolidSlotOutlet.vue';
 import TenantSwitcher from '@/components/TenantSwitcher.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 
@@ -155,6 +156,7 @@ async function handleUserCommand(
       </button>
 
       <TenantSwitcher />
+      <SolidSlotOutlet target="header-right" />
       <ThemeToggle />
 
       <el-dropdown trigger="click" @command="handleUserCommand">

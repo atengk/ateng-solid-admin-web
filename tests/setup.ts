@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, vi } from 'vitest';
 import { useAuth } from '@atengk/vue';
 import { DictManager } from '@atengk/element-plus';
+import { solidSlotRegistry } from '@/extensions/registry';
+import { resetExtraViewModules } from '@/extensions/viewResolver';
 import { adminAuthManager, adminTenantManager, resetHttpInterceptorState } from '@/utils/http';
 
 /**
@@ -16,6 +18,8 @@ function cleanupTestIsolationState(): void {
   useAuth({ authManager: adminAuthManager, superAdminRoles: ['super_admin'] }).logout();
   adminTenantManager.clearTenantId();
   resetHttpInterceptorState();
+  solidSlotRegistry.reset();
+  resetExtraViewModules();
   vi.restoreAllMocks();
 }
 

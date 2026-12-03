@@ -1,0 +1,162 @@
+import type { Component } from 'vue';
+import type { RouteComponent, RouteRecordRaw } from 'vue-router';
+import type { PermissionMatchMode } from '@atengk/vue';
+
+/**
+ * 自研管理端可插拔扩展模块描述符、核心壳位插槽与动态视图解析契约类型。
+ *
+ * @author Ateng
+ * @since 2026-12-03
+ */
+
+/**
+ * 唯一允许异步挂载扩展组件的三处核心壳位标识。
+ */
+export const SOLID_SLOT_TARGETS = ['login-extra', 'header-right', 'profile-tab'] as const;
+
+/**
+ * 核心壳位插槽目标联合字面量。
+ */
+export type SolidSlotTarget = (typeof SOLID_SLOT_TARGETS)[number];
+
+/**
+ * 扩展异步组件懒加载函数签名（未启用或未渲染时严禁触发调用）。
+ */
+export type SolidSlotLoader = () => Promise<Component | { default: Component }>;
+
+/**
+ * 动态路由视图异步加载函数签名。
+ */
+export type AsyncRouteView = () => Promise<RouteComponent>;
+
+/**
+ * 传入扩展插槽条件裁决与渲染组件的只读上下文。
+ */
+export interface SolidSlotContext {
+  /**
+   * 当前视角下已启用的扩展 ID 集合（登录前源于 loginExtensions，登录后源于 enabledExtensions）
+   */
+  enabledExtensions: readonly string[];
+  /**
+   * 登录前公开扩展元数据映射表（键为归一化小写扩展 ID）
+   */
+  loginExtensionMetadata: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  /**
+   * 登录前后端启用的认证授权模式集合
+   */
+  enabledGrantTypes: readonly string[];
+  /**
+   * 当前是否开启 SaaS 多租户模式
+   */
+  tenantEnabled: boolean;
+  /**
+   * 当前登录用户拥有的角色编码列表
+   */
+  roles: readonly string[];
+  /**
+   * 当前登录用户拥有的细粒度按钮权限列表
+   */
+  permissions: readonly string[];
+  /**
+   * 判断指定扩展是否在当前上下文启用
+   */
+  hasExtension: (extensionId: string) => boolean;
+  /**
+   * 校验当前登录用户是否拥有指定角色编码
+   */
+  hasRole: (role: string | string[], mode?: PermissionMatchMode) => boolean;
+  /**
+   * 校验当前登录用户是否拥有指定按钮权限标识
+   */
+  hasPermission: (code: string | string[], mode?: PermissionMatchMode) => boolean;
+}
+
+/**
+ * 扩展模块声明的单个壳位插槽项。
+ */
+export interface SolidExtensionSlot {
+  /**
+   * 目标核心壳位（仅允许 login-extra / header-right / profile-tab）
+   */
+  target: SolidSlotTarget;
+  /**
+   * 同模块同壳位下的唯一键
+   */
+  key: string;
+  /**
+   * 页签或辅助展示标题（profile-tab 页签用于展示标签文本）
+   */
+  label?: string;
+  /**
+   * 渲染排序权重（升序排列，缺省默认为 100）
+   */
+  order?: number;
+  /**
+   * 按需异步加载目标组件的工厂函数
+   */
+  loader: SolidSlotLoader;
+  /**
+   * 可选二级可见性裁决回调（在后端启用基础上补充角色/权限等约束）
+   */
+  isAvailable?: (context: SolidSlotContext) => boolean;
+}
+
+/**
+ * 独立扩展模块向核心壳自注册的轻量化描述符契约（`src/modules/<ext>/index.ts` 默认导出）。
+ */
+export interface SolidModuleDescriptor {
+  /**
+   * 扩展唯一标识（小写字母/数字/连字符，与后端 SolidExtensionDescriptor.getExtensionId 对齐）
+   */
+  id: string;
+  /**
+   * 扩展展示名称
+   */
+  name?: string;
+  /**
+   * 免登录公开静态路由（如 OAuth 回调页，默认附加 public: true）
+   */
+  publicRoutes?: RouteRecordRaw[];
+  /**
+   * 登录后受保护静态路由（如个人收件箱或文档页，受后端启用开关与零菜单隔离保护）
+   */
+  protectedRoutes?: RouteRecordRaw[];
+  /**
+   * 声明挂载至三处核心壳位的异步插槽列表
+   */
+  slots?: SolidExtensionSlot[];
+}
+
+/**
+ * 经注册表归一化并附带归属模块标识的可渲染插槽描述符。
+ */
+export interface ResolvedExtensionSlot {
+  /**
+   * 所属扩展模块唯一标识
+   */
+  moduleId: string;
+  /**
+   * 挂载目标壳位
+   */
+  target: SolidSlotTarget;
+  /**
+   * 插槽唯一键
+   */
+  key: string;
+  /**
+   * 展示标签（缺省回退为 key）
+   */
+  label: string;
+  /**
+   * 归一化排序值
+   */
+  order: number;
+  /**
+   * 异步组件加载器
+   */
+  loader: SolidSlotLoader;
+  /**
+   * 可选二级可用性判定回调
+   */
+  isAvailable?: (context: SolidSlotContext) => boolean;
+}

@@ -1,3 +1,4 @@
+import { defineComponent } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia } from 'pinia';
 import { createMemoryHistory } from 'vue-router';
@@ -6,6 +7,7 @@ import { AtengLoadingBar } from '@atengk/element-plus';
 import type { HttpRequestConfig } from '@atengk/core';
 import * as authApi from '@/api/auth';
 import type { AdminProfileVO, RouteMenuVO } from '@/api/auth';
+import { solidSlotRegistry } from '@/extensions/registry';
 import {
   adminAuthManager,
   adminHttpClient,
@@ -580,4 +582,77 @@ describe('router & guards', () => {
       expect(router.currentRoute.value.path).toBe('/dashboard');
     },
   );
+
+  it('allows extension publicRoutes anonymously, mounts protectedRoutes only when enabled, and preserves zero-menu /403 isolation', async () => {
+    solidSlotRegistry.registerModule({
+      id: 'otp',
+      publicRoutes: [
+        {
+          path: '/ext/auth/callback',
+          name: 'ExtOtpCallback',
+          component: defineComponent({ name: 'ExtOtpCallback', template: '<div>callback</div>' }),
+        },
+      ],
+    });
+    solidSlotRegistry.registerModule({
+      id: 'notice',
+      protectedRoutes: [
+        {
+          path: '/ext/notice/inbox',
+          name: 'ExtNoticeInbox',
+          component: defineComponent({ name: 'ExtNoticeInbox', template: '<div>inbox</div>' }),
+        },
+      ],
+    });
+
+    // 1. 未登录状态可直接访问扩展声明的匿名回调页
+    const anonPinia = createPinia();
+    const anonRouter = createAppRouter(createMemoryHistory());
+    setupRouterGuards(anonRouter, anonPinia);
+    await anonRouter.push('/ext/auth/callback?code=xyz');
+    await anonRouter.isReady();
+    expect(anonRouter.currentRoute.value.path).toBe('/ext/auth/callback');
+    expect(anonRouter.currentRoute.value.name).toBe('ExtOtpCallback');
+
+    // 2. 已认证但无任何业务菜单（零菜单账号），即使后端 enabledExtensions 含 notice，仍锁定 /403
+    const zeroPinia = createPinia();
+    const zeroRouter = createAppRouter(createMemoryHistory());
+    setupRouterGuards(zeroRouter, zeroPinia);
+    adminAuthManager.setToken('zero-menu-ext-token');
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({ roles: ['empty_role'], permissions: [], enabledExtensions: ['notice'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce([]);
+    await zeroRouter.push('/ext/notice/inbox');
+    await zeroRouter.isReady();
+    expect(zeroRouter.currentRoute.value.path).toBe('/403');
+    expect(zeroRouter.hasRoute('ExtNoticeInbox')).toBe(false);
+
+    // 3. 拥有有效业务菜单且后端未启用 notice 时，访问受保护扩展静态路径落入 NotFound
+    const disabledPinia = createPinia();
+    const disabledRouter = createAppRouter(createMemoryHistory());
+    setupRouterGuards(disabledRouter, disabledPinia);
+    adminAuthManager.setToken('menu-user-disabled-ext');
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({ roles: ['operator'], permissions: [], enabledExtensions: [] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce(createSampleRoutes());
+    await disabledRouter.push('/ext/notice/inbox');
+    await disabledRouter.isReady();
+    expect(disabledRouter.currentRoute.value.name).toBe('NotFound');
+
+    // 4. 拥有有效业务菜单且后端启用 notice 时，正常进入受保护扩展静态路由
+    const enabledPinia = createPinia();
+    const enabledRouter = createAppRouter(createMemoryHistory());
+    setupRouterGuards(enabledRouter, enabledPinia);
+    adminAuthManager.setToken('menu-user-enabled-ext');
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({ roles: ['operator'], permissions: [], enabledExtensions: ['notice'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce(createSampleRoutes());
+    await enabledRouter.push('/ext/notice/inbox');
+    await enabledRouter.isReady();
+    expect(enabledRouter.currentRoute.value.name).toBe('ExtNoticeInbox');
+    expect(enabledRouter.currentRoute.value.path).toBe('/ext/notice/inbox');
+  });
 });

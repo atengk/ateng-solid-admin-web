@@ -1,0 +1,164 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { defineComponent } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
+import { createSolidSlotRegistry } from '@/extensions/registry';
+import type { SolidSlotContext, SolidSlotTarget } from '@/extensions/types';
+import {
+  buildDynamicViewLookup,
+  normalizeExtensionModuleViewKey,
+  resolveDynamicViewComponent,
+} from '@/extensions/viewResolver';
+
+/**
+ * 扩展架构边界与插槽注册表核心守卫测试：
+ * 验证核心源码零静态导入具体扩展模块、零残余标识命名、视图短路径归一化以及 Fail-Closed 注册表契约。
+ *
+ * @author Ateng
+ * @since 2026-12-03
+ */
+
+const CURRENT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const ADMIN_WEB_ROOT = path.resolve(CURRENT_DIR, '../..');
+const SRC_ROOT = path.join(ADMIN_WEB_ROOT, 'src');
+
+function walkSourceFiles(dir: string): string[] {
+  const results: string[] = [];
+  if (!fs.existsSync(dir)) {
+    return results;
+  }
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = path.join(dir, entry.name);
+    if (entry.isDirectory()) {
+      results.push(...walkSourceFiles(fullPath));
+    } else if (/\.(ts|vue|css|html)$/.test(entry.name)) {
+      results.push(fullPath);
+    }
+  }
+  return results;
+}
+
+function createContext(enabledIds: string[]): SolidSlotContext {
+  const normalized = enabledIds.map(item => item.trim().toLowerCase());
+  return {
+    enabledExtensions: normalized,
+    loginExtensionMetadata: {},
+    enabledGrantTypes: ['password'],
+    tenantEnabled: false,
+    roles: [],
+    permissions: [],
+    hasExtension: id => normalized.includes(id.trim().toLowerCase()),
+    hasRole: () => false,
+    hasPermission: () => false,
+  };
+}
+
+describe('extension architecture & slot registry invariants', () => {
+  it('enforces zero static imports from src/modules/<ext> and zero customize residual tokens in src/', () => {
+    const files = walkSourceFiles(SRC_ROOT);
+    expect(files.length).toBeGreaterThan(0);
+
+    const concreteModuleImportPattern =
+      /(?:\bfrom\s+|import\s*\(|\bimport\s+)['"`](?:@\/|\.\.\/|\.\/)modules\/(?:ext|biz)-[a-z0-9-]+/;
+    const residualSlugPattern = /(?<![-.\w])solid-ext-[a-z0-9-]+(?![-.\w])/;
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+      expect(content, `${rel} 不得静态引用具体扩展模块`).not.toMatch(concreteModuleImportPattern);
+      expect(content, `${rel} 不得包含触发脱壳残留扫描的 solid-ext-* 标识`).not.toMatch(
+        residualSlugPattern,
+      );
+    }
+  });
+
+  it('normalizes extension module view keys without colliding with core views', () => {
+    expect(normalizeExtensionModuleViewKey('../modules/ext-file/views/index.vue')).toBe(
+      'ext/file/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-notice/views/inbox/index.vue')).toBe(
+      'ext/notice/inbox/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-job-local/views/task/index.vue')).toBe(
+      'ext/job-local/task/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
+
+    const coreLoader = async () => ({
+      default: defineComponent({ name: 'CoreSystemUser', template: '<div>core</div>' }),
+    });
+    const hijackLoader = async () => ({
+      default: defineComponent({ name: 'ExtHijack', template: '<div>hijack</div>' }),
+    });
+    const extLoader = async () => ({
+      default: defineComponent({ name: 'ExtNoticePage', template: '<div>notice</div>' }),
+    });
+
+    const lookup = buildDynamicViewLookup(
+      { '../views/system/user/index.vue': coreLoader },
+      {
+        '../modules/ext-notice/views/index.vue': extLoader,
+        '../modules/ext-system/views/user/index.vue': hijackLoader,
+      },
+    );
+
+    expect(resolveDynamicViewComponent('ext/notice/index', lookup)).toBe(extLoader);
+    expect(resolveDynamicViewComponent('EXT/Notice', lookup)).toBe(extLoader);
+    expect(resolveDynamicViewComponent('system/user/index', lookup)).toBe(coreLoader);
+  });
+
+  it('filters invalid targets/ids, enforces fail-closed backend gating, catches isAvailable errors, and preserves order without calling loaders', () => {
+    const registry = createSolidSlotRegistry();
+    const loaderA = vi.fn(async () => ({ default: defineComponent({ template: '<span />' }) }));
+    const loaderB = vi.fn(async () => ({ default: defineComponent({ template: '<span />' }) }));
+    const loaderC = vi.fn(async () => ({ default: defineComponent({ template: '<span />' }) }));
+
+    expect(registry.registerModule({ id: 'Invalid_Id!' })).toBe(false);
+    expect(
+      registry.registerModule({
+        id: 'alpha',
+        slots: [
+          { target: 'header-right', key: 'second', order: 20, loader: loaderA },
+          {
+            target: 'unknown-target' as SolidSlotTarget,
+            key: 'ignored',
+            order: 1,
+            loader: loaderB,
+          },
+          {
+            target: 'header-right',
+            key: 'broken',
+            order: 5,
+            loader: loaderB,
+            isAvailable: () => {
+              throw new Error('boom');
+            },
+          },
+        ],
+      }),
+    ).toBe(true);
+
+    expect(
+      registry.registerModule({
+        id: 'beta',
+        slots: [{ target: 'header-right', key: 'first', order: 10, loader: loaderC }],
+      }),
+    ).toBe(true);
+
+    // 后端均未启用时 Fail-Closed 返回 []
+    expect(registry.resolveSlots('header-right', createContext([]))).toEqual([]);
+
+    // 仅启用 alpha 与 beta 后按 order 升序返回有效插槽，异常 predicate 记 warn 降级过滤且绝不提前触发 loader
+    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const resolved = registry.resolveSlots('header-right', createContext(['alpha', 'beta']));
+    expect(resolved.map(item => `${item.moduleId}:${item.key}:${item.order}`)).toEqual([
+      'beta:first:10',
+      'alpha:second:20',
+    ]);
+    expect(warnSpy).toHaveBeenCalledTimes(1);
+    expect(loaderA).not.toHaveBeenCalled();
+    expect(loaderB).not.toHaveBeenCalled();
+    expect(loaderC).not.toHaveBeenCalled();
+  });
+});

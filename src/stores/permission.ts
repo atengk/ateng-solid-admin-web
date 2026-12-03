@@ -1,39 +1,12 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
-import type { RouteComponent, RouteRecordRaw, Router } from 'vue-router';
+import type { RouteRecordRaw, Router } from 'vue-router';
 import { getAuthRoutes, type RouteMenuVO } from '@/api/auth';
+import { solidSlotRegistry } from '@/extensions/registry';
+import { resolveDynamicViewComponent } from '@/extensions/viewResolver';
 import type { SidebarMenuGroup, SidebarMenuItem } from '@/types/router';
 
-type AsyncRouteView = () => Promise<RouteComponent>;
-
-// 动态视图扫描映射表（Vite 编译期静态提取 src/views 下全部 SFC）
-const VIEW_MODULES = import.meta.glob<RouteComponent>('../views/**/*.vue') as Record<
-  string,
-  AsyncRouteView
->;
-const FALLBACK_NOT_FOUND_VIEW: AsyncRouteView = () => import('@/views/error/404.vue');
 const EXTERNAL_URL_PATTERN = /^(https?:)?\/\//i;
-
-function normalizeViewKey(rawComponent?: string | null): string | undefined {
-  if (!rawComponent) {
-    return undefined;
-  }
-  const trimmed = rawComponent
-    .trim()
-    .replace(/^\/+/, '')
-    .replace(/\.vue$/i, '');
-  return trimmed || undefined;
-}
-
-function resolveDynamicViewComponent(rawComponent?: string | null): AsyncRouteView {
-  const normalized = normalizeViewKey(rawComponent);
-  if (!normalized) {
-    return FALLBACK_NOT_FOUND_VIEW;
-  }
-  const directKey = `../views/${normalized}.vue`;
-  const indexKey = `../views/${normalized}/index.vue`;
-  return VIEW_MODULES[directKey] ?? VIEW_MODULES[indexKey] ?? FALLBACK_NOT_FOUND_VIEW;
-}
 
 function normalizeInternalPath(rawPath?: string | null): string {
   const trimmed = rawPath?.trim() ?? '';
@@ -105,6 +78,8 @@ export const usePermissionStore = defineStore('permission', () => {
   const rawMenus = ref<RouteMenuVO[]>([]);
   const routesLoaded = ref(false);
   const registeredRouteNames = ref<string[]>([]);
+  const registeredExtensionRouteNames = ref<string[]>([]);
+  const registeredExtensionRoutePaths = ref<string[]>([]);
 
   const sidebarGroups = computed<SidebarMenuGroup[]>(() => {
     const groups: SidebarMenuGroup[] = [];
@@ -153,15 +128,65 @@ export const usePermissionStore = defineStore('permission', () => {
 
   const hasAccessibleMenus = computed<boolean>(() => accessibleRoutePaths.value.length > 0);
 
-  function unregisterDynamicRoutes(router?: Router): void {
-    if (router) {
-      for (const name of registeredRouteNames.value) {
-        if (router.hasRoute(name)) {
-          router.removeRoute(name);
-        }
+  function removeRoutesByNames(router: Router | undefined, names: readonly string[]): void {
+    if (!router) {
+      return;
+    }
+    for (const name of names) {
+      if (router.hasRoute(name)) {
+        router.removeRoute(name);
       }
     }
+  }
+
+  function unregisterDynamicRoutes(router?: Router): void {
+    removeRoutesByNames(router, registeredRouteNames.value);
     registeredRouteNames.value = [];
+  }
+
+  function unregisterExtensionRoutes(router?: Router): void {
+    removeRoutesByNames(router, registeredExtensionRouteNames.value);
+    registeredExtensionRouteNames.value = [];
+    registeredExtensionRoutePaths.value = [];
+  }
+
+  /**
+   * 按后端已启用扩展清单同步挂载或卸载扩展受保护静态路由（严格服从零菜单账户隔离）。
+   *
+   * @param router Vue Router 实例
+   * @param enabledExtensions 后端返回的已启用扩展唯一标识列表
+   */
+  function syncExtensionProtectedRoutes(
+    router?: Router,
+    enabledExtensions?: readonly string[],
+  ): void {
+    unregisterExtensionRoutes(router);
+    // 零菜单受限账号严禁越权挂载任何后台扩展静态路由
+    if (!router || !hasAccessibleMenus.value) {
+      return;
+    }
+
+    const parentName = router.hasRoute('RootLayout') ? 'RootLayout' : undefined;
+    const routes = solidSlotRegistry.getProtectedRoutes(enabledExtensions);
+    const addedNames: string[] = [];
+    const addedPaths: string[] = [];
+
+    for (const route of routes) {
+      const routeName = typeof route.name === 'string' ? route.name.trim() : '';
+      if (!routeName || router.hasRoute(routeName)) {
+        continue;
+      }
+      if (parentName) {
+        router.addRoute(parentName, route);
+      } else {
+        router.addRoute(route);
+      }
+      addedNames.push(routeName);
+      addedPaths.push(normalizeInternalPath(route.path));
+    }
+
+    registeredExtensionRouteNames.value = addedNames;
+    registeredExtensionRoutePaths.value = addedPaths;
   }
 
   /**
@@ -173,6 +198,7 @@ export const usePermissionStore = defineStore('permission', () => {
   async function buildRoutes(router?: Router): Promise<RouteMenuVO[]> {
     const menus = await getAuthRoutes();
     unregisterDynamicRoutes(router);
+    unregisterExtensionRoutes(router);
 
     const routableNodes = collectRoutableMenus(menus);
     const addedNames: string[] = [];
@@ -219,29 +245,35 @@ export const usePermissionStore = defineStore('permission', () => {
    */
   function resetRoutes(router?: Router): void {
     unregisterDynamicRoutes(router);
+    unregisterExtensionRoutes(router);
     rawMenus.value = [];
     routesLoaded.value = false;
   }
 
   /**
-   * 判断指定业务路径是否在当前动态菜单视角内可见（供切租户后路由校准使用）。
+   * 判断指定业务路径是否在当前动态菜单或已授权扩展路由视角内可见（供切租户后路由校准使用）。
    *
    * @param path 目标路由路径
-   * @returns 是否属于当前菜单表内的有效路径
+   * @returns 是否属于当前权限表内的有效路径
    */
   function hasMenuPath(path: string): boolean {
     const normalized = normalizeInternalPath(path);
-    return accessibleRoutePaths.value.includes(normalized);
+    return (
+      accessibleRoutePaths.value.includes(normalized) ||
+      registeredExtensionRoutePaths.value.includes(normalized)
+    );
   }
 
   return {
     rawMenus,
     routesLoaded,
     registeredRouteNames,
+    registeredExtensionRouteNames,
     sidebarGroups,
     accessibleRoutePaths,
     hasAccessibleMenus,
     buildRoutes,
+    syncExtensionProtectedRoutes,
     resetRoutes,
     hasMenuPath,
   };

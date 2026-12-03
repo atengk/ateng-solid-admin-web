@@ -91,6 +91,7 @@ export const useTenantStore = defineStore('tenant', () => {
       authStore.fetchUserInfo(),
       permissionStore.buildRoutes(router),
     ]);
+    permissionStore.syncExtensionProtectedRoutes(router, authStore.enabledExtensions);
     return profile;
   }
 

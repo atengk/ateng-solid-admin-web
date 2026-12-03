@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type Router, type RouterHistory } from 'vue-router';
+import { solidSlotRegistry } from '@/extensions/registry';
 import { staticRoutes } from '@/router/routes';
 
 /**
@@ -10,9 +11,20 @@ import { staticRoutes } from '@/router/routes';
  * @since 2026-11-25
  */
 export function createAppRouter(history?: RouterHistory): Router {
+  const publicExtensionRoutes = solidSlotRegistry.getPublicRoutes();
+  const notFoundIndex = staticRoutes.findIndex(route => route.name === 'NotFound');
+  const routes =
+    notFoundIndex >= 0
+      ? [
+          ...staticRoutes.slice(0, notFoundIndex),
+          ...publicExtensionRoutes,
+          ...staticRoutes.slice(notFoundIndex),
+        ]
+      : [...staticRoutes, ...publicExtensionRoutes];
+
   return createRouter({
     history: history ?? createWebHistory(import.meta.env.BASE_URL),
-    routes: staticRoutes,
+    routes,
   });
 }
 

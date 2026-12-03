@@ -233,4 +233,55 @@ describe('useAuthStore & useAppStore', () => {
     await authStore.fetchUserInfo();
     expect(authStore.tenantEnabled).toBe(true);
   });
+
+  it('tracks loginConfig and normalized enabledExtensions across fetch, updateUserSummary, and logout', async () => {
+    const authStore = useAuthStore();
+
+    expect(authStore.loginConfig).toBeNull();
+    expect(authStore.enabledGrantTypes).toEqual([]);
+    expect(authStore.loginExtensions).toEqual([]);
+    expect(authStore.enabledExtensions).toEqual([]);
+    expect(authStore.hasExtension('notice')).toBe(false);
+
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValueOnce({
+      tenantEnabled: true,
+      captchaEnabled: false,
+      enabledGrantTypes: ['password', 'otp'],
+      loginExtensions: [{ id: 'auth-otp', metadata: { channels: ['sms', 'email'] } }],
+    });
+    const config = await authStore.fetchLoginConfig();
+    expect(config.tenantEnabled).toBe(true);
+    expect(authStore.tenantEnabled).toBe(true);
+    expect(authStore.enabledGrantTypes).toEqual(['password', 'otp']);
+    expect(authStore.hasLoginExtension(' AUTH-OTP ')).toBe(true);
+    expect(authStore.getLoginExtension('auth-otp')?.metadata).toEqual({
+      channels: ['sms', 'email'],
+    });
+    expect(authStore.hasLoginExtension('notice')).toBe(false);
+
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({
+        roles: ['tenant_admin'],
+        enabledExtensions: [' Notice ', 'file', 'notice'],
+      }),
+    );
+    await authStore.fetchUserInfo();
+    expect(authStore.enabledExtensions).toEqual(['notice', 'file']);
+    expect(authStore.hasExtension('FILE')).toBe(true);
+    expect(authStore.hasExtension('openapi')).toBe(false);
+
+    // 局部资料更新不得丢失已启用的扩展能力集合
+    authStore.updateUserSummary({ nickname: '新昵称' });
+    expect(authStore.user?.nickname).toBe('新昵称');
+    expect(authStore.enabledExtensions).toEqual(['notice', 'file']);
+
+    // 登出后登录前能力配置与登录后扩展能力集合均清空为 null / []
+    vi.spyOn(authApi, 'logout').mockResolvedValueOnce();
+    await authStore.logout();
+    expect(authStore.loginConfig).toBeNull();
+    expect(authStore.enabledGrantTypes).toEqual([]);
+    expect(authStore.loginExtensions).toEqual([]);
+    expect(authStore.enabledExtensions).toEqual([]);
+    expect(authStore.hasExtension('notice')).toBe(false);
+  });
 });
