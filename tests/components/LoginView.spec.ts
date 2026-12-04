@@ -148,7 +148,7 @@ describe('LoginView (/login)', () => {
     // 校验方案 C 建筑双栏结构与信息降噪规范：单一 ThemeToggle、无必填星号与技术行话、卡外页脚呈单租户态
     expect(singleWrapper.find('[data-testid="login-brand-panel"]').exists()).toBe(true);
     expect(singleWrapper.find('[data-testid="login-brand-panel"]').text()).toContain(
-      '企业级统一认证、多租户与系统运维工作台',
+      BRAND_CONFIG.subSlogan,
     );
     expect(singleWrapper.findAll('[data-testid="theme-toggle-btn"]')).toHaveLength(1);
     expect(singleWrapper.find('[data-testid="login-footer"]').text()).toContain(
