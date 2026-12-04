@@ -158,6 +158,7 @@ export interface FileUploadPartVO {
 
 const DIRECT_FORBIDDEN_HEADER_NAMES = new Set([
   'satoken-admin',
+  'authorization',
   'x-tenant-id',
   'content-length',
   'host',

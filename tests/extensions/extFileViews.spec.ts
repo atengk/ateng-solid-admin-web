@@ -7,6 +7,7 @@ import ElementPlus, { ElMessage, ElMessageBox } from 'element-plus';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
+import * as authApi from '@/api/auth';
 import type { AdminProfileVO } from '@/api/auth';
 import { resolveDynamicViewComponent } from '@/extensions/viewResolver';
 import * as fileApi from '@/modules/ext-file/api/file';
@@ -43,7 +44,10 @@ function createExtFileRouter(): Router {
   });
 }
 
-function createProfile(permissions: string[] = ['*:*:*']): AdminProfileVO {
+function createProfile(
+  permissions: string[] = ['*:*:*'],
+  roles: string[] = ['super_admin'],
+): AdminProfileVO {
   return {
     userId: '1859201948101000001',
     tenantId: '0',
@@ -51,7 +55,7 @@ function createProfile(permissions: string[] = ['*:*:*']): AdminProfileVO {
     username: 'superadmin',
     nickname: '超级管理员',
     avatar: null,
-    roles: ['super_admin'],
+    roles,
     permissions,
     passwordNeedsChange: false,
     loginIp: '10.20.30.40',
@@ -169,8 +173,11 @@ describe('ext-file dynamic view, permissions, safety preview and URL copy feedba
     const warningSpy = vi.spyOn(ElMessage, 'warning').mockImplementation(() => ({}) as never);
     const confirmSpy = vi.spyOn(ElMessageBox, 'confirm').mockResolvedValue('confirm' as never);
 
-    // 仅赋予列表查询与删除权限（无上传与下载权限）
-    useAuthStore().user = createProfile(['ext:file:list', 'ext:file:delete']);
+    // 仅赋予列表查询与删除权限（无上传与下载权限；需使用非超管角色以激活按钮权限裁剪）
+    const authInfoSpy = vi
+      .spyOn(authApi, 'getAuthInfo')
+      .mockResolvedValue(createProfile(['ext:file:list', 'ext:file:delete'], ['ext_viewer']));
+    await useAuthStore().fetchUserInfo();
 
     const router = createExtFileRouter();
     await router.push('/ext/file');
@@ -192,12 +199,10 @@ describe('ext-file dynamic view, permissions, safety preview and URL copy feedba
 
     // 切换为拥有下载权限后，检查 archive.zip 与 >2MB huge.txt 禁用预览按钮，txt(256B) 可点击
     wrapper.unmount();
-    useAuthStore().user = createProfile([
-      'ext:file:list',
-      'ext:file:upload',
-      'ext:file:download',
-      'ext:file:delete',
-    ]);
+    authInfoSpy.mockResolvedValue(
+      createProfile(['ext:file:list', 'ext:file:upload', 'ext:file:download', 'ext:file:delete']),
+    );
+    await useAuthStore().fetchUserInfo();
 
     const fullWrapper = trackWrapper(
       mount(ExtFileView, {
@@ -299,7 +304,10 @@ describe('ext-file dynamic view, permissions, safety preview and URL copy feedba
         2,
       ),
     );
-    useAuthStore().user = createProfile(['ext:file:list', 'ext:file:download']);
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(
+      createProfile(['ext:file:list', 'ext:file:download']),
+    );
+    await useAuthStore().fetchUserInfo();
 
     const listWrapper = trackWrapper(
       mount(ExtFileView, {

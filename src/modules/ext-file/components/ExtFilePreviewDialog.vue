@@ -126,6 +126,7 @@ watch(
       void loadPreviewPayload();
     }
   },
+  { immediate: true },
 );
 </script>
 

@@ -270,6 +270,7 @@ export function useExtFileUpload(deps: ExtFileUploadDependencies = {}) {
     const controller = new AbortController();
     controllers.set(task.id, controller);
     const startedTenantId = resolveTenantId();
+    let sessionToken = '';
 
     try {
       task.status = 'initializing';
@@ -285,49 +286,59 @@ export function useExtFileUpload(deps: ExtFileUploadDependencies = {}) {
         },
         controller.signal,
       );
+      sessionToken = initResult.uploadToken;
+
+      if (controllers.get(task.id) !== controller || controller.signal.aborted || task.status !== 'initializing') {
+        sendAbortSafely(sessionToken);
+        return;
+      }
 
       task.uploadToken = initResult.uploadToken;
       task.uploadMode = initResult.uploadMode;
       task.totalParts = Math.max(1, Number(initResult.totalParts) || 1);
 
-      if (controller.signal.aborted || task.status !== 'initializing') {
-        sendAbortSafely(initResult.uploadToken);
-        return;
-      }
-
       if (resolveTenantId() !== startedTenantId) {
         task.status = 'canceled';
         task.errorMessage = '工作租户已切换，任务已自动中止';
-        sendAbortSafely(initResult.uploadToken);
+        sendAbortSafely(sessionToken);
         return;
       }
 
       task.status = 'uploading';
       await uploadPartsForTask(task, initResult, controller.signal);
 
-      if (controller.signal.aborted || task.status !== 'uploading') {
-        sendAbortSafely(initResult.uploadToken);
+      if (controllers.get(task.id) !== controller || controller.signal.aborted || task.status !== 'uploading') {
+        sendAbortSafely(sessionToken);
         return;
       }
 
       task.status = 'confirming';
       const archived = await confirmUploadFn(initResult.uploadToken, controller.signal);
+      if (controllers.get(task.id) !== controller) {
+        return;
+      }
       task.result = archived;
       task.status = 'success';
       task.progress = 100;
       task.uploadedBytes = task.fileSize;
       await deps.onFileSuccess?.(archived, task);
     } catch (error) {
+      if (controllers.get(task.id) !== controller) {
+        sendAbortSafely(sessionToken);
+        return;
+      }
       if (task.status === 'canceled' || controller.signal.aborted || isAbortError(error)) {
         task.status = 'canceled';
-        sendAbortSafely(task.uploadToken);
+        sendAbortSafely(sessionToken || task.uploadToken);
         return;
       }
       task.status = 'error';
       task.errorMessage = resolveContextualErrorMessage(error, '文件上传失败，请检查文件格式与网络状态');
-      sendAbortSafely(task.uploadToken);
+      sendAbortSafely(sessionToken || task.uploadToken);
     } finally {
-      controllers.delete(task.id);
+      if (controllers.get(task.id) === controller) {
+        controllers.delete(task.id);
+      }
     }
   }
 
