@@ -83,20 +83,42 @@ export function isFilePreviewSupported(
 }
 
 /**
+ * 解析后端返回的文件字节大小（兼容 Jackson Long 序列化为字符串的场景）。
+ *
+ * @param bytes 文件字节数（数字或数字字符串）
+ * @returns 非负有限数值；非法或空值返回 `null`
+ */
+export function parseFileSize(bytes?: number | string | null): number | null {
+  if (typeof bytes === 'number') {
+    return Number.isFinite(bytes) && bytes >= 0 ? bytes : null;
+  }
+  if (typeof bytes === 'string') {
+    const trimmed = bytes.trim();
+    if (!trimmed) {
+      return null;
+    }
+    const parsed = Number(trimmed);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  }
+  return null;
+}
+
+/**
  * 格式化文件字节体积为人类可读文本（保留两位小数，使用紧凑单位）。
  *
- * @param bytes 文件字节数
+ * @param bytes 文件字节数（数字或数字字符串）
  * @returns 格式化结果，非法或空值返回 `'--'`
  */
-export function formatFileSize(bytes?: number | null): string {
-  if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes < 0) {
+export function formatFileSize(bytes?: number | string | null): string {
+  const normalized = parseFileSize(bytes);
+  if (normalized === null) {
     return '--';
   }
-  if (bytes < 1024) {
-    return `${bytes} B`;
+  if (normalized < 1024) {
+    return `${normalized} B`;
   }
   const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1024;
+  let value = normalized / 1024;
   let unitIndex = 0;
   while (value >= 1024 && unitIndex < units.length - 1) {
     value /= 1024;

@@ -123,24 +123,7 @@ html.dark {
   --solid-mark-tertiary-opacity: 0.84;
   --solid-mark-secondary-opacity: 0.68;
 
-  --solid-brand-panel-bg: #090d16;
-  --solid-brand-panel-text: #f8fafc;
-  --solid-brand-panel-text-secondary: #cbd5e1;
-  --solid-brand-panel-text-muted: #94a3b8;
-  --solid-brand-panel-card: rgba(255, 255, 255, 0.05);
-  --solid-brand-panel-border: rgba(255, 255, 255, 0.1);
-  --solid-brand-panel-dot: #3b82f6;
-  --solid-brand-panel-on-primary: #ffffff;
-  --solid-brand-panel-grid: rgba(148, 163, 184, 0.05);
-  --solid-brand-watermark-guide: rgba(148, 163, 184, 0.1);
-  --solid-brand-watermark-node: rgba(59, 130, 246, 0.35);
-  --solid-brand-watermark-accent-fill: rgba(59, 130, 246, 0.08);
-  --solid-brand-watermark-accent-stroke: rgba(59, 130, 246, 0.28);
-  --solid-brand-watermark-mid-fill: rgba(148, 163, 184, 0.05);
-  --solid-brand-watermark-mid-stroke: rgba(148, 163, 184, 0.2);
-  --solid-brand-watermark-base-fill: rgba(148, 163, 184, 0.03);
-  --solid-brand-watermark-base-stroke: rgba(148, 163, 184, 0.16);
-
+  /* 左侧品牌面板及其结构水印继承 :root 恒定深岩色调，切换主题时不产生色阶与网格微动 */
   --solid-border: rgba(226, 232, 240, 0.12);
   --solid-border-light: rgba(226, 232, 240, 0.07);
 
@@ -157,7 +140,7 @@ html.dark {
   --solid-info-soft: rgba(148, 163, 184, 0.14);
 
   --solid-shadow-floating:
-    0 14px 32px -6px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(226, 232, 240, 0.16);
+    0 14px 32px -6px rgba(0, 0, 0, 0.45), 0 4px 10px -2px rgba(0, 0, 0, 0.28);
 
   /* === BRAND_EL_PRIMARY_DARK_START === */
   /* Dark 态 Element Plus 1~9 级主色阶 */

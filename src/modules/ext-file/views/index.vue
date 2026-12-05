@@ -406,7 +406,7 @@ function handleFileUploaded(): void {
 
       <el-table-column v-if="hasRowActions" label="操作" width="256" fixed="right" align="center">
         <template #default="{ row }">
-          <div class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap">
+          <div class="ext-file-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap">
             <el-button
               v-permission="'ext:file:list'"
               :data-testid="`ext-file-detail-btn-${asFileRow(row).id}`"
@@ -499,4 +499,8 @@ function handleFileUploaded(): void {
   </section>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-file-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

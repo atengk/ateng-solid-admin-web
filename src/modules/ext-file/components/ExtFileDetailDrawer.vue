@@ -16,6 +16,7 @@ import {
   copyFileAccessUrlText,
   formatFileSize,
   isFilePreviewSupported,
+  parseFileSize,
   triggerBrowserFileOpen,
 } from '../fileHelper';
 
@@ -66,8 +67,10 @@ const detailItems: DescriptionsItemConfig<Partial<ExtFileVO>>[] = [
     prop: 'fileSize',
     label: '文件大小',
     className: 'tabular-nums',
-    formatter: val =>
-      typeof val === 'number' ? `${formatFileSize(val)} (${val.toLocaleString()} B)` : '--',
+    formatter: val => {
+      const numeric = parseFileSize(val as number | string | null | undefined);
+      return numeric !== null ? `${formatFileSize(numeric)} (${numeric.toLocaleString()} B)` : '--';
+    },
   },
   { prop: 'storageType', label: '存储驱动', className: 'font-mono-data' },
   { prop: 'contentType', label: 'MIME 类型', className: 'font-mono-data' },

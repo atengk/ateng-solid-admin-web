@@ -13,6 +13,7 @@ import { resolveDynamicViewComponent } from '@/extensions/viewResolver';
 import * as fileApi from '@/modules/ext-file/api/file';
 import type { ExtFileVO, FileAccessUrlVO, FileTextPreviewVO } from '@/modules/ext-file/api/file';
 import ExtFilePreviewDialog from '@/modules/ext-file/components/ExtFilePreviewDialog.vue';
+import { formatFileSize } from '@/modules/ext-file/fileHelper';
 import ExtFileView from '@/modules/ext-file/views/index.vue';
 import { useAuthStore } from '@/stores/auth';
 import { setupDictManager } from '@/utils/dict';
@@ -324,5 +325,14 @@ describe('ext-file dynamic view, permissions, safety preview and URL copy feedba
     await listWrapper.find('[data-testid="ext-file-copy-btn-12"]').trigger('click');
     await flushPromises();
     expect(successSpy).toHaveBeenCalledWith('已复制临时访问链接（有效截止至 2026-12-04 12:15:00）');
+  });
+
+  it('formats numeric and Jackson stringified Long fileSize values without falling back to --', () => {
+    expect(formatFileSize(1024)).toBe('1.00 KB');
+    expect(formatFileSize('11162')).toBe('10.9 KB');
+    expect(formatFileSize('0')).toBe('0 B');
+    expect(formatFileSize('')).toBe('--');
+    expect(formatFileSize('-1')).toBe('--');
+    expect(formatFileSize(null)).toBe('--');
   });
 });

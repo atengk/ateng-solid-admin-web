@@ -55,6 +55,12 @@ export default defineConfig(({ mode }) => {
       timeout: 120_000,
       proxyTimeout: 120_000,
     },
+    '/storage/local/download': {
+      target: proxyTarget,
+      changeOrigin: true,
+      timeout: 60_000,
+      proxyTimeout: 60_000,
+    },
   };
 
   return {
