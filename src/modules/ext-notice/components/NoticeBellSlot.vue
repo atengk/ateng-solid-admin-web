@@ -176,13 +176,17 @@ watch(drawerVisible, opened => {
                 aria-hidden="true"
                 class="inline-block h-2 w-2 shrink-0 rounded-full bg-primary"
               />
-              <el-tag size="small" :type="resolveNoticeTypeMeta(item.noticeType).tagType">
+              <el-tag
+                size="small"
+                :type="resolveNoticeTypeMeta(item.noticeType).tagType"
+                :effect="resolveNoticeTypeMeta(item.noticeType).effect"
+              >
                 {{ resolveNoticeTypeMeta(item.noticeType).label }}
               </el-tag>
               <el-tag
                 v-if="item.level !== 'NORMAL'"
                 size="small"
-                effect="plain"
+                :effect="resolveNoticeLevelMeta(item.level).effect"
                 :type="resolveNoticeLevelMeta(item.level).tagType"
               >
                 {{ resolveNoticeLevelMeta(item.level).label }}

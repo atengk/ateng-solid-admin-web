@@ -13,7 +13,6 @@ import {
 import { Check, Hide, View } from '@element-plus/icons-vue';
 import {
   AtengDictSelect,
-  AtengDictTag,
   AtengQueryForm,
   AtengTable,
   type AtengTableInstance,
@@ -238,25 +237,37 @@ function handleHideNotice(row: NoticeInboxVO): void {
 
       <el-table-column prop="noticeType" label="体裁" width="96" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeType" :value="asInboxRow(row).noticeType">
+          <el-tag
+            size="small"
+            :type="resolveNoticeTypeMeta(asInboxRow(row).noticeType).tagType"
+            :effect="resolveNoticeTypeMeta(asInboxRow(row).noticeType).effect"
+          >
             {{ resolveNoticeTypeMeta(asInboxRow(row).noticeType).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 
       <el-table-column prop="level" label="重要程度" width="96" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeLevel" :value="asInboxRow(row).level">
+          <el-tag
+            size="small"
+            :type="resolveNoticeLevelMeta(asInboxRow(row).level).tagType"
+            :effect="resolveNoticeLevelMeta(asInboxRow(row).level).effect"
+          >
             {{ resolveNoticeLevelMeta(asInboxRow(row).level).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 
       <el-table-column prop="targetType" label="投递范围" width="104" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeTargetType" :value="asInboxRow(row).targetType">
+          <el-tag
+            size="small"
+            :type="resolveNoticeTargetTypeMeta(asInboxRow(row).targetType).tagType"
+            :effect="resolveNoticeTargetTypeMeta(asInboxRow(row).targetType).effect"
+          >
             {{ resolveNoticeTargetTypeMeta(asInboxRow(row).targetType).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 

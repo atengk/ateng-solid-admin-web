@@ -56,35 +56,37 @@ export const resetNoticeDateRange = resetQueryDateRange;
 export const buildNoticeTimeShortcuts = buildDateTimeShortcuts;
 
 export type NoticeTagType = 'primary' | 'success' | 'warning' | 'danger' | 'info';
+export type NoticeTagEffect = 'light' | 'plain' | 'dark';
 
 export interface NoticeEnumMeta {
   label: string;
   tagType: NoticeTagType;
+  effect: NoticeTagEffect;
 }
 
 const NOTICE_TYPE_META: Record<NoticeType, NoticeEnumMeta> = {
-  ANNOUNCEMENT: { label: '公告', tagType: 'primary' },
-  MESSAGE: { label: '站内信', tagType: 'info' },
+  ANNOUNCEMENT: { label: '公告', tagType: 'primary', effect: 'light' },
+  MESSAGE: { label: '站内信', tagType: 'info', effect: 'light' },
 };
 
 const NOTICE_LEVEL_META: Record<NoticeLevel, NoticeEnumMeta> = {
-  NORMAL: { label: '普通', tagType: 'info' },
-  IMPORTANT: { label: '重要', tagType: 'warning' },
-  URGENT: { label: '紧急', tagType: 'danger' },
+  NORMAL: { label: '普通', tagType: 'info', effect: 'plain' },
+  IMPORTANT: { label: '重要', tagType: 'warning', effect: 'light' },
+  URGENT: { label: '紧急', tagType: 'danger', effect: 'light' },
 };
 
 const NOTICE_STATUS_META: Record<NoticeStatus, NoticeEnumMeta> = {
-  DRAFT: { label: '草稿', tagType: 'info' },
-  SCHEDULED: { label: '待发布', tagType: 'warning' },
-  PUBLISHED: { label: '已发布', tagType: 'success' },
-  REVOKED: { label: '已撤回', tagType: 'danger' },
+  DRAFT: { label: '草稿', tagType: 'info', effect: 'light' },
+  SCHEDULED: { label: '待发布', tagType: 'warning', effect: 'light' },
+  PUBLISHED: { label: '已发布', tagType: 'success', effect: 'light' },
+  REVOKED: { label: '已撤回', tagType: 'danger', effect: 'plain' },
 };
 
 const NOTICE_TARGET_TYPE_META: Record<NoticeTargetType, NoticeEnumMeta> = {
-  ALL: { label: '全员', tagType: 'primary' },
-  DEPT: { label: '指定部门', tagType: 'info' },
-  ROLE: { label: '指定角色', tagType: 'info' },
-  USER: { label: '指定人员', tagType: 'info' },
+  ALL: { label: '全员', tagType: 'primary', effect: 'plain' },
+  DEPT: { label: '指定部门', tagType: 'success', effect: 'plain' },
+  ROLE: { label: '指定角色', tagType: 'warning', effect: 'plain' },
+  USER: { label: '指定人员', tagType: 'info', effect: 'plain' },
 };
 
 export interface BizUrlValidationResult {
@@ -219,22 +221,22 @@ export function canViewReceiptsNotice(status?: NoticeStatus | string | null): bo
 
 export function resolveNoticeTypeMeta(code?: string | null): NoticeEnumMeta {
   const key = (code ?? '').trim().toUpperCase() as NoticeType;
-  return NOTICE_TYPE_META[key] ?? { label: code || '--', tagType: 'info' };
+  return NOTICE_TYPE_META[key] ?? { label: code || '--', tagType: 'info', effect: 'plain' };
 }
 
 export function resolveNoticeLevelMeta(code?: string | null): NoticeEnumMeta {
   const key = (code ?? '').trim().toUpperCase() as NoticeLevel;
-  return NOTICE_LEVEL_META[key] ?? { label: code || '--', tagType: 'info' };
+  return NOTICE_LEVEL_META[key] ?? { label: code || '--', tagType: 'info', effect: 'plain' };
 }
 
 export function resolveNoticeStatusMeta(code?: string | null): NoticeEnumMeta {
   const key = (code ?? '').trim().toUpperCase() as NoticeStatus;
-  return NOTICE_STATUS_META[key] ?? { label: code || '--', tagType: 'info' };
+  return NOTICE_STATUS_META[key] ?? { label: code || '--', tagType: 'info', effect: 'plain' };
 }
 
 export function resolveNoticeTargetTypeMeta(code?: string | null): NoticeEnumMeta {
   const key = (code ?? '').trim().toUpperCase() as NoticeTargetType;
-  return NOTICE_TARGET_TYPE_META[key] ?? { label: code || '--', tagType: 'info' };
+  return NOTICE_TARGET_TYPE_META[key] ?? { label: code || '--', tagType: 'info', effect: 'plain' };
 }
 
 /**

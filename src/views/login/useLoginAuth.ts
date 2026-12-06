@@ -318,9 +318,10 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
       return;
     }
     captchaLoading.value = true;
-    captchaConfigError.value = '';
     try {
       await task();
+      // 仅在请求成功后再清理错误提示，避免后端未启动重试时提示框瞬间卸载再回弹导致页面上下跳动
+      captchaConfigError.value = '';
       captchaReady.value = true;
       applyDefaultTenantCodeIfUntouched();
     } catch {

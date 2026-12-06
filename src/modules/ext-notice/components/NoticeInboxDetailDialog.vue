@@ -121,11 +121,15 @@ watch(
       <template v-else-if="detailReady && hasLoadedDetail">
         <div class="flex flex-col gap-2 border-b border-border pb-3">
           <div class="flex flex-wrap items-center gap-2">
-            <el-tag size="small" :type="typeMeta.tagType">{{ typeMeta.label }}</el-tag>
-            <el-tag size="small" :type="levelMeta.tagType" effect="plain">
+            <el-tag size="small" :type="typeMeta.tagType" :effect="typeMeta.effect">
+              {{ typeMeta.label }}
+            </el-tag>
+            <el-tag size="small" :type="levelMeta.tagType" :effect="levelMeta.effect">
               {{ levelMeta.label }}
             </el-tag>
-            <el-tag size="small" type="info" effect="plain">{{ targetMeta.label }}</el-tag>
+            <el-tag size="small" :type="targetMeta.tagType" :effect="targetMeta.effect">
+              {{ targetMeta.label }}
+            </el-tag>
           </div>
           <h3 data-testid="notice-inbox-detail-title" class="m-0 text-base font-semibold text-ink">
             {{ detail.title }}

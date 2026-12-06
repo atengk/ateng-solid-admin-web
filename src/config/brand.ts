@@ -5,6 +5,16 @@
  * @since 2026-11-29
  */
 
+import { version as rawPackageVersion } from '../../package.json';
+
+function resolveBrandVersion(rawVersion: string): string {
+  const trimmed = rawVersion.trim();
+  if (!trimmed) {
+    return 'v1.1.0';
+  }
+  return trimmed.startsWith('v') ? trimmed : `v${trimmed}`;
+}
+
 /**
  * 品牌图形主标渲染模式。
  */
@@ -49,7 +59,7 @@ export const BRAND_CONFIG: Readonly<BrandConfig> = {
   slogan: '稳固底座 · 精密治理',
   subSlogan: '企业级统一认证、多租户与系统运维工作台',
   footerBrandText: 'Ateng Solid 管理控制台',
-  version: 'v0.1.0',
+  version: resolveBrandVersion(rawPackageVersion),
   markMode: 'default',
   customLogoUrl: '',
   showLoginWatermark: true,

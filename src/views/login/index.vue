@@ -128,7 +128,7 @@ function handleEnterKey(event: Event): void {
             class="mb-4 flex items-center justify-between gap-2 rounded-[var(--solid-radius-md)] border border-[var(--solid-danger-border)] bg-[var(--solid-danger-soft)] px-3 py-2.5 text-[13px] text-[var(--solid-danger)]"
           >
             <span class="flex items-center gap-2">
-              <el-icon :size="15"><Warning /></el-icon>
+              <el-icon :size="15" class="shrink-0"><Warning /></el-icon>
               <span>{{ captchaConfigError }}</span>
             </span>
             <el-button
@@ -136,6 +136,7 @@ function handleEnterKey(event: Event): void {
               size="small"
               type="danger"
               plain
+              class="shrink-0"
               :icon="RefreshRight"
               :loading="captchaLoading"
               @click="loadLoginConfig"

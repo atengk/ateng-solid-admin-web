@@ -28,6 +28,12 @@ export const NETWORK_TIMEOUT_MESSAGE = '网络请求超时或服务连接异常�
 const RAW_TRANSPORT_STATUS_PATTERN =
   /^(?:\d{3}\s+)?(?:Bad Gateway|Gateway Time-?out|Service Temporarily Unavailable|Service Unavailable|Internal Server Error)$/i;
 
+const RAW_NETWORK_OR_TIMEOUT_PATTERN =
+  /(?:Response took longer than timeout|Did not observe any item or terminal signal within|\b(?:Read|Connect|Socket)TimeoutException\b|\bConnection\s+(?:refused|reset|timed\s+out|prematurely\s+closed)\b)/i;
+
+const RAW_GATEWAY_TRANSPORT_PATTERN =
+  /^(?:\d{3}\s+(?:BAD_GATEWAY|GATEWAY_TIMEOUT|SERVICE_UNAVAILABLE|INTERNAL_SERVER_ERROR)\b|Unable to find instance for\b|No servers available for service\b)/i;
+
 const GLOBAL_HANDLED_ERROR_CODES = new Set<number>([
   HTTP_STATUS_UNAUTHORIZED,
   HTTP_STATUS_FORBIDDEN,
@@ -99,7 +105,8 @@ export function isNetworkOrTimeoutMessage(raw: string): boolean {
     raw.includes('ERR_NETWORK') ||
     raw.includes('ECONNABORTED') ||
     raw.includes('ECONNREFUSED') ||
-    raw.includes('Failed to fetch')
+    raw.includes('Failed to fetch') ||
+    RAW_NETWORK_OR_TIMEOUT_PATTERN.test(raw)
   );
 }
 
@@ -118,7 +125,8 @@ export function isRawTransportErrorMessage(raw: string): boolean {
     raw.startsWith('Request failed with status code ') ||
     raw.startsWith('HTTP Request Failed') ||
     raw.startsWith('<') ||
-    RAW_TRANSPORT_STATUS_PATTERN.test(raw)
+    RAW_TRANSPORT_STATUS_PATTERN.test(raw) ||
+    RAW_GATEWAY_TRANSPORT_PATTERN.test(raw)
   );
 }
 

@@ -49,6 +49,12 @@ export default defineConfig(({ mode }) => {
   const proxyTarget = env.VITE_PROXY_TARGET || 'http://127.0.0.1:28100';
   const appTitle = env.VITE_APP_TITLE || BRAND_CONFIG.appTitle;
   const adminProxy = {
+    '/admin/ext/notice/stream': {
+      target: proxyTarget,
+      changeOrigin: true,
+      timeout: 1_800_000,
+      proxyTimeout: 1_800_000,
+    },
     '/admin': {
       target: proxyTarget,
       changeOrigin: true,

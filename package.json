@@ -1,6 +1,6 @@
 {
   "name": "ateng-solid-admin-web",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "description": "ateng-solid 企业级多租户管理后台 Web 前端工程 (Vue 3.5 + Vite 6 + ateng-ui + TailwindCSS v4 无 Preflight)",
   "type": "module",

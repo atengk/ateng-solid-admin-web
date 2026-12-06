@@ -480,6 +480,37 @@ describe('http client & global error dispatcher', () => {
     expect(resolveErrorMessage(new Error('Network Error'), '操作失败，请重试')).toBe(
       '网络请求超时或服务连接异常，请稍后重试',
     );
+
+    // Spring Cloud Gateway / Reactor Netty / LoadBalancer 裸英文超时或断连异常同样收敛为友好中文提示并保留 TraceId
+    vi.advanceTimersByTime(2_100);
+    await expect(
+      adminHttpClient.post('/admin/auth/login', undefined, {
+        adapter: mockJsonResultAdapter(504, {
+          code: 504,
+          msg: 'Response took longer than timeout: PT10S',
+          traceId: 'fc96be8878644b1da671cf9420660f77',
+        }),
+      }),
+    ).rejects.toMatchObject({
+      code: 504,
+      msg: '网络请求超时或服务连接异常，请稍后重试',
+      traceId: 'fc96be8878644b1da671cf9420660f77',
+    });
+    expect(errSpy).toHaveBeenCalledTimes(3);
+    const gwToastArg = errSpy.mock.calls[2]?.[0] as { message?: VNode } | undefined;
+    const gwChildren = Array.isArray(gwToastArg?.message?.children)
+      ? (gwToastArg.message.children as VNode[])
+      : [];
+    expect(String(gwChildren[0]?.children)).toContain('网络请求超时或服务连接异常，请稍后重试');
+    expect(String(gwChildren[0]?.children)).not.toContain('PT10S');
+    expect(String(gwChildren[0]?.children)).toContain('fc96be8878644b1da671cf9420660f77');
+
+    expect(
+      resolveErrorMessage(
+        new BusinessException(503, 'Unable to find instance for ateng-solid-cloud-auth'),
+        '操作失败，请重试',
+      ),
+    ).toBe('服务暂不可用，请稍后重试');
   });
 
   it('aborts in-flight requests, holds lock across async session teardown & cooldown, and resets via resetSessionExpiredCooldown', async () => {

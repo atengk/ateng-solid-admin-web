@@ -11,7 +11,14 @@ import FormErrorBanner from '@/components/FormErrorBanner.vue';
 import { useDetailDialogState } from '@/composables/useDetailDialogState';
 import { withDictPreload } from '@/utils/dict';
 import { getExtNoticeDetail, type ExtNoticeVO } from '../api/notice';
-import { canViewReceiptsNotice, formatNoticeReadSummary } from '../noticeHelper';
+import {
+  canViewReceiptsNotice,
+  formatNoticeReadSummary,
+  resolveNoticeLevelMeta,
+  resolveNoticeStatusMeta,
+  resolveNoticeTargetTypeMeta,
+  resolveNoticeTypeMeta,
+} from '../noticeHelper';
 
 /**
  * 管理端通知只读详情抽屉（720px）：
@@ -49,10 +56,10 @@ const showReceiptsBtn = computed<boolean>(() => canViewReceiptsNotice(detail.sta
 const detailItems: DescriptionsItemConfig<Partial<ExtNoticeVO>>[] = [
   { prop: 'id', label: '通知 ID', className: 'font-mono-data' },
   { prop: 'title', label: '通知标题' },
-  { prop: 'noticeType', label: '通知体裁', dictCode: 'noticeType' },
-  { prop: 'level', label: '重要程度', dictCode: 'noticeLevel' },
-  { prop: 'status', label: '状态', dictCode: 'noticeStatus' },
-  { prop: 'targetType', label: '投递范围', dictCode: 'noticeTargetType' },
+  { prop: 'noticeType', label: '通知体裁' },
+  { prop: 'level', label: '重要程度' },
+  { prop: 'status', label: '状态' },
+  { prop: 'targetType', label: '投递范围' },
   {
     prop: 'readCount',
     label: '已读统计',
@@ -160,7 +167,44 @@ watch(
           :column="2"
           border
           empty-text="--"
-        />
+        >
+          <template #noticeType="{ value }">
+            <el-tag
+              size="small"
+              :type="resolveNoticeTypeMeta(String(value ?? '')).tagType"
+              :effect="resolveNoticeTypeMeta(String(value ?? '')).effect"
+            >
+              {{ resolveNoticeTypeMeta(String(value ?? '')).label }}
+            </el-tag>
+          </template>
+          <template #level="{ value }">
+            <el-tag
+              size="small"
+              :type="resolveNoticeLevelMeta(String(value ?? '')).tagType"
+              :effect="resolveNoticeLevelMeta(String(value ?? '')).effect"
+            >
+              {{ resolveNoticeLevelMeta(String(value ?? '')).label }}
+            </el-tag>
+          </template>
+          <template #status="{ value }">
+            <el-tag
+              size="small"
+              :type="resolveNoticeStatusMeta(String(value ?? '')).tagType"
+              :effect="resolveNoticeStatusMeta(String(value ?? '')).effect"
+            >
+              {{ resolveNoticeStatusMeta(String(value ?? '')).label }}
+            </el-tag>
+          </template>
+          <template #targetType="{ value }">
+            <el-tag
+              size="small"
+              :type="resolveNoticeTargetTypeMeta(String(value ?? '')).tagType"
+              :effect="resolveNoticeTargetTypeMeta(String(value ?? '')).effect"
+            >
+              {{ resolveNoticeTargetTypeMeta(String(value ?? '')).label }}
+            </el-tag>
+          </template>
+        </AtengDescriptions>
 
         <div
           v-if="detail.targetType !== 'ALL' && detail.targetNames && detail.targetNames.length > 0"

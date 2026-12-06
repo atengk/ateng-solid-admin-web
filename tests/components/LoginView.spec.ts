@@ -406,6 +406,43 @@ describe('LoginView (/login)', () => {
     expect(router.currentRoute.value.path).toBe('/dashboard');
   });
 
+  it('keeps config error banner mounted with loading retry button while retry request is pending', async () => {
+    const router = createLoginRouter();
+    await router.push('/login');
+    await router.isReady();
+
+    let rejectRetry: ((reason?: unknown) => void) | undefined;
+    const retryPending = new Promise<LoginConfigVO>((_resolve, reject) => {
+      rejectRetry = reject;
+    });
+
+    vi.spyOn(authApi, 'getLoginConfig')
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockReturnValueOnce(retryPending);
+
+    const wrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="login-captcha-retry-btn"]').trigger('click');
+
+    expect(wrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="login-captcha-retry-btn"]').classes()).toContain('is-loading');
+
+    rejectRetry?.(new Error('still down'));
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="login-captcha-retry-btn"]').classes()).not.toContain(
+      'is-loading',
+    );
+  });
+
   it('clears ACCOUNT lock countdown on tenantCode edit and rolls back token if post-login init fails', async () => {
     const router = createLoginRouter();
     await router.push('/login');

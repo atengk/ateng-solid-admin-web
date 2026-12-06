@@ -10,12 +10,12 @@ import {
   ElInput,
   ElMessage,
   ElTableColumn,
+  ElTag,
 } from 'element-plus';
 import { ArrowDown, Delete, Plus } from '@element-plus/icons-vue';
 import {
   AtengDateRange,
   AtengDictSelect,
-  AtengDictTag,
   AtengQueryForm,
   AtengTable,
   type AtengTableInstance,
@@ -417,33 +417,49 @@ function handleMutated(): void {
 
       <el-table-column prop="noticeType" label="体裁" width="88" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeType" :value="asNoticeRow(row).noticeType">
+          <el-tag
+            size="small"
+            :type="resolveNoticeTypeMeta(asNoticeRow(row).noticeType).tagType"
+            :effect="resolveNoticeTypeMeta(asNoticeRow(row).noticeType).effect"
+          >
             {{ resolveNoticeTypeMeta(asNoticeRow(row).noticeType).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 
       <el-table-column prop="level" label="级别" width="84" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeLevel" :value="asNoticeRow(row).level">
+          <el-tag
+            size="small"
+            :type="resolveNoticeLevelMeta(asNoticeRow(row).level).tagType"
+            :effect="resolveNoticeLevelMeta(asNoticeRow(row).level).effect"
+          >
             {{ resolveNoticeLevelMeta(asNoticeRow(row).level).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 
       <el-table-column prop="status" label="状态" width="92" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeStatus" :value="asNoticeRow(row).status">
+          <el-tag
+            size="small"
+            :type="resolveNoticeStatusMeta(asNoticeRow(row).status).tagType"
+            :effect="resolveNoticeStatusMeta(asNoticeRow(row).status).effect"
+          >
             {{ resolveNoticeStatusMeta(asNoticeRow(row).status).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 
       <el-table-column prop="targetType" label="投递范围" width="100" align="center">
         <template #default="{ row }">
-          <AtengDictTag dict-code="noticeTargetType" :value="asNoticeRow(row).targetType">
+          <el-tag
+            size="small"
+            :type="resolveNoticeTargetTypeMeta(asNoticeRow(row).targetType).tagType"
+            :effect="resolveNoticeTargetTypeMeta(asNoticeRow(row).targetType).effect"
+          >
             {{ resolveNoticeTargetTypeMeta(asNoticeRow(row).targetType).label }}
-          </AtengDictTag>
+          </el-tag>
         </template>
       </el-table-column>
 
