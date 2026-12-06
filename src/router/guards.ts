@@ -239,6 +239,12 @@ export function setupRouterGuards(router: Router, pinia: Pinia): () => void {
       return '/403';
     }
 
+    // 6. 二级角色门禁：若静态/扩展路由声明了允许角色，非授权用户直输 URL 访问统一跳转 /403
+    const requiredRoles = Array.isArray(to.meta.roles) ? to.meta.roles : [];
+    if (requiredRoles.length > 0 && !authStore.hasRole([...requiredRoles], 'some')) {
+      return '/403';
+    }
+
     return true;
   });
 

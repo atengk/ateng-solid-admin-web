@@ -154,5 +154,9 @@ declare module 'vue-router' {
      * 是否为扩展模块注册的匿名公开路由
      */
     extensionPublic?: boolean;
+    /**
+     * 允许访问该路由的角色编码集合（缺省不限制；命中任一即可放行）
+     */
+    roles?: readonly string[];
   }
 }
