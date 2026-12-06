@@ -148,12 +148,18 @@ describe('ext-openapi slot gating, super_admin route guard, B1 fetch bridge and 
     expect(wrapper.attributes('data-slots')).toContain('openapi-docs-entry');
 
     // 普通管理员无 super_admin 角色时必须隐藏
-    authStore.updateUserSummary({ roles: ['tenant_admin'], enabledExtensions: ['openapi'] });
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({ roles: ['tenant_admin'], enabledExtensions: ['openapi'] }),
+    );
+    await authStore.fetchUserInfo();
     await flushPromises();
     expect(wrapper.attributes('data-slots')).not.toContain('openapi-docs-entry');
 
     // 后端未开启 openapi 时即使 super_admin 也必须隐藏
-    authStore.updateUserSummary({ roles: ['super_admin'], enabledExtensions: ['file'] });
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({ roles: ['super_admin'], enabledExtensions: ['file'] }),
+    );
+    await authStore.fetchUserInfo();
     await flushPromises();
     expect(wrapper.attributes('data-slots')).not.toContain('openapi-docs-entry');
   });
@@ -173,9 +179,10 @@ describe('ext-openapi slot gating, super_admin route guard, B1 fetch bridge and 
     await flushPromises();
     expect(router.currentRoute.value.name).toBe('NotFound');
 
-    // 2. 已启用 openapi 但非 super_admin 直输 URL 重定向 /403
-    authStore.clearLocalSession();
+    // 2. 已启用 openapi 但非 super_admin 直输 URL 重定向 /403（先复位至 /login 避免同路径导航去重跳过守卫）
+    authStore.clearLocalSession(router);
     permissionStore.resetRoutes(router);
+    await router.replace('/login');
     adminAuthManager.setToken('token-normal');
     authStore.syncTokenFromManager();
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(
