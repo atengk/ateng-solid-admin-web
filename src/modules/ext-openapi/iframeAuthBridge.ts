@@ -101,6 +101,25 @@ function mergeRequestHeaders(
   return baseHeaders;
 }
 
+function forwardAdminFetch(
+  originalFetch: typeof fetch,
+  bridgeWindow: BridgeTargetWindow,
+  input: RequestInfo | URL,
+  init: RequestInit | undefined,
+  headers?: Headers,
+): Promise<Response> {
+  const isRequestObject =
+    typeof input === 'object' && input !== null && !(input instanceof URL) && 'url' in input;
+  const nextInit: RequestInit = headers
+    ? { ...init, headers, credentials: 'omit' }
+    : { ...init, credentials: 'omit' };
+  if (isRequestObject) {
+    const RequestCtor = bridgeWindow.Request || Request;
+    return originalFetch(new RequestCtor(input as Request, nextInit));
+  }
+  return originalFetch(input, nextInit);
+}
+
 /**
  * 在同源 `iframe.contentWindow` 包装 `fetch`：
  * 开启“跟随当前登录态”时对同源 `/admin/**` 请求动态注入最新 `satoken-admin` 与 `X-Tenant-Id`；
@@ -128,8 +147,13 @@ export function installSameOriginFetchInterceptor(
 
   const wrappedFetch: typeof fetch = (input: RequestInfo | URL, init?: RequestInit) => {
     const adminUrl = resolveSameOriginAdminUrl(input, baseOrigin);
-    if (!adminUrl || !options.shouldFollowSession()) {
+    if (!adminUrl) {
       return originalFetch(input, init);
+    }
+
+    // 剥离隐式同源 Cookie，确保完全以 Header 鉴权为准；关闭开关时彻底退让给原生 Authorize
+    if (!options.shouldFollowSession()) {
+      return forwardAdminFetch(originalFetch, bridgeWindow, input, init);
     }
 
     const headers = mergeRequestHeaders(bridgeWindow, input, init);
@@ -139,13 +163,7 @@ export function installSameOriginFetchInterceptor(
       headers.set('satoken-admin', token);
     }
     headers.set('X-Tenant-Id', tenantId);
-
-    if (typeof input === 'object' && input !== null && !(input instanceof URL) && 'url' in input) {
-      const RequestCtor = bridgeWindow.Request || Request;
-      const cloned = new RequestCtor(input as Request, { ...init, headers });
-      return originalFetch(cloned);
-    }
-    return originalFetch(input, { ...init, headers });
+    return forwardAdminFetch(originalFetch, bridgeWindow, input, init, headers);
   };
 
   bridgeWindow.fetch = wrappedFetch;

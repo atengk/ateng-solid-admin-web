@@ -229,7 +229,7 @@ describe('ext-openapi slot gating, super_admin route guard, B1 fetch bridge and 
     let currentToken = 'token-a';
     let currentTenant = '0';
 
-    const captured: Array<{ url: string; headers: Headers }> = [];
+    const captured: Array<{ url: string; headers: Headers; credentials?: RequestCredentials }> = [];
     const fakeWindow = {
       location: { origin: baseOrigin },
       Headers,
@@ -239,7 +239,11 @@ describe('ext-openapi slot gating, super_admin route guard, B1 fetch bridge and 
         const headers = new Headers(
           input && typeof input === 'object' && 'headers' in input ? input.headers : init?.headers,
         );
-        captured.push({ url, headers });
+        const credentials =
+          input && typeof input === 'object' && 'credentials' in input
+            ? input.credentials
+            : init?.credentials;
+        captured.push({ url, headers, credentials });
         return new Response('{}', { status: 200 });
       }),
     } as unknown as Window;
@@ -254,6 +258,7 @@ describe('ext-openapi slot gating, super_admin route guard, B1 fetch bridge and 
     await fakeWindow.fetch('/admin/auth/info');
     expect(captured[0]?.headers.get('satoken-admin')).toBe('token-a');
     expect(captured[0]?.headers.get('X-Tenant-Id')).toBe('0');
+    expect(captured[0]?.credentials).toBe('omit');
 
     // 切租户与刷新令牌即时生效，无需重装拦截器
     currentToken = 'token-b';
@@ -261,18 +266,20 @@ describe('ext-openapi slot gating, super_admin route guard, B1 fetch bridge and 
     await fakeWindow.fetch('/admin/system/user/page');
     expect(captured[1]?.headers.get('satoken-admin')).toBe('token-b');
     expect(captured[1]?.headers.get('X-Tenant-Id')).toBe('1002');
+    expect(captured[1]?.credentials).toBe('omit');
 
     // 文档 JSON 请求不注入管理端凭证
     await fakeWindow.fetch('/v3/api-docs/01-auth');
     expect(captured[2]?.headers.get('satoken-admin')).toBeNull();
 
-    // 关闭跟随态后完全退让给手工 Authorize 头
+    // 关闭跟随态后完全退让给手工 Authorize 头并禁止隐式 Cookie 透传
     follow = false;
     await fakeWindow.fetch('/admin/auth/info', {
       headers: { 'satoken-admin': 'manual-token', 'X-Tenant-Id': '9999' },
     });
     expect(captured[3]?.headers.get('satoken-admin')).toBe('manual-token');
     expect(captured[3]?.headers.get('X-Tenant-Id')).toBe('9999');
+    expect(captured[3]?.credentials).toBe('omit');
 
     uninstall();
   });
