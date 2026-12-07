@@ -65,6 +65,10 @@ const props = defineProps<{
    */
   isLocked?: boolean;
   /**
+   * 标记当前共享图形验证码已被消费，切换页签时由宿主补刷新
+   */
+  markCaptchaConsumed?: () => void;
+  /**
    * 登录前置能力配置是否已就绪
    */
   configReady?: boolean;
@@ -102,6 +106,7 @@ const formRef = ref<FormInstance>();
 const sending = ref<boolean>(false);
 const cooldownSeconds = ref<number>(0);
 const sentNotice = ref<string>('');
+const captchaVerified = ref<boolean>(false);
 let cooldownTimer: ReturnType<typeof setInterval> | undefined;
 
 const form = reactive({
@@ -190,6 +195,10 @@ const formRules = computed<FormRules>(() => ({
         {
           required: true,
           validator: (_rule, value: string, callback) => {
+            if (captchaVerified.value) {
+              callback();
+              return;
+            }
             if (!(value ?? '').trim()) {
               callback(new Error('请输入图形验证码'));
               return;
@@ -235,6 +244,9 @@ function startCooldown(seconds: number): void {
     if (cooldownSeconds.value <= 1) {
       clearCooldownTimer();
       cooldownSeconds.value = 0;
+      if (captchaVerified.value) {
+        void refreshCaptchaAfterSendAttempt().catch(() => {});
+      }
       return;
     }
     cooldownSeconds.value -= 1;
@@ -244,6 +256,7 @@ function startCooldown(seconds: number): void {
 watch(
   () => props.captchaKey,
   () => {
+    captchaVerified.value = false;
     form.captchaCode = '';
   },
 );
@@ -279,7 +292,15 @@ async function refreshCaptchaAfterSendAttempt(): Promise<void> {
   if (!props.captchaEnabled) {
     return;
   }
+  captchaVerified.value = false;
   form.captchaCode = '';
+  await props.refreshCaptcha?.();
+}
+
+async function handleManualCaptchaRefresh(): Promise<void> {
+  if (captchaVerified.value) {
+    return;
+  }
   await props.refreshCaptcha?.();
 }
 
@@ -314,10 +335,17 @@ async function handleSendCode(): Promise<void> {
       captchaKey: props.captchaEnabled ? props.captchaKey : undefined,
       captchaCode: props.captchaEnabled ? form.captchaCode.trim() : undefined,
     });
+    if (props.captchaEnabled) {
+      captchaVerified.value = true;
+      props.markCaptchaConsumed?.();
+      formRef.value?.clearValidate('captchaCode');
+    }
     startCooldown(res.resendCooldownSeconds ?? defaultCooldownSeconds.value);
     const masked = res.maskedTarget?.trim();
-    sentNotice.value = masked ? `验证码已发送至 ${masked}，请注意查收` : '验证码已发送，请注意查收';
-    await refreshCaptchaAfterSendAttempt();
+    const channelLabel = isSmsChannel.value ? '手机号' : '邮箱';
+    sentNotice.value = masked
+      ? `若该${channelLabel}已绑定可用账号，验证码已发送至 ${masked}，请注意查收`
+      : `若该${channelLabel}已绑定可用账号，验证码已发送，请注意查收`;
   } catch (error) {
     const retryAfter = extractRetryAfterSeconds(error);
     if (retryAfter !== undefined) {
@@ -404,20 +432,32 @@ onBeforeUnmount(() => {
           v-model="form.captchaCode"
           data-testid="login-otp-captcha-input"
           size="large"
-          clearable
+          :clearable="!captchaVerified"
+          :disabled="captchaVerified"
           maxlength="8"
-          placeholder="请输入验证码"
+          placeholder="请输入图形验证码"
           :prefix-icon="Key"
           @keydown.enter="handleCaptchaEnterKey"
         />
         <AtengCaptcha
           type="image"
           :image-src="captchaImageBase64 ?? ''"
-          :refresh="refreshCaptcha"
+          :refresh="handleManualCaptchaRefresh"
+          :disabled="captchaVerified"
+          :custom-class="captchaVerified ? 'pointer-events-none opacity-65' : ''"
+          :aria-disabled="captchaVerified"
           image-width="130px"
           image-height="40px"
         />
       </div>
+      <p
+        v-if="captchaVerified"
+        data-testid="login-otp-captcha-verified-hint"
+        class="mt-1 mb-0 flex items-center gap-1 text-xs leading-snug text-[var(--solid-success)]"
+      >
+        <el-icon :size="12" class="shrink-0"><CircleCheck /></el-icon>
+        <span>已验证，登录无需重填；倒计时结束后自动刷新</span>
+      </p>
     </el-form-item>
 
     <el-form-item label="动态验证码" prop="code">
@@ -430,7 +470,7 @@ onBeforeUnmount(() => {
           inputmode="numeric"
           autocomplete="one-time-code"
           :maxlength="codeMaxLength"
-          placeholder="请输入验证码"
+          placeholder="请输入动态验证码"
           :prefix-icon="Key"
           @keydown.enter="handleEnterKey"
         />

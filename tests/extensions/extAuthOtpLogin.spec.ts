@@ -275,7 +275,7 @@ describe('login-tab slot & ext-auth-otp module', () => {
     await flushPromises();
     expect(sendSpy).not.toHaveBeenCalled();
 
-    // 发码成功：开启 60s 倒计时并刷新图形验证码
+    // 发码成功：冷却期间保持图形码输入与已验证禁用态不立即刷新，倒计时归零后自动清空刷新
     sendSpy.mockResolvedValueOnce({
       maskedTarget: '138****8000',
       expireSeconds: 300,
@@ -292,18 +292,28 @@ describe('login-tab slot & ext-auth-otp module', () => {
       captchaKey: 'cap-1',
       captchaCode: 'abcd',
     });
-    expect(captchaSpy).toHaveBeenCalledTimes(2);
-    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').text()).toContain('138****8000');
+    expect(captchaSpy).toHaveBeenCalledTimes(1);
+    const otpCaptchaEl = wrapper.find('[data-testid="login-otp-captcha-input"]').element as HTMLInputElement;
+    expect(otpCaptchaEl.value).toBe('abcd');
+    expect(otpCaptchaEl.disabled).toBe(true);
+    expect(wrapper.find('[data-testid="login-otp-captcha-verified-hint"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').text()).toContain(
+      '若该手机号已绑定可用账号，验证码已发送至 138****8000，请注意查收',
+    );
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').text()).toBe('60s 后重发');
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').attributes('disabled')).toBeDefined();
 
-    // 推进 60s 倒计时归零恢复可点击
+    // 推进 60s 倒计时归零：恢复可点击并自动清空且刷新图形验证码
     await vi.advanceTimersByTimeAsync(60_000);
     await flushPromises();
+    expect(captchaSpy).toHaveBeenCalledTimes(2);
+    expect(otpCaptchaEl.value).toBe('');
+    expect(otpCaptchaEl.disabled).toBe(false);
+    expect(wrapper.find('[data-testid="login-otp-captcha-verified-hint"]').exists()).toBe(false);
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').text()).toBe('获取验证码');
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').attributes('disabled')).toBeUndefined();
 
-    // 触发 112005 冷却错误：同步续接服务端返回的 retryAfterSeconds 并刷新图形码
+    // 触发 112005 冷却错误：同步续接服务端返回的 retryAfterSeconds 并立即清空刷新图形码
     sendSpy.mockRejectedValueOnce(createCooldownError(42));
     await wrapper.find('[data-testid="login-otp-captcha-input"]').setValue('efgh');
     await wrapper.find('[data-testid="login-otp-send-btn"]').trigger('click');
@@ -312,6 +322,8 @@ describe('login-tab slot & ext-auth-otp module', () => {
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').text()).toBe('42s 后重发');
     expect(wrapper.find('[data-testid="login-error-alert"]').text()).toContain('42 秒后重试');
     expect(captchaSpy).toHaveBeenCalledTimes(3);
+    expect(otpCaptchaEl.value).toBe('');
+    expect(otpCaptchaEl.disabled).toBe(false);
   });
 
   it('forwards 101005 focus and differentiates ACCOUNT vs IP 101004 locks across target edits and tab switches', async () => {
@@ -477,5 +489,90 @@ describe('login-tab slot & ext-auth-otp module', () => {
     });
     expect(smsRouter.currentRoute.value.path).toBe('/dashboard');
     expect(localStorage.getItem(LOGIN_REMEMBER_STORAGE_KEY) ?? '').not.toContain('13900139000');
+  });
+
+  it('refreshes consumed captcha when switching back to password tab during cooldown, but skips extra captcha on OTP login', async () => {
+    const router = createLoginRouter();
+    await router.push('/login');
+    await router.isReady();
+
+    let capSeq = 0;
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({
+        tenantEnabled: false,
+        captchaEnabled: true,
+        enabledGrantTypes: ['password', 'email'],
+        loginExtensions: [
+          {
+            id: 'auth-otp',
+            metadata: { smsEnabled: false, emailEnabled: true, resendCooldownSeconds: 60, codeLength: 6 },
+          },
+        ],
+      }),
+    );
+    const captchaSpy = vi.spyOn(authApi, 'getCaptcha').mockImplementation(async () => {
+      capSeq += 1;
+      return createCaptchaPayload({ captchaKey: `cap-switch-${capSeq}` });
+    });
+    const sendSpy = vi.spyOn(otpApi, 'sendOtpCode').mockResolvedValue({
+      maskedTarget: 'o***@example.com',
+      expireSeconds: 300,
+      resendCooldownSeconds: 60,
+    });
+    const loginSpy = vi.spyOn(authApi, 'login').mockResolvedValue({
+      tokenName: 'satoken-admin',
+      tokenValue: 'tok-otp-cooldown',
+      expireIn: 7200,
+      tenantId: '0',
+      tenantName: '平台默认租户',
+    });
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue([]);
+
+    const wrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    // 1. 邮箱页签发码成功进入冷却期，然后切回密码登录页签：宿主补刷新一次图形验证码
+    await wrapper.find('[data-testid="login-tab-email"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-otp-captcha-input"]').exists()).toBe(true);
+    });
+    await flushPromises();
+
+    await wrapper.find('[data-testid="login-otp-target-input"]').setValue('ops@example.com');
+    await wrapper.find('[data-testid="login-otp-captcha-input"]').setValue('abcd');
+    await wrapper.find('[data-testid="login-otp-send-btn"]').trigger('click');
+    await flushPromises();
+    expect(sendSpy).toHaveBeenCalledTimes(1);
+    expect(captchaSpy).toHaveBeenCalledTimes(1);
+
+    await wrapper.find('[data-testid="login-tab-password"]').trigger('click');
+    await flushPromises();
+    expect(captchaSpy).toHaveBeenCalledTimes(2);
+
+    // 2. 再次切到邮箱页签发码并直接在冷却期内提交登录，不应触发额外的 getCaptcha 请求
+    await wrapper.find('[data-testid="login-tab-email"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-otp-captcha-input"]').exists()).toBe(true);
+    });
+    await flushPromises();
+
+    await wrapper.find('[data-testid="login-otp-target-input"]').setValue('ops@example.com');
+    await wrapper.find('[data-testid="login-otp-captcha-input"]').setValue('efgh');
+    await wrapper.find('[data-testid="login-otp-send-btn"]').trigger('click');
+    await flushPromises();
+    expect(captchaSpy).toHaveBeenCalledTimes(2);
+
+    await wrapper.find('[data-testid="login-otp-code-input"]').setValue('123456');
+    await wrapper.find('[data-testid="login-otp-submit-btn"]').trigger('click');
+    await flushPromises();
+
+    expect(loginSpy).toHaveBeenCalledTimes(1);
+    expect(router.currentRoute.value.path).toBe('/dashboard');
+    expect(captchaSpy).toHaveBeenCalledTimes(2);
   });
 });

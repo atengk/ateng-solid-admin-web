@@ -84,9 +84,40 @@ const loginTabSlots = computed<ResolvedExtensionSlot[]>(() =>
 );
 
 const activeTabKey = ref<string>('password');
+const captchaConsumed = ref<boolean>(false);
 
 const activeExtensionTab = computed<ResolvedExtensionSlot | undefined>(() =>
   loginTabSlots.value.find(slot => slot.key === activeTabKey.value),
+);
+
+function markCaptchaConsumed(): void {
+  if (captcha.enabled && captcha.captchaKey) {
+    captchaConsumed.value = true;
+  }
+}
+
+function refreshConsumedCaptchaIfNeeded(): void {
+  if (!captcha.enabled || !captchaConsumed.value) {
+    return;
+  }
+  captchaConsumed.value = false;
+  void loadCaptcha();
+}
+
+watch(
+  () => captcha.captchaKey,
+  () => {
+    captchaConsumed.value = false;
+  },
+);
+
+watch(
+  () => captcha.enabled,
+  enabled => {
+    if (!enabled) {
+      captchaConsumed.value = false;
+    }
+  },
 );
 
 watch(
@@ -95,6 +126,7 @@ watch(
     if (activeTabKey.value !== 'password' && !activeExtensionTab.value) {
       activeTabKey.value = 'password';
       clearError();
+      refreshConsumedCaptchaIfNeeded();
     }
   },
 );
@@ -105,6 +137,7 @@ function selectLoginTab(nextKey: string): void {
   }
   activeTabKey.value = nextKey;
   clearError();
+  refreshConsumedCaptchaIfNeeded();
 }
 
 const subtitleText = computed<string>(() =>
@@ -395,6 +428,7 @@ function handleTenantEnterKey(event: Event): void {
             :captcha-image-base64="captcha.imageBase64"
             :is-ip-locked="isIpLocked"
             :is-locked="isLocked"
+            :mark-captcha-consumed="markCaptchaConsumed"
             :config-ready="captchaReady"
             :submitting="submitting"
             :refresh-captcha="loadCaptcha"
