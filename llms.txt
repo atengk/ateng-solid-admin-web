@@ -30,3 +30,4 @@
 
 - [前端工程结构与配置规范](./docs/specs/frontend-architecture-and-conventions.md): 目录拓扑、ESLint 9 / TS Strict 基线、多环境 `.env.*` + `vite-env.d.ts` 与可扩展模块约定
 - [页面视图、动态路由与 Store 规格](./docs/specs/views-and-routes-spec.md): 静态/动态路由表、Pinia Setup Stores 与 `src/api/*` 域映射
+- **Wave 2 登录扩展接缝**: 宿主 4 处扩展插槽新增 `login-tab`，可插拔接入短信/邮箱验证码登录扩展模块（`src/modules/ext-auth-otp/`）
