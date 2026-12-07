@@ -99,7 +99,6 @@ describe('login-tab slot & ext-auth-otp module', () => {
   let pinia: ReturnType<typeof createPinia>;
 
   beforeEach(() => {
-    vi.useFakeTimers();
     pinia = createPinia();
     setActivePinia(pinia);
   });
@@ -259,12 +258,15 @@ describe('login-tab slot & ext-auth-otp module', () => {
     // 在密码页修改租户编码，切到短信页签后保持不清空
     await wrapper.find('[data-testid="login-tenant-input"]').setValue('10008');
     await wrapper.find('[data-testid="login-tab-sms"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-otp-captcha-input"]').exists()).toBe(true);
+    });
+    vi.useFakeTimers();
     await flushPromises();
 
     expect((wrapper.find('[data-testid="login-tenant-input"]').element as HTMLInputElement).value).toBe(
       '10008',
     );
-    expect(wrapper.find('[data-testid="login-otp-captcha-input"]').exists()).toBe(true);
 
     // 未填图形码直接点击获取验证码被校验拦截，零发码请求
     const sendSpy = vi.spyOn(otpApi, 'sendOtpCode');
@@ -338,6 +340,10 @@ describe('login-tab slot & ext-auth-otp module', () => {
     await flushPromises();
 
     await wrapper.find('[data-testid="login-tab-sms"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-otp-target-input"]').exists()).toBe(true);
+    });
+    vi.useFakeTimers();
     await flushPromises();
 
     // 1. 发码阶段遇 101005：宿主横幅展示并聚焦租户输入框 + 刷新图形码
@@ -417,6 +423,9 @@ describe('login-tab slot & ext-auth-otp module', () => {
 
     // 1. 邮箱通道登录提交流程（即使开启图形验证码，登录提交也不传 captchaKey/captchaCode）
     await wrapper.find('[data-testid="login-tab-email"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-otp-target-input"]').exists()).toBe(true);
+    });
     await flushPromises();
     await wrapper.find('[data-testid="login-otp-target-input"]').setValue('dev@example.com');
     await wrapper.find('[data-testid="login-otp-code-input"]').setValue('123456');
@@ -449,6 +458,9 @@ describe('login-tab slot & ext-auth-otp module', () => {
     await flushPromises();
 
     await smsWrapper.find('[data-testid="login-tab-sms"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(smsWrapper.find('[data-testid="login-otp-target-input"]').exists()).toBe(true);
+    });
     await flushPromises();
     await smsWrapper.find('[data-testid="login-otp-target-input"]').setValue('13900139000');
     await smsWrapper.find('[data-testid="login-otp-code-input"]').setValue('654321');
