@@ -655,4 +655,44 @@ describe('router & guards', () => {
     expect(enabledRouter.currentRoute.value.name).toBe('ExtNoticeInbox');
     expect(enabledRouter.currentRoute.value.path).toBe('/ext/notice/inbox');
   });
+
+  it('allows extensionPublic routes directly even when stale expired token exists locally without triggering fetchUserInfo 401 redirect', async () => {
+    solidSlotRegistry.registerModule({
+      id: 'social-auth-stub',
+      publicRoutes: [
+        {
+          path: '/ext/auth/social/callback',
+          name: 'ExtSocialCallbackStub',
+          component: defineComponent({
+            name: 'ExtSocialCallbackStub',
+            template: '<div>social callback</div>',
+          }),
+        },
+      ],
+    });
+
+    const pinia = createPinia();
+    const router = createAppRouter(createMemoryHistory());
+    setupRouterGuards(router, pinia);
+
+    // 模拟浏览器本地滞留过期 Token，且服务端对 /info 必然返回 401
+    adminAuthManager.setToken('expired-stale-token');
+    const infoSpy = vi.spyOn(authApi, 'getAuthInfo').mockRejectedValue(new Error('401 expired'));
+    const routesSpy = vi.spyOn(authApi, 'getAuthRoutes').mockRejectedValue(new Error('401 expired'));
+
+    await router.push('/ext/auth/social/callback?code=oauth-code-1');
+    await router.isReady();
+
+    expect(router.currentRoute.value.path).toBe('/ext/auth/social/callback');
+    expect(router.currentRoute.value.name).toBe('ExtSocialCallbackStub');
+    expect(infoSpy).not.toHaveBeenCalled();
+    expect(routesSpy).not.toHaveBeenCalled();
+    expect(adminAuthManager.getToken()).toBe('expired-stale-token');
+
+    // 验证 /login 仍保持已持 Token 重定向行为（若此处为有效会话）
+    infoSpy.mockResolvedValueOnce(createProfile());
+    routesSpy.mockResolvedValueOnce(createSampleRoutes());
+    await router.push('/login');
+    expect(router.currentRoute.value.path).toBe('/dashboard');
+  });
 });

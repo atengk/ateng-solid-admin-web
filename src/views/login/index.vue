@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import {
   ElButton,
   ElCheckbox,
@@ -15,43 +15,97 @@ import BrandLogo from '@/components/BrandLogo.vue';
 import ThemeToggle from '@/components/ThemeToggle.vue';
 import { BRAND_CONFIG } from '@/config/brand';
 import SolidSlotOutlet from '@/extensions/SolidSlotOutlet.vue';
+import type { ResolvedExtensionSlot } from '@/extensions/types';
+import { useResolvedExtensionSlots } from '@/extensions/useExtensionSlots';
 import LoginBrandPanel from './components/LoginBrandPanel.vue';
 import { useLoginAuth } from './useLoginAuth';
 
 /**
  * 管理端登录视图（/login · 方案 C 建筑感大画幅双栏卡）：
  * 承载 1040px 舒展建筑双栏舞台、深岩「三阶精密基座」结构线稿面板、前哨安全配置/验证码联动、
- * 101004 维度差异化倒计时与窄屏单卡自适应。
+ * `login-tab` 平级页签扩展宿主、101004 维度差异化倒计时与窄屏单卡自适应。
  *
  * @author Ateng
  * @since 2026-11-26
  */
 defineOptions({ name: 'Login' });
 
+const MAX_EXTENSION_LOGIN_TABS = 2;
+
 const formRef = ref<FormInstance>();
+const tenantFormRef = ref<FormInstance>();
 const tenantInputRef = ref<InstanceType<typeof ElInput>>();
 const capsLockActive = ref<boolean>(false);
+
+function onTenantUnavailable(): void {
+  tenantInputRef.value?.focus();
+}
 
 const {
   captchaLoading,
   captchaConfigError,
+  captchaReady,
   captcha,
   tenantModeResolved,
   form,
+  tenantFormRules,
   formRules,
   rememberAccount,
   tenantCodeTouched,
   submitting,
   submitDisabled,
+  isLocked,
+  isIpLocked,
   activeErrorText,
   submitButtonText,
   loadLoginConfig,
   loadCaptcha,
   handleSubmit,
+  validateTenantCode,
+  submitGrantLogin,
+  reportError,
+  clearError,
 } = useLoginAuth({
   formRef,
-  onTenantUnavailable: () => tenantInputRef.value?.focus(),
+  tenantFormRef,
+  onTenantUnavailable,
 });
+
+const {
+  slotContext: loginTabContext,
+  resolvedSlots: rawLoginTabSlots,
+  getSlotComponent: getLoginTabSlotComponent,
+} = useResolvedExtensionSlots('login-tab');
+
+const loginTabSlots = computed<ResolvedExtensionSlot[]>(() =>
+  rawLoginTabSlots.value
+    .filter(slot => slot.key !== 'password')
+    .slice(0, MAX_EXTENSION_LOGIN_TABS),
+);
+
+const activeTabKey = ref<string>('password');
+
+const activeExtensionTab = computed<ResolvedExtensionSlot | undefined>(() =>
+  loginTabSlots.value.find(slot => slot.key === activeTabKey.value),
+);
+
+watch(
+  () => loginTabSlots.value.map(slot => slot.key).join('|'),
+  () => {
+    if (activeTabKey.value !== 'password' && !activeExtensionTab.value) {
+      activeTabKey.value = 'password';
+      clearError();
+    }
+  },
+);
+
+function selectLoginTab(nextKey: string): void {
+  if (activeTabKey.value === nextKey) {
+    return;
+  }
+  activeTabKey.value = nextKey;
+  clearError();
+}
 
 const subtitleText = computed<string>(() =>
   captcha.tenantEnabled
@@ -81,6 +135,15 @@ function handleEnterKey(event: Event): void {
     return;
   }
   void handleSubmit();
+}
+
+function handleTenantEnterKey(event: Event): void {
+  if (event instanceof KeyboardEvent && event.isComposing) {
+    return;
+  }
+  if (activeTabKey.value === 'password') {
+    void handleSubmit();
+  }
 }
 </script>
 
@@ -156,17 +219,61 @@ function handleEnterKey(event: Event): void {
             <span class="tabular-nums leading-snug">{{ activeErrorText }}</span>
           </div>
 
+          <!-- 扩展登录方式平级页签栏（仅存在可用 login-tab 扩展时按需渲染） -->
+          <div
+            v-if="loginTabSlots.length > 0"
+            data-testid="login-tabs"
+            role="tablist"
+            aria-label="登录方式"
+            class="mb-5 flex items-center gap-1 rounded-[var(--solid-radius-md)] border border-border bg-[var(--solid-bg-subtle)] p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              data-testid="login-tab-password"
+              :aria-selected="activeTabKey === 'password'"
+              :class="[
+                'min-w-0 flex-1 cursor-pointer truncate rounded-[var(--solid-radius-sm)] border-none px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:shadow-[var(--solid-shadow-focus)]',
+                activeTabKey === 'password'
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'bg-transparent text-ink-secondary hover:text-ink',
+              ]"
+              @click="selectLoginTab('password')"
+            >
+              密码登录
+            </button>
+            <button
+              v-for="tab in loginTabSlots"
+              :key="`${tab.moduleId}:${tab.key}`"
+              type="button"
+              role="tab"
+              :data-testid="`login-tab-${tab.key}`"
+              :aria-selected="activeTabKey === tab.key"
+              :class="[
+                'min-w-0 flex-1 cursor-pointer truncate rounded-[var(--solid-radius-sm)] border-none px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:shadow-[var(--solid-shadow-focus)]',
+                activeTabKey === tab.key
+                  ? 'bg-surface text-ink shadow-xs'
+                  : 'bg-transparent text-ink-secondary hover:text-ink',
+              ]"
+              @click="selectLoginTab(tab.key)"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+
+          <!-- 宿主顶部公共租户编码输入框（多租户启用时可见，切换页签保留已填值） -->
           <el-form
-            ref="formRef"
+            v-if="captcha.tenantEnabled"
+            ref="tenantFormRef"
             class="solid-login-form"
             :model="form"
-            :rules="formRules"
+            :rules="tenantFormRules"
             :validate-on-rule-change="false"
             :hide-required-asterisk="true"
             label-position="top"
-            @submit.prevent="handleSubmit"
+            @submit.prevent
           >
-            <el-form-item v-if="captcha.tenantEnabled" label="租户编码" prop="tenantCode">
+            <el-form-item label="租户编码" prop="tenantCode">
               <el-input
                 ref="tenantInputRef"
                 v-model="form.tenantCode"
@@ -177,10 +284,22 @@ function handleEnterKey(event: Event): void {
                 placeholder="请输入租户编码（默认 000000）"
                 :prefix-icon="OfficeBuilding"
                 @input="tenantCodeTouched = true"
-                @keydown.enter="handleEnterKey"
+                @keydown.enter="handleTenantEnterKey"
               />
             </el-form-item>
+          </el-form>
 
+          <el-form
+            v-if="activeTabKey === 'password'"
+            ref="formRef"
+            class="solid-login-form"
+            :model="form"
+            :rules="formRules"
+            :validate-on-rule-change="false"
+            :hide-required-asterisk="true"
+            label-position="top"
+            @submit.prevent="handleSubmit"
+          >
             <el-form-item label="登录账号" prop="username">
               <el-input
                 v-model="form.username"
@@ -262,6 +381,29 @@ function handleEnterKey(event: Event): void {
               {{ submitButtonText }}
             </el-button>
           </el-form>
+
+          <component
+            :is="getLoginTabSlotComponent(activeExtensionTab)"
+            v-else-if="activeExtensionTab"
+            :key="`${activeExtensionTab.moduleId}:${activeExtensionTab.key}`"
+            :context="loginTabContext"
+            :slot-key="activeExtensionTab.key"
+            :tenant-enabled="captcha.tenantEnabled"
+            :tenant-code="form.tenantCode"
+            :captcha-enabled="captcha.enabled"
+            :captcha-key="captcha.captchaKey"
+            :captcha-image-base64="captcha.imageBase64"
+            :is-ip-locked="isIpLocked"
+            :is-locked="isLocked"
+            :config-ready="captchaReady"
+            :submitting="submitting"
+            :refresh-captcha="loadCaptcha"
+            :submit-grant-login="submitGrantLogin"
+            :report-error="reportError"
+            :clear-error="clearError"
+            :on-tenant-unavailable="onTenantUnavailable"
+            :validate-tenant-code="validateTenantCode"
+          />
 
           <SolidSlotOutlet
             target="login-extra"

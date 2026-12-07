@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router';
 import type { FormInstance, FormRules } from 'element-plus';
 import { BusinessException, type Result } from '@atengk/core';
 import { getCaptcha, type CaptchaVO, type LoginLockDetailVO } from '@/api/auth';
+import type { SolidGrantLoginPayload } from '@/extensions/types';
 import { resolveAuthenticatedRedirectTarget } from '@/router/guards';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
@@ -25,6 +26,7 @@ import { LOGIN_REMEMBER_STORAGE_KEY } from '@/config/brand';
 export { LOGIN_REMEMBER_STORAGE_KEY };
 
 const DEFAULT_TENANT_CODE = '000000';
+const TENANT_CODE_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const CODE_LOGIN_LOCKED = 101004;
 const CODE_TENANT_UNAVAILABLE = 101005;
 
@@ -37,6 +39,8 @@ interface RememberedAccount {
 export interface UseLoginAuthOptions {
   /** 登录表单实例引用，提交前触发客户端校验 */
   formRef: Ref<FormInstance | undefined>;
+  /** 宿主顶部公共租户表单实例引用（切页签共享校验） */
+  tenantFormRef?: Ref<FormInstance | undefined>;
   /** 101005 租户不可用错误时聚焦租户输入框的回调 */
   onTenantUnavailable?: () => void;
 }
@@ -122,12 +126,20 @@ function extractLockDetail(error: unknown): LoginLockDetailVO | undefined {
   return undefined;
 }
 
-function resolveFriendlyLoginError(error: unknown, loginSucceeded: boolean): string {
+function resolveFriendlyLoginError(
+  error: unknown,
+  loginSucceeded: boolean,
+  fallbackMessage = '登录认证失败，请检查服务连接或核对后重试',
+): string {
+  if (typeof error === 'string') {
+    const trimmed = error.trim();
+    return trimmed || fallbackMessage;
+  }
   // 登录提交阶段遇 101005 由 http 拦截器豁免全局登出与弹窗，须在表单内联展示具体租户不可用原因
   if (!loginSucceeded && error instanceof BusinessException && error.code === CODE_TENANT_UNAVAILABLE) {
     return resolveErrorMessage(error, '当前所属租户不可用，请联系管理员');
   }
-  return resolveContextualErrorMessage(error, '登录认证失败，请检查服务连接或核对后重试');
+  return resolveContextualErrorMessage(error, fallbackMessage);
 }
 
 /**
@@ -175,7 +187,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   });
   let lockIntervalTimer: ReturnType<typeof setInterval> | undefined;
 
-  const formRules = computed<FormRules>(() => ({
+  const tenantFormRules = computed<FormRules>(() => ({
     tenantCode: captcha.tenantEnabled
       ? [
           {
@@ -186,7 +198,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
                 callback(new Error('请输入租户编码'));
                 return;
               }
-              if (!/^[A-Za-z0-9_-]{1,32}$/.test(trimmed)) {
+              if (!TENANT_CODE_PATTERN.test(trimmed)) {
                 callback(new Error('租户编码须为 1~32 位字母、数字、_ 或 -'));
                 return;
               }
@@ -196,6 +208,9 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
           },
         ]
       : [],
+  }));
+
+  const formRules = computed<FormRules>(() => ({
     username: [
       {
         required: true,
@@ -236,6 +251,9 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   }));
 
   const isLocked = computed<boolean>(() => lockDetail.remainSeconds > 0);
+  const isIpLocked = computed<boolean>(
+    () => lockDetail.type === 'IP' && lockDetail.remainSeconds > 0,
+  );
   const submitDisabled = computed<boolean>(
     () => !captchaReady.value || submitting.value || isLocked.value,
   );
@@ -364,13 +382,71 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     await runConfigRequest(fetchCaptchaPayload);
   }
 
+  function applyLoginError(error: unknown, loginSucceeded: boolean, fallbackMessage?: string): void {
+    const lockInfo = extractLockDetail(error);
+    if (lockInfo) {
+      startLockCountdown(lockInfo);
+    } else {
+      loginErrorMessage.value = resolveFriendlyLoginError(error, loginSucceeded, fallbackMessage);
+    }
+
+    if (error instanceof BusinessException && error.code === CODE_TENANT_UNAVAILABLE) {
+      options.onTenantUnavailable?.();
+    }
+  }
+
+  /**
+   * 供扩展登录页签统一上报前置交互异常（如 101001/101004/101005/112005）。
+   *
+   * @param error 捕获到的异常对象或可读提示文案
+   * @param fallbackMessage 未解析到明确业务提示时的兜底文案
+   */
+  function reportError(error: unknown, fallbackMessage?: string): void {
+    applyLoginError(error, false, fallbackMessage);
+  }
+
+  /**
+   * 清理当前错误横幅与账号维度锁定倒计时（保留 IP 维度防爆破锁定）。
+   */
+  function clearError(): void {
+    loginErrorMessage.value = '';
+    if (lockDetail.type === 'ACCOUNT') {
+      resetLockState();
+    }
+  }
+
+  async function validateTenantCode(): Promise<boolean> {
+    if (!captcha.tenantEnabled) {
+      return true;
+    }
+    if (options.tenantFormRef?.value) {
+      return options.tenantFormRef.value
+        .validate()
+        .then(() => true)
+        .catch(() => false);
+    }
+    const trimmed = form.tenantCode.trim();
+    return Boolean(trimmed) && TENANT_CODE_PATTERN.test(trimmed);
+  }
+
+  async function finalizeAuthenticatedLogin(redirectQuery: unknown): Promise<void> {
+    // 并行拉取认证身份与动态路由表，同步扩展受保护路由后按权限校验安全跳转
+    await awaitAllSettledRequests([authStore.fetchUserInfo(), permissionStore.buildRoutes(router)]);
+    permissionStore.syncExtensionProtectedRoutes(router, authStore.enabledExtensions);
+    const targetPath = resolveAuthenticatedRedirectTarget(redirectQuery, permissionStore);
+    await router.replace(targetPath);
+  }
+
   async function handleSubmit(): Promise<void> {
     if (submitDisabled.value) {
       return;
     }
 
-    const valid = await options.formRef.value?.validate().catch(() => false);
-    if (valid === false) {
+    const [tenantValid, formValid] = await Promise.all([
+      validateTenantCode(),
+      options.formRef.value?.validate().catch(() => false),
+    ]);
+    if (!tenantValid || formValid === false) {
       return;
     }
 
@@ -383,7 +459,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
     let loginSucceeded = false;
     try {
-      // 1. 发起认证请求写入 Token 与生效租户上下文
+      // 1. 发起账密认证请求写入 Token 与生效租户上下文
       await authStore.login({
         tenantCode: effectiveTenantCode,
         username: trimmedUsername,
@@ -404,32 +480,62 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
           : null,
       );
 
-      // 2. 并行拉取认证身份与动态路由表，同步扩展受保护路由后按权限校验安全跳转
-      await awaitAllSettledRequests([authStore.fetchUserInfo(), permissionStore.buildRoutes(router)]);
-      permissionStore.syncExtensionProtectedRoutes(router, authStore.enabledExtensions);
-      const targetPath = resolveAuthenticatedRedirectTarget(route.query.redirect, permissionStore);
-      await router.replace(targetPath);
+      // 2. 初始化用户身份、动态菜单与扩展路由并跳转
+      await finalizeAuthenticatedLogin(route.query.redirect);
     } catch (error) {
       // 凭据签发成功但身份或动态菜单拉取失败时回滚局部会话，避免登录页残留半登录态 Token
       if (loginSucceeded && authStore.isAuthenticated) {
         authStore.clearLocalSession(router);
       }
 
-      const lockInfo = extractLockDetail(error);
-      if (lockInfo) {
-        startLockCountdown(lockInfo);
-      } else {
-        loginErrorMessage.value = resolveFriendlyLoginError(error, loginSucceeded);
-      }
-
-      if (error instanceof BusinessException && error.code === CODE_TENANT_UNAVAILABLE) {
-        options.onTenantUnavailable?.();
-      }
+      applyLoginError(error, loginSucceeded);
 
       if (captcha.enabled) {
         form.captchaCode = '';
         await loadCaptcha();
       }
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  /**
+   * 供 `login-tab` 扩展页签统一提交非账密授权登录（由宿主拼接租户并收口锁定/跳转/回滚）。
+   *
+   * @param payload 扩展授权类型与通道专属参数
+   */
+  async function submitGrantLogin(payload: SolidGrantLoginPayload): Promise<void> {
+    if (!captchaReady.value || submitting.value || isLocked.value) {
+      return;
+    }
+
+    const tenantValid = await validateTenantCode();
+    if (!tenantValid) {
+      return;
+    }
+
+    submitting.value = true;
+    loginErrorMessage.value = '';
+    const effectiveTenantCode = captcha.tenantEnabled
+      ? form.tenantCode.trim()
+      : DEFAULT_TENANT_CODE;
+
+    let loginSucceeded = false;
+    try {
+      // 隐私底线：扩展授权登录严禁写入 rememberAccount，也不传账密与图形验证码字段
+      await authStore.login({
+        tenantCode: effectiveTenantCode,
+        grantType: payload.grantType,
+        extras: { ...payload.extras },
+      });
+      loginSucceeded = true;
+
+      await finalizeAuthenticatedLogin(route.query.redirect);
+    } catch (error) {
+      if (loginSucceeded && authStore.isAuthenticated) {
+        authStore.clearLocalSession(router);
+      }
+      applyLoginError(error, loginSucceeded);
     } finally {
       submitting.value = false;
     }
@@ -446,18 +552,26 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   return {
     captchaLoading,
     captchaConfigError,
+    captchaReady,
     captcha,
     tenantModeResolved,
     form,
+    tenantFormRules,
     formRules,
     rememberAccount,
     tenantCodeTouched,
     submitting,
     submitDisabled,
+    isLocked,
+    isIpLocked,
     activeErrorText,
     submitButtonText,
     loadLoginConfig,
     loadCaptcha,
     handleSubmit,
+    validateTenantCode,
+    submitGrantLogin,
+    reportError,
+    clearError,
   };
 }

@@ -5,6 +5,7 @@ import { useResolvedExtensionSlots } from './useExtensionSlots';
 
 /**
  * 轻量异步扩展插槽宿主组件（仅用于 `login-extra` 与 `header-right` 核心壳位）。
+ * `login-tab` 与 `profile-tab` 由各自宿主视图内联页签容器渲染，以保持原生表单控制与 ARIA Tablist 语义。
  * 当后端未启用匹配扩展时完全不渲染容器节点与异步组件，实现零视觉与请求残留。
  *
  * @author Ateng
@@ -12,21 +13,21 @@ import { useResolvedExtensionSlots } from './useExtensionSlots';
  */
 defineOptions({ name: 'SolidSlotOutlet' });
 
-const OUTLET_STYLE_MAP: Record<Exclude<SolidSlotTarget, 'profile-tab'>, string> = {
+const OUTLET_STYLE_MAP: Record<Exclude<SolidSlotTarget, 'login-tab' | 'profile-tab'>, string> = {
   'login-extra': 'mt-4 flex flex-col gap-3',
   'header-right': 'flex shrink-0 items-center gap-2',
 };
 
-const OUTLET_TESTID_MAP: Record<Exclude<SolidSlotTarget, 'profile-tab'>, string> = {
+const OUTLET_TESTID_MAP: Record<Exclude<SolidSlotTarget, 'login-tab' | 'profile-tab'>, string> = {
   'login-extra': 'extension-slot-login-extra',
   'header-right': 'extension-slot-header-right',
 };
 
 const props = defineProps<{
   /**
-   * 挂载目标壳位标识（个人中心页签由 profile 视图内联 ElTabPane 渲染以保持 ARIA Tablist 语义）
+   * 挂载目标壳位标识（`login-tab` 与 `profile-tab` 由各自宿主视图内联渲染）
    */
-  target: Exclude<SolidSlotTarget, 'profile-tab'>;
+  target: Exclude<SolidSlotTarget, 'login-tab' | 'profile-tab'>;
   /**
    * 由核心宿主透传给扩展组件的只读上下文附带属性
    */

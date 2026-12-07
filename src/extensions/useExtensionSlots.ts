@@ -92,8 +92,11 @@ export function useResolvedExtensionSlots(
   target: SolidSlotTarget | (() => SolidSlotTarget),
 ) {
   const resolveTarget = typeof target === 'function' ? target : () => target;
+  const resolvedTarget = resolveTarget();
   const effectiveMode: 'login' | 'authenticated' =
-    resolveTarget() === 'login-extra' ? 'login' : 'authenticated';
+    resolvedTarget === 'login-tab' || resolvedTarget === 'login-extra'
+      ? 'login'
+      : 'authenticated';
   const slotContext = useExtensionSlotContext(effectiveMode);
 
   const resolvedSlots = computed<ResolvedExtensionSlot[]>(() =>

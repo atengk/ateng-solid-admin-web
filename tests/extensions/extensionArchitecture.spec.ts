@@ -161,4 +161,54 @@ describe('extension architecture & slot registry invariants', () => {
     expect(loaderB).not.toHaveBeenCalled();
     expect(loaderC).not.toHaveBeenCalled();
   });
+
+  it('registers login-tab as valid slot target and gates slots by enabledGrantTypes without eager loading', () => {
+    const registry = createSolidSlotRegistry();
+    const smsLoader = vi.fn(async () => ({ default: defineComponent({ template: '<span />' }) }));
+    const emailLoader = vi.fn(async () => ({ default: defineComponent({ template: '<span />' }) }));
+
+    expect(
+      registry.registerModule({
+        id: 'auth-otp',
+        slots: [
+          {
+            target: 'login-tab',
+            key: 'email',
+            label: '邮箱登录',
+            order: 20,
+            isAvailable: ctx => ctx.enabledGrantTypes.includes('email'),
+            loader: emailLoader,
+          },
+          {
+            target: 'login-tab',
+            key: 'sms',
+            label: '短信登录',
+            order: 10,
+            isAvailable: ctx => ctx.enabledGrantTypes.includes('sms'),
+            loader: smsLoader,
+          },
+        ],
+      }),
+    ).toBe(true);
+
+    const smsOnlyCtx: SolidSlotContext = {
+      ...createContext(['auth-otp']),
+      enabledGrantTypes: ['password', 'sms'],
+    };
+    const smsResolved = registry.resolveSlots('login-tab', smsOnlyCtx);
+    expect(smsResolved.map(item => `${item.key}:${item.label}:${item.order}`)).toEqual([
+      'sms:短信登录:10',
+    ]);
+
+    const bothCtx: SolidSlotContext = {
+      ...createContext(['auth-otp']),
+      enabledGrantTypes: ['password', 'email', 'sms'],
+    };
+    expect(registry.resolveSlots('login-tab', bothCtx).map(item => item.key)).toEqual([
+      'sms',
+      'email',
+    ]);
+    expect(smsLoader).not.toHaveBeenCalled();
+    expect(emailLoader).not.toHaveBeenCalled();
+  });
 });

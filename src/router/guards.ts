@@ -178,12 +178,14 @@ export function setupRouterGuards(router: Router, pinia: Pinia): () => void {
     const permissionStore = usePermissionStore(pinia);
     authStore.syncTokenFromManager();
 
-    // 1. 未登录态：仅放行公开白名单（/login、/403 与扩展声明的匿名公开路由），其余路径一律跳转登录页
+    // 0. 扩展声明的公开静态路由无条件放行（防止本地残留过期 Token 时触发 fetchUserInfo 401 打断外部回调）
+    if (to.meta.extensionPublic === true && to.name !== 'NotFound') {
+      return true;
+    }
+
+    // 1. 未登录态：仅放行公开白名单（/login、/403），其余路径一律跳转登录页
     if (!authStore.isAuthenticated) {
-      if (
-        ANONYMOUS_WHITELIST_PATHS.has(to.path) ||
-        (to.meta.extensionPublic === true && to.name !== 'NotFound')
-      ) {
+      if (ANONYMOUS_WHITELIST_PATHS.has(to.path)) {
         return true;
       }
       return buildLoginRedirectLocation(to.fullPath);

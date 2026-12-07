@@ -84,13 +84,13 @@ export interface AdminLoginRequest {
    */
   tenantCode?: string;
   /**
-   * 登录账号
+   * 登录账号（账密模式下必填）
    */
-  username: string;
+  username?: string;
   /**
-   * 登录密码（明文经 HTTPS 传输至后端校验）
+   * 登录密码（明文经 HTTPS 传输至后端校验，账密模式下必填）
    */
-  password: string;
+  password?: string;
   /**
    * 图形验证码流水键
    */
@@ -103,6 +103,10 @@ export interface AdminLoginRequest {
    * 认证授权模式（默认 'password'）
    */
   grantType?: string;
+  /**
+   * 扩展授权模式附加凭据参数（如验证码通道的 target 与 code）
+   */
+  extras?: Record<string, string>;
 }
 
 /**
