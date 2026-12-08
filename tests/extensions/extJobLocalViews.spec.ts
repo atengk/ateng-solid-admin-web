@@ -4,7 +4,7 @@ import { defineComponent, nextTick } from 'vue';
 import { createPageResult } from '@atengk/core';
 import AtengElementPlus, { DictManager, type DictItem } from '@atengk/element-plus';
 import { createAtengVue } from '@atengk/vue';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, TeleportStub, type VueWrapper } from '@vue/test-utils';
 import ElementPlus, { ElMessage, ElNotification } from 'element-plus';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -489,10 +489,11 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     // 1. Create mode
     const createWrapper = trackWrapper(
       mount(JobFormDrawer, {
+        attachTo: document.body,
         props: { modelValue: false, mode: 'create' },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -554,7 +555,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         props: { modelValue: false, mode: 'edit', jobId: '2001' },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -586,7 +587,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         props: { modelValue: false, mode: 'edit', jobId: '2002' },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -632,7 +633,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         props: { modelValue: false, job: ignoreJob },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -654,7 +655,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         props: { modelValue: false, job: paramJob },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -720,7 +721,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         props: { modelValue: false, initialJobName: 'demoEchoDynamic' },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -759,7 +760,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         props: { modelValue: false, logId: '9001' },
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
