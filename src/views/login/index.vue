@@ -58,6 +58,8 @@ const {
   isIpLocked,
   activeErrorText,
   submitButtonText,
+  loginOverlay,
+  isTenantCodeLocked,
   loadLoginConfig,
   loadCaptcha,
   handleSubmit,
@@ -65,6 +67,9 @@ const {
   submitGrantLogin,
   reportError,
   clearError,
+  setLoginOverlay,
+  clearLoginOverlay,
+  cancelLoginOverlay,
 } = useLoginAuth({
   formRef,
   tenantFormRef,
@@ -252,6 +257,36 @@ function handleTenantEnterKey(event: Event): void {
             <span class="tabular-nums leading-snug">{{ activeErrorText }}</span>
           </div>
 
+          <!-- 扩展登录覆盖层横幅（如社交首次登录待绑定引导，宿主与具体扩展完全解耦） -->
+          <div
+            v-if="loginOverlay"
+            data-testid="login-overlay-banner"
+            role="status"
+            class="mb-4 flex items-start justify-between gap-3 rounded-[var(--solid-radius-md)] border border-[var(--solid-primary-border)] bg-[var(--solid-primary-soft)] px-3 py-2.5 text-[13px] text-[var(--solid-text-primary)]"
+          >
+            <div class="min-w-0 flex-1">
+              <div class="font-medium leading-snug text-[var(--solid-primary)]">
+                {{ loginOverlay.title }}
+              </div>
+              <p
+                v-if="loginOverlay.description"
+                class="mt-1 mb-0 text-xs leading-relaxed text-[var(--solid-text-secondary)]"
+              >
+                {{ loginOverlay.description }}
+              </p>
+            </div>
+            <el-button
+              data-testid="login-overlay-cancel-btn"
+              size="small"
+              link
+              type="primary"
+              class="shrink-0"
+              @click="cancelLoginOverlay"
+            >
+              取消绑定
+            </el-button>
+          </div>
+
           <!-- 扩展登录方式平级页签栏（仅存在可用 login-tab 扩展时按需渲染） -->
           <div
             v-if="loginTabSlots.length > 0"
@@ -312,7 +347,9 @@ function handleTenantEnterKey(event: Event): void {
                 v-model="form.tenantCode"
                 data-testid="login-tenant-input"
                 size="large"
-                clearable
+                :clearable="!isTenantCodeLocked"
+                :readonly="isTenantCodeLocked"
+                :disabled="isTenantCodeLocked"
                 maxlength="32"
                 placeholder="请输入租户编码（默认 000000）"
                 :prefix-icon="OfficeBuilding"
@@ -441,7 +478,20 @@ function handleTenantEnterKey(event: Event): void {
 
           <SolidSlotOutlet
             target="login-extra"
-            :slot-props="{ tenantEnabled: captcha.tenantEnabled, tenantCode: form.tenantCode }"
+            :slot-props="{
+              tenantEnabled: captcha.tenantEnabled,
+              tenantCode: form.tenantCode,
+              configReady: captchaReady,
+              submitting,
+              isLocked,
+              isIpLocked,
+              validateTenantCode,
+              reportError,
+              clearError,
+              onTenantUnavailable,
+              setLoginOverlay,
+              clearLoginOverlay,
+            }"
           />
         </div>
 

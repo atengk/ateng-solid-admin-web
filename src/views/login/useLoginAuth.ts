@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router';
 import type { FormInstance, FormRules } from 'element-plus';
 import { BusinessException, type Result } from '@atengk/core';
 import { getCaptcha, type CaptchaVO, type LoginLockDetailVO } from '@/api/auth';
-import type { SolidGrantLoginPayload } from '@/extensions/types';
+import type { SolidGrantLoginPayload, SolidLoginOverlay } from '@/extensions/types';
 import { resolveAuthenticatedRedirectTarget } from '@/router/guards';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
@@ -181,6 +181,10 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
   const submitting = ref<boolean>(false);
   const loginErrorMessage = ref<string>('');
+  const loginOverlay = ref<SolidLoginOverlay | null>(null);
+  const isTenantCodeLocked = computed<boolean>(() =>
+    Boolean(captcha.tenantEnabled && loginOverlay.value?.lockedTenantCode?.trim()),
+  );
   const lockDetail = reactive<{ type: 'ACCOUNT' | 'IP' | null; remainSeconds: number }>({
     type: null,
     remainSeconds: 0,
@@ -325,7 +329,54 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     authStore.setTenantEnabled(captcha.tenantEnabled);
   }
 
+  function syncLockedTenantCode(): void {
+    const lockedTenant = loginOverlay.value?.lockedTenantCode?.trim();
+    if (captcha.tenantEnabled && lockedTenant) {
+      form.tenantCode = lockedTenant;
+      tenantCodeTouched.value = true;
+    }
+  }
+
+  function setLoginOverlay(overlay: SolidLoginOverlay | null): void {
+    loginOverlay.value = overlay;
+    syncLockedTenantCode();
+  }
+
+  function clearLoginOverlay(): void {
+    loginOverlay.value = null;
+  }
+
+  function cancelLoginOverlay(): void {
+    const current = loginOverlay.value;
+    loginOverlay.value = null;
+    if (current?.lockedTenantCode?.trim()) {
+      form.tenantCode = remembered?.tenantCode ?? DEFAULT_TENANT_CODE;
+      tenantCodeTouched.value = false;
+    }
+    loginErrorMessage.value = '';
+    current?.onCancel?.();
+  }
+
+  function resolveMergedOverlayExtras(
+    baseExtras?: Record<string, string>,
+  ): Record<string, string> | undefined {
+    const overlayExtras = loginOverlay.value?.extras ?? {};
+    const merged: Record<string, string> = {
+      ...overlayExtras,
+      ...(baseExtras ?? {}),
+    };
+    return Object.keys(merged).length > 0 ? merged : undefined;
+  }
+
+  watch(
+    () => captcha.tenantEnabled,
+    () => {
+      syncLockedTenantCode();
+    },
+  );
+
   function applyDefaultTenantCodeIfUntouched(): void {
+    syncLockedTenantCode();
     if (captcha.tenantEnabled && !tenantCodeTouched.value && !form.tenantCode) {
       form.tenantCode = remembered?.tenantCode ?? DEFAULT_TENANT_CODE;
     }
@@ -383,6 +434,14 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   }
 
   function applyLoginError(error: unknown, loginSucceeded: boolean, fallbackMessage?: string): void {
+    if (!loginSucceeded && error instanceof BusinessException && loginOverlay.value) {
+      const currentOverlay = loginOverlay.value;
+      if (currentOverlay.clearOnErrorCodes?.includes(error.code)) {
+        loginOverlay.value = null;
+        currentOverlay.onCancel?.();
+      }
+    }
+
     const lockInfo = extractLockDetail(error);
     if (lockInfo) {
       startLockCountdown(lockInfo);
@@ -452,10 +511,12 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
     submitting.value = true;
     loginErrorMessage.value = '';
+    const lockedTenant = loginOverlay.value?.lockedTenantCode?.trim();
     const effectiveTenantCode = captcha.tenantEnabled
-      ? form.tenantCode.trim()
+      ? lockedTenant || form.tenantCode.trim()
       : DEFAULT_TENANT_CODE;
     const trimmedUsername = form.username.trim();
+    const mergedExtras = resolveMergedOverlayExtras();
 
     let loginSucceeded = false;
     try {
@@ -467,8 +528,14 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
         captchaKey: captcha.enabled ? captcha.captchaKey : undefined,
         captchaCode: captcha.enabled ? form.captchaCode.trim() : undefined,
         grantType: 'password',
+        ...(mergedExtras ? { extras: mergedExtras } : {}),
       });
       loginSucceeded = true;
+      if (loginOverlay.value) {
+        const completedOverlay = loginOverlay.value;
+        loginOverlay.value = null;
+        completedOverlay.onSuccess?.();
+      }
 
       writeRememberedAccount(
         rememberAccount.value
@@ -516,9 +583,11 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
     submitting.value = true;
     loginErrorMessage.value = '';
+    const lockedTenant = loginOverlay.value?.lockedTenantCode?.trim();
     const effectiveTenantCode = captcha.tenantEnabled
-      ? form.tenantCode.trim()
+      ? lockedTenant || form.tenantCode.trim()
       : DEFAULT_TENANT_CODE;
+    const mergedExtras = resolveMergedOverlayExtras(payload.extras) ?? {};
 
     let loginSucceeded = false;
     try {
@@ -526,9 +595,14 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
       await authStore.login({
         tenantCode: effectiveTenantCode,
         grantType: payload.grantType,
-        extras: { ...payload.extras },
+        extras: mergedExtras,
       });
       loginSucceeded = true;
+      if (loginOverlay.value) {
+        const completedOverlay = loginOverlay.value;
+        loginOverlay.value = null;
+        completedOverlay.onSuccess?.();
+      }
 
       await finalizeAuthenticatedLogin(route.query.redirect);
     } catch (error) {
@@ -566,6 +640,8 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     isIpLocked,
     activeErrorText,
     submitButtonText,
+    loginOverlay,
+    isTenantCodeLocked,
     loadLoginConfig,
     loadCaptcha,
     handleSubmit,
@@ -573,5 +649,8 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     submitGrantLogin,
     reportError,
     clearError,
+    setLoginOverlay,
+    clearLoginOverlay,
+    cancelLoginOverlay,
   };
 }

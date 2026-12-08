@@ -252,3 +252,95 @@ export interface SolidLoginTabSlotProps {
    */
   validateTenantCode: () => Promise<boolean>;
 }
+
+/**
+ * 扩展无关的登录扩展覆盖层契约（如社交首登待绑定提示与目标租户锁定，宿主不感知具体扩展业务）。
+ */
+export interface SolidLoginOverlay {
+  /**
+   * 覆盖层主标题文案
+   */
+  title: string;
+  /**
+   * 覆盖层补充说明文案（可选）
+   */
+  description?: string;
+  /**
+   * 多租户模式下强锁定的目标租户编码（锁定后宿主公共租户输入框只读禁改）
+   */
+  lockedTenantCode?: string;
+  /**
+   * 提交认证时自动并入 POST /admin/auth/login 的附加 extras
+   */
+  extras: Record<string, string>;
+  /**
+   * 遇指定业务错误码时由宿主自动撤销覆盖层并触发 onCancel 回调
+   */
+  clearOnErrorCodes?: number[];
+  /**
+   * 用户点击取消或命中 clearOnErrorCodes 自动撤回时的清理回调
+   */
+  onCancel?: () => void;
+  /**
+   * 携带覆盖层完成主认证成功后的清理回调
+   */
+  onSuccess?: () => void;
+}
+
+/**
+ * 登录页宿主向 `login-extra` 壳位组件透传的只读安全状态、错误控制与登录覆盖层动作。
+ */
+export interface SolidLoginExtraSlotProps {
+  /**
+   * 登录前只读扩展能力上下文
+   */
+  context: SolidSlotContext;
+  /**
+   * 是否开启 SaaS 多租户模式
+   */
+  tenantEnabled: boolean;
+  /**
+   * 宿主公共租户编码输入当前值
+   */
+  tenantCode: string;
+  /**
+   * 登录前置安全配置是否已就绪
+   */
+  configReady: boolean;
+  /**
+   * 宿主当前是否正在提交登录认证
+   */
+  submitting: boolean;
+  /**
+   * 是否处于任意维度登录锁定状态
+   */
+  isLocked: boolean;
+  /**
+   * 是否处于 IP 维度防爆破锁定状态
+   */
+  isIpLocked: boolean;
+  /**
+   * 触发宿主公共租户编码表单校验
+   */
+  validateTenantCode: () => Promise<boolean>;
+  /**
+   * 上报扩展前置交互错误至宿主统一横幅/锁定/租户聚焦处理
+   */
+  reportError: (error: unknown, fallbackMessage?: string) => void;
+  /**
+   * 清理宿主错误横幅与账号维度锁定提示（保留 IP 维度锁定）
+   */
+  clearError: () => void;
+  /**
+   * 触发宿主租户输入框聚焦反馈
+   */
+  onTenantUnavailable: () => void;
+  /**
+   * 设置或更新登录扩展覆盖层
+   */
+  setLoginOverlay: (overlay: SolidLoginOverlay | null) => void;
+  /**
+   * 清除登录扩展覆盖层（静默清理，不触发 onCancel）
+   */
+  clearLoginOverlay: () => void;
+}
