@@ -282,6 +282,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     const hiddenSet = new Set(['id', 'tenantMode', 'createTime']);
     const colRegex = /<el-table-column\b([^>]*)>/g;
     let visibleWidthSum = 0;
+    let actionColWidth = 0;
     let match: RegExpExecArray | null;
     while ((match = colRegex.exec(tableMatch?.[0] ?? '')) !== null) {
       const attrs = match[1] ?? '';
@@ -290,11 +291,17 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
       const width = Number(
         attrs.match(/(?:^|\s)width="(\d+)"/)?.[1] ?? attrs.match(/\bmin-width="(\d+)"/)?.[1] ?? 0,
       );
+      if (key === '操作') {
+        actionColWidth = width;
+      }
       if (!hiddenSet.has(key)) {
         visibleWidthSum += width;
       }
     }
     expect(visibleWidthSum).toBeLessThanOrEqual(1146);
+    expect(actionColWidth).toBeGreaterThanOrEqual(184);
+    expect(source).toMatch(/:deep\(\.el-button\s*\+\s*\.el-button\)\s*\{\s*margin-left:\s*0;?\s*\}/);
+    expect(source).not.toContain('!important');
 
     // Pure helpers sanity checks
     expect(validateJsonObjectString('')).toEqual({ valid: true });

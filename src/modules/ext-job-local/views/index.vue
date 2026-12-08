@@ -574,10 +574,10 @@ onBeforeUnmount(() => {
         </template>
       </el-table-column>
 
-      <el-table-column v-if="hasRowActions" label="操作" width="152" fixed="right" align="center">
+      <el-table-column v-if="hasRowActions" label="操作" width="188" fixed="right" align="center">
         <template #default="{ row }">
           <div
-            class="ext-job-local-row-actions inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+            class="ext-job-local-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap"
           >
             <el-button
               v-permission="'ext:job-local:trigger'"
