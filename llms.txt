@@ -31,4 +31,5 @@
 - [前端工程结构与配置规范](./docs/specs/frontend-architecture-and-conventions.md): 目录拓扑、ESLint 9 / TS Strict 基线、多环境 `.env.*` + `vite-env.d.ts` 与可扩展模块约定
 - [页面视图、动态路由与 Store 规格](./docs/specs/views-and-routes-spec.md): 静态/动态路由表、Pinia Setup Stores 与 `src/api/*` 域映射
 - **Wave 2 登录扩展接缝**: 宿主 4 处扩展插槽新增 `login-tab`，可插拔接入短信/邮箱验证码登录扩展模块（`src/modules/ext-auth-otp/`）
+- **Wave 2 第三方社交登录扩展**: 依托 `login-extra`（`SolidLoginOverlay` 锁定租户实名绑定叠加态）、`/auth/social/callback` 公开免鉴权回调页（含过期残余令牌放行与 `sessionStorage` 票据隔离）及个人中心 `profile-tab` 社交账号绑定与历史渠道自解绑模块（`src/modules/ext-auth-social/`）
 - **Wave 2 轻量定时任务扩展**: 平台级调度台账、白名单动态任务、Cron 5 次预演与日志详情抽屉模块（`src/modules/ext-job-local/`）
