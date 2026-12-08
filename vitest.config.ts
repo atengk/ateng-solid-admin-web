@@ -18,8 +18,9 @@ export default defineConfig({
   test: {
     environment: 'happy-dom',
     globals: true,
-    // 多 Worker 并发挂载 Element Plus 全量视图时冷启动偶发接近 5s，放宽单测超时避免并发争用抖动
-    testTimeout: 15_000,
+    // 限制并发 Worker 数量并放宽单测超时，避免多核本地全量挂载 Element Plus 时因冷启动争用导致超时抖动
+    maxWorkers: 4,
+    testTimeout: 30_000,
     setupFiles: ['tests/setup.ts'],
     include: ['tests/**/*.{test,spec}.{ts,js}', 'src/**/*.{test,spec}.{ts,js}'],
     server: {

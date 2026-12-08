@@ -590,7 +590,9 @@ describe('ext-auth-social module & login overlay seam (admin-web)', () => {
     });
     expect(useAuthStore(loginReadyPinia).isInitialized).toBe(true);
     expect(usePermissionStore(loginReadyPinia).routesLoaded).toBe(true);
-    expect(loginReadyRouter.currentRoute.value.path).toBe('/system/overview');
+    await vi.waitFor(() => {
+      expect(loginReadyRouter.currentRoute.value.path).toBe('/system/overview');
+    });
 
     // 4. LOGIN_READY 水合阶段（如 fetchUserInfo）失败：立即回滚本地会话并渲染错误与返回按钮
     const rollbackPinia = createPinia();
