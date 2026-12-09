@@ -761,4 +761,68 @@ describe('ext-auth-social module & login overlay seam (admin-web)', () => {
     expect(readPendingSocialBind(2_000)).toBeNull();
     expect(sessionStorage.getItem(SOCIAL_PENDING_BIND_STORAGE_KEY)).toBeNull();
   });
+
+  it('switches social buttons to compact icon-only single-line mode with aria-label when more than 3 providers are enabled', async () => {
+    const compactPinia = createPinia();
+    setActivePinia(compactPinia);
+    const compactRouter = createTestRouter();
+    await compactRouter.push('/login');
+    await compactRouter.isReady();
+
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValueOnce(
+      createLoginConfigPayload({
+        tenantEnabled: false,
+        enabledGrantTypes: ['password', 'social'],
+        loginExtensions: [
+          {
+            id: 'auth-social',
+            metadata: {
+              providers: [
+                { providerKey: 'github', providerType: 'GITHUB', displayName: 'GitHub', sort: 10 },
+                { providerKey: 'wecom', providerType: 'WECOM', displayName: '企业微信', sort: 20 },
+                { providerKey: 'feishu', providerType: 'FEISHU', displayName: '飞书', sort: 30 },
+                { providerKey: 'dingtalk', providerType: 'DINGTALK', displayName: '钉钉', sort: 40 },
+                { providerKey: 'gitee', providerType: 'GITEE', displayName: 'Gitee', sort: 50 },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+
+    const authorizeSpy = vi
+      .spyOn(socialApi, 'requestSocialAuthorize')
+      .mockResolvedValueOnce({ authorizeUrl: 'https://gitee.com/oauth/authorize?state=s5' });
+    const redirectSpy = vi
+      .spyOn(socialNavigation, 'redirectBrowserToAuthorizeUrl')
+      .mockImplementation(() => {});
+
+    const wrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [compactPinia, compactRouter, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-social-section"]').exists()).toBe(true);
+    });
+    await flushPromises();
+
+    const buttons = wrapper.findAll('[data-testid^="login-social-btn-"]');
+    expect(buttons).toHaveLength(5);
+    for (const button of buttons) {
+      expect(button.attributes('data-compact-mode')).toBe('icon');
+      expect(button.attributes('aria-label')).toMatch(/^使用 .+ 登录$/);
+      expect(button.text().trim()).toBe('');
+    }
+
+    await wrapper.find('[data-testid="login-social-btn-gitee"]').trigger('click');
+    await flushPromises();
+    expect(authorizeSpy).toHaveBeenCalledWith(
+      expect.objectContaining({
+        providerKey: 'gitee',
+        mode: 'login',
+      }),
+    );
+    expect(redirectSpy).toHaveBeenCalledWith('https://gitee.com/oauth/authorize?state=s5');
+  });
 });

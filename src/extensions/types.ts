@@ -176,6 +176,20 @@ export interface SolidGrantLoginPayload {
 }
 
 /**
+ * 扩展登录页签向宿主顶部呼吸带浮条上报通知的结构化载荷。
+ */
+export interface SolidLoginNoticePayload {
+  /**
+   * 通知正文文案
+   */
+  message: string;
+  /**
+   * 可选测试定位标识（缺省为 'login-notice-alert'）
+   */
+  testId?: string;
+}
+
+/**
  * 登录页宿主向 `login-tab` 壳位组件透传的只读安全状态与受控认证动作。
  */
 export interface SolidLoginTabSlotProps {
@@ -243,6 +257,14 @@ export interface SolidLoginTabSlotProps {
    * 清理宿主错误横幅与账号维度锁定提示（保留 IP 维度锁定）
    */
   clearError: () => void;
+  /**
+   * 上报扩展操作提示至宿主顶部呼吸带单槽浮条（如验证码已发送）
+   */
+  reportNotice?: (notice: string | SolidLoginNoticePayload) => void;
+  /**
+   * 清理宿主顶部呼吸带扩展提示浮条
+   */
+  clearNotice?: () => void;
   /**
    * 触发宿主租户输入框聚焦反馈
    */
@@ -331,6 +353,14 @@ export interface SolidLoginExtraSlotProps {
    * 清理宿主错误横幅与账号维度锁定提示（保留 IP 维度锁定）
    */
   clearError: () => void;
+  /**
+   * 上报扩展操作提示至宿主顶部呼吸带单槽浮条（如验证码已发送）
+   */
+  reportNotice?: (notice: string | SolidLoginNoticePayload) => void;
+  /**
+   * 清理宿主顶部呼吸带扩展提示浮条
+   */
+  clearNotice?: () => void;
   /**
    * 触发宿主租户输入框聚焦反馈
    */

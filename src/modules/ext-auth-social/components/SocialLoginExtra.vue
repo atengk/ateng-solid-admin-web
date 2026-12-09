@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { ElButton } from 'element-plus';
+import { ElButton, ElTooltip } from 'element-plus';
 import type { SolidLoginOverlay, SolidSlotContext } from '@/extensions/types';
 import { sanitizeRedirectTarget } from '@/router/guards';
 import {
@@ -87,6 +87,8 @@ const redirectingKey = ref<string | null>(null);
 const providers = computed<SocialPublicProviderVO[]>(() =>
   parsePublicSocialProviders(props.context?.loginExtensionMetadata['auth-social']),
 );
+
+const isCompactIconMode = computed<boolean>(() => providers.value.length > 3);
 
 const buttonsDisabled = computed<boolean>(() =>
   Boolean(
@@ -190,30 +192,68 @@ onBeforeUnmount(() => {
 
 <template>
   <div v-if="providers.length > 0" data-testid="login-social-section" class="mt-2">
-    <div class="mb-3 flex items-center gap-3 text-xs text-ink-muted">
+    <div class="mb-3 flex h-[18px] items-center gap-3 text-xs text-ink-muted">
       <span class="h-px flex-1 bg-border" aria-hidden="true" />
       <span>其他登录方式</span>
       <span class="h-px flex-1 bg-border" aria-hidden="true" />
     </div>
 
-    <div class="flex flex-wrap items-center justify-center gap-2">
-      <el-button
-        v-for="provider in providers"
-        :key="provider.providerKey"
-        :data-testid="`login-social-btn-${provider.providerKey}`"
-        size="default"
-        plain
-        :loading="redirectingKey === provider.providerKey"
-        :disabled="
-          buttonsDisabled || (redirectingKey !== null && redirectingKey !== provider.providerKey)
-        "
-        @click="handleSocialAuthorize(provider)"
-      >
-        <span class="inline-flex items-center gap-1.5">
-          <SocialProviderIcon :icon="provider.icon" :provider-type="provider.providerType" />
-          <span>{{ provider.displayName }}</span>
-        </span>
-      </el-button>
+    <div class="solid-social-row flex h-9 items-center justify-center gap-2">
+      <template v-if="isCompactIconMode">
+        <el-tooltip
+          v-for="provider in providers"
+          :key="provider.providerKey"
+          :content="`使用 ${provider.displayName} 登录`"
+          placement="top"
+        >
+          <el-button
+            :data-testid="`login-social-btn-${provider.providerKey}`"
+            data-compact-mode="icon"
+            plain
+            :aria-label="`使用 ${provider.displayName} 登录`"
+            :title="`使用 ${provider.displayName} 登录`"
+            class="h-9 w-9 shrink-0 px-0"
+            :loading="redirectingKey === provider.providerKey"
+            :disabled="
+              buttonsDisabled || (redirectingKey !== null && redirectingKey !== provider.providerKey)
+            "
+            @click="handleSocialAuthorize(provider)"
+          >
+            <SocialProviderIcon
+              v-if="redirectingKey !== provider.providerKey"
+              :icon="provider.icon"
+              :provider-type="provider.providerType"
+            />
+          </el-button>
+        </el-tooltip>
+      </template>
+
+      <template v-else>
+        <el-button
+          v-for="provider in providers"
+          :key="provider.providerKey"
+          :data-testid="`login-social-btn-${provider.providerKey}`"
+          data-compact-mode="labeled"
+          plain
+          class="h-9 min-w-0 max-w-[148px] flex-1"
+          :loading="redirectingKey === provider.providerKey"
+          :disabled="
+            buttonsDisabled || (redirectingKey !== null && redirectingKey !== provider.providerKey)
+          "
+          @click="handleSocialAuthorize(provider)"
+        >
+          <span class="inline-flex min-w-0 items-center gap-1.5">
+            <SocialProviderIcon :icon="provider.icon" :provider-type="provider.providerType" />
+            <span class="truncate">{{ provider.displayName }}</span>
+          </span>
+        </el-button>
+      </template>
     </div>
   </div>
 </template>
+
+<style scoped>
+.solid-social-row :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

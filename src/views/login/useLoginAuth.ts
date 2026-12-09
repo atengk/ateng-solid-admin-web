@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router';
 import type { FormInstance, FormRules } from 'element-plus';
 import { BusinessException, type Result } from '@atengk/core';
 import { getCaptcha, type CaptchaVO, type LoginLockDetailVO } from '@/api/auth';
-import type { SolidGrantLoginPayload, SolidLoginOverlay } from '@/extensions/types';
+import type { SolidGrantLoginPayload, SolidLoginNoticePayload, SolidLoginOverlay } from '@/extensions/types';
 import { resolveAuthenticatedRedirectTarget } from '@/router/guards';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
@@ -155,8 +155,12 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   const permissionStore = usePermissionStore();
 
   const loginConfigLoaded = ref<boolean>(false);
+  const hasAttemptedLoginConfig = ref<boolean>(false);
   const captchaReady = ref<boolean>(false);
   const captchaLoading = ref<boolean>(false);
+  const initialConfigPending = computed<boolean>(
+    () => !hasAttemptedLoginConfig.value && captchaLoading.value,
+  );
   const captchaConfigError = ref<string>('');
   const captcha = reactive<CaptchaVO>({
     enabled: false,
@@ -181,6 +185,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
   const submitting = ref<boolean>(false);
   const loginErrorMessage = ref<string>('');
+  const activeNotice = ref<{ message: string; testId: string } | null>(null);
   const loginOverlay = ref<SolidLoginOverlay | null>(null);
   const isTenantCodeLocked = computed<boolean>(() =>
     Boolean(captcha.tenantEnabled && loginOverlay.value?.lockedTenantCode?.trim()),
@@ -354,6 +359,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
       tenantCodeTouched.value = false;
     }
     loginErrorMessage.value = '';
+    activeNotice.value = null;
     current?.onCancel?.();
   }
 
@@ -400,6 +406,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
       captchaConfigError.value = '获取登录安全配置失败，请检查服务连接后点击重试';
     } finally {
       captchaLoading.value = false;
+      hasAttemptedLoginConfig.value = true;
     }
   }
 
@@ -434,6 +441,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   }
 
   function applyLoginError(error: unknown, loginSucceeded: boolean, fallbackMessage?: string): void {
+    activeNotice.value = null;
     if (!loginSucceeded && error instanceof BusinessException && loginOverlay.value) {
       const currentOverlay = loginOverlay.value;
       if (currentOverlay.clearOnErrorCodes?.includes(error.code)) {
@@ -474,6 +482,44 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     }
   }
 
+  /**
+   * 供扩展页签在宿主顶部呼吸带浮条上报成功或引导提示（锁定倒计时期间不覆盖锁定告警）。
+   *
+   * @param notice 通知正文或带 testId 的结构化载荷
+   */
+  function reportNotice(notice: string | SolidLoginNoticePayload): void {
+    const rawMessage = typeof notice === 'string' ? notice : notice.message;
+    const message = rawMessage.trim();
+    if (!message) {
+      activeNotice.value = null;
+      return;
+    }
+    if (isLocked.value) {
+      return;
+    }
+    const testId =
+      typeof notice === 'string'
+        ? 'login-notice-alert'
+        : notice.testId?.trim() || 'login-notice-alert';
+    loginErrorMessage.value = '';
+    activeNotice.value = { message, testId };
+  }
+
+  /**
+   * 清理当前扩展提示浮条。
+   */
+  function clearNotice(): void {
+    activeNotice.value = null;
+  }
+
+  /**
+   * 在用户修改输入时清理非锁定态瞬时报错与提示，不解除任何锁定倒计时。
+   */
+  function clearTransientFeedback(): void {
+    loginErrorMessage.value = '';
+    activeNotice.value = null;
+  }
+
   async function validateTenantCode(): Promise<boolean> {
     if (!captcha.tenantEnabled) {
       return true;
@@ -511,6 +557,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
     submitting.value = true;
     loginErrorMessage.value = '';
+    activeNotice.value = null;
     const lockedTenant = loginOverlay.value?.lockedTenantCode?.trim();
     const effectiveTenantCode = captcha.tenantEnabled
       ? lockedTenant || form.tenantCode.trim()
@@ -583,6 +630,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
     submitting.value = true;
     loginErrorMessage.value = '';
+    activeNotice.value = null;
     const lockedTenant = loginOverlay.value?.lockedTenantCode?.trim();
     const effectiveTenantCode = captcha.tenantEnabled
       ? lockedTenant || form.tenantCode.trim()
@@ -625,6 +673,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
 
   return {
     captchaLoading,
+    initialConfigPending,
     captchaConfigError,
     captchaReady,
     captcha,
@@ -639,6 +688,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     isLocked,
     isIpLocked,
     activeErrorText,
+    activeNotice,
     submitButtonText,
     loginOverlay,
     isTenantCodeLocked,
@@ -649,6 +699,9 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     submitGrantLogin,
     reportError,
     clearError,
+    reportNotice,
+    clearNotice,
+    clearTransientFeedback,
     setLoginOverlay,
     clearLoginOverlay,
     cancelLoginOverlay,

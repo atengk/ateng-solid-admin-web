@@ -3,7 +3,11 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { ElButton, ElForm, ElFormItem, ElIcon, ElInput, type FormInstance, type FormRules } from 'element-plus';
 import { CircleCheck, Iphone, Key, Message } from '@element-plus/icons-vue';
 import { AtengCaptcha } from '@atengk/element-plus';
-import type { SolidGrantLoginPayload, SolidSlotContext } from '@/extensions/types';
+import type {
+  SolidGrantLoginPayload,
+  SolidLoginNoticePayload,
+  SolidSlotContext,
+} from '@/extensions/types';
 import { extractRetryAfterSeconds, sendOtpCode, type OtpChannel } from '../api';
 
 /**
@@ -93,6 +97,14 @@ const props = defineProps<{
    */
   clearError?: () => void;
   /**
+   * 上报提示至宿主顶部呼吸带单槽浮条
+   */
+  reportNotice?: (notice: string | SolidLoginNoticePayload) => void;
+  /**
+   * 清理宿主顶部呼吸带扩展提示浮条
+   */
+  clearNotice?: () => void;
+  /**
    * 租户不可用或未就绪时触发宿主聚焦租户框
    */
   onTenantUnavailable?: () => void;
@@ -105,7 +117,6 @@ const props = defineProps<{
 const formRef = ref<FormInstance>();
 const sending = ref<boolean>(false);
 const cooldownSeconds = ref<number>(0);
-const sentNotice = ref<string>('');
 const captchaVerified = ref<boolean>(false);
 let cooldownTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -167,6 +178,9 @@ const sendButtonText = computed<string>(() => {
 });
 
 const submitButtonText = computed<string>(() => (props.submitting ? '登录中...' : '登录'));
+const otpAuxHintText = computed<string>(() =>
+  isSmsChannel.value ? '仅支持已绑定手机的后台账号登录' : '仅支持已绑定邮箱的后台账号登录',
+);
 
 const formRules = computed<FormRules>(() => ({
   target: [
@@ -264,7 +278,7 @@ watch(
 watch(
   () => form.target,
   () => {
-    sentNotice.value = '';
+    props.clearNotice?.();
     props.clearError?.();
   },
 );
@@ -324,7 +338,7 @@ async function handleSendCode(): Promise<void> {
   }
 
   sending.value = true;
-  sentNotice.value = '';
+  props.clearNotice?.();
   props.clearError?.();
 
   try {
@@ -343,9 +357,13 @@ async function handleSendCode(): Promise<void> {
     startCooldown(res.resendCooldownSeconds ?? defaultCooldownSeconds.value);
     const masked = res.maskedTarget?.trim();
     const channelLabel = isSmsChannel.value ? '手机号' : '邮箱';
-    sentNotice.value = masked
+    const noticeText = masked
       ? `若该${channelLabel}已绑定可用账号，验证码已发送至 ${masked}，请注意查收`
       : `若该${channelLabel}已绑定可用账号，验证码已发送，请注意查收`;
+    props.reportNotice?.({
+      message: noticeText,
+      testId: 'login-otp-sent-notice',
+    });
   } catch (error) {
     const retryAfter = extractRetryAfterSeconds(error);
     if (retryAfter !== undefined) {
@@ -398,6 +416,7 @@ function handleCaptchaEnterKey(event: Event): void {
 
 onBeforeUnmount(() => {
   clearCooldownTimer();
+  props.clearNotice?.();
 });
 </script>
 
@@ -427,6 +446,18 @@ onBeforeUnmount(() => {
     </el-form-item>
 
     <el-form-item v-if="captchaEnabled" label="图形验证码" prop="captchaCode">
+      <template #label>
+        <span>图形验证码</span>
+        <span
+          v-if="captchaVerified"
+          data-testid="login-otp-captcha-verified-hint"
+          title="已验证，登录无需重填；倒计时结束后自动刷新"
+          class="inline-flex h-5 items-center gap-1 rounded-[var(--solid-radius-sm)] bg-[var(--solid-success-soft)] px-1.5 text-xs font-medium leading-none text-[var(--solid-success)]"
+        >
+          <el-icon :size="12" class="shrink-0"><CircleCheck /></el-icon>
+          <span>已验证</span>
+        </span>
+      </template>
       <div class="grid w-full grid-cols-[1fr_130px] items-start gap-2.5">
         <el-input
           v-model="form.captchaCode"
@@ -450,14 +481,6 @@ onBeforeUnmount(() => {
           image-height="40px"
         />
       </div>
-      <p
-        v-if="captchaVerified"
-        data-testid="login-otp-captcha-verified-hint"
-        class="mt-1 mb-0 flex items-center gap-1 text-xs leading-snug text-[var(--solid-success)]"
-      >
-        <el-icon :size="12" class="shrink-0"><CircleCheck /></el-icon>
-        <span>已验证，登录无需重填；倒计时结束后自动刷新</span>
-      </p>
     </el-form-item>
 
     <el-form-item label="动态验证码" prop="code">
@@ -489,12 +512,10 @@ onBeforeUnmount(() => {
     </el-form-item>
 
     <div
-      v-if="sentNotice"
-      data-testid="login-otp-sent-notice"
-      class="mb-4 flex items-center gap-2 rounded-[var(--solid-radius-md)] border border-[var(--solid-success-border)] bg-[var(--solid-success-soft)] px-3 py-2 text-xs text-[var(--solid-success)]"
+      data-testid="login-otp-aux-hint"
+      class="mb-5 flex h-6 items-center justify-start text-xs text-ink-muted"
     >
-      <el-icon :size="14" class="shrink-0"><CircleCheck /></el-icon>
-      <span class="leading-snug">{{ sentNotice }}</span>
+      <span class="truncate">{{ otpAuxHintText }}</span>
     </div>
 
     <el-button
@@ -503,7 +524,7 @@ onBeforeUnmount(() => {
       type="primary"
       size="large"
       native-type="button"
-      class="tabular-nums mt-1 w-full"
+      class="tabular-nums w-full"
       :loading="Boolean(submitting)"
       :disabled="submitDisabled"
     >
@@ -511,3 +532,21 @@ onBeforeUnmount(() => {
     </el-button>
   </el-form>
 </template>
+
+<style scoped>
+.solid-login-form {
+  --el-form-item-label-font-size: 13px;
+}
+
+.solid-login-form :deep(.el-form-item__label) {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 22px;
+  line-height: 22px;
+  margin-bottom: 6px;
+  padding-right: 0;
+}
+</style>

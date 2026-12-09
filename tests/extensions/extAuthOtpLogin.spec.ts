@@ -297,9 +297,15 @@ describe('login-tab slot & ext-auth-otp module', () => {
     expect(otpCaptchaEl.value).toBe('abcd');
     expect(otpCaptchaEl.disabled).toBe(true);
     expect(wrapper.find('[data-testid="login-otp-captcha-verified-hint"]').exists()).toBe(true);
-    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').text()).toContain(
-      '若该手机号已绑定可用账号，验证码已发送至 138****8000，请注意查收',
-    );
+    expect(wrapper.find('[data-testid="login-otp-captcha-verified-hint"]').text()).toBe('已验证');
+    expect(
+      wrapper.find('[data-testid="login-otp-captcha-verified-hint"]').element.closest('.el-form-item__label'),
+    ).not.toBeNull();
+    expect(wrapper.find('[data-testid="login-otp-aux-hint"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-testid="login-feedback-layer"] [data-testid="login-otp-sent-notice"]').text(),
+    ).toContain('若该手机号已绑定可用账号，验证码已发送至 138****8000，请注意查收');
+    expect(wrapper.find('[data-testid="login-notice-close-btn"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').text()).toBe('60s 后重发');
     expect(wrapper.find('[data-testid="login-otp-send-btn"]').attributes('disabled')).toBeDefined();
 
@@ -574,5 +580,84 @@ describe('login-tab slot & ext-auth-otp module', () => {
     expect(loginSpy).toHaveBeenCalledTimes(1);
     expect(router.currentRoute.value.path).toBe('/dashboard');
     expect(captchaSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('supports closing sent notice in floating layer and clears notice on tab switch or error', async () => {
+    const router = createLoginRouter();
+    await router.push('/login');
+    await router.isReady();
+
+    vi.spyOn(authApi, 'getLoginConfig').mockResolvedValue(
+      createLoginConfigPayload({
+        tenantEnabled: false,
+        captchaEnabled: false,
+        enabledGrantTypes: ['password', 'sms', 'email'],
+        loginExtensions: [{ id: 'auth-otp', metadata: { smsEnabled: true, emailEnabled: true } }],
+      }),
+    );
+    const sendSpy = vi
+      .spyOn(otpApi, 'sendOtpCode')
+      .mockResolvedValue({
+        maskedTarget: '138****8000',
+        expireSeconds: 300,
+        resendCooldownSeconds: 60,
+      });
+
+    const wrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    // 1. 短信发码成功 -> 提示出现在宿主顶部呼吸带浮条，支持手动关闭
+    await wrapper.find('[data-testid="login-tab-sms"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="login-otp-target-input"]').exists()).toBe(true);
+    });
+    await flushPromises();
+    await wrapper.find('[data-testid="login-otp-target-input"]').setValue('13800138000');
+    await wrapper.find('[data-testid="login-otp-send-btn"]').trigger('click');
+    await flushPromises();
+
+    expect(
+      wrapper.find('[data-testid="login-feedback-layer"] [data-testid="login-otp-sent-notice"]').exists(),
+    ).toBe(true);
+    await wrapper.find('[data-testid="login-notice-close-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').exists()).toBe(false);
+
+    // 2. 切到邮箱页签发码成功 -> 切回密码页签后通知自动清理
+    await wrapper.find('[data-testid="login-tab-email"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-testid="login-otp-target-input"]').setValue('ops@example.com');
+    await wrapper.find('[data-testid="login-otp-send-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="login-tab-password"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').exists()).toBe(false);
+
+    // 3. 回到邮箱页签再次触发登录报错时，错误互斥替换成功提示
+    await wrapper.find('[data-testid="login-tab-email"]').trigger('click');
+    await flushPromises();
+    await wrapper.find('[data-testid="login-otp-target-input"]').setValue('dev@example.com');
+    sendSpy.mockResolvedValueOnce({
+      maskedTarget: 'de***@example.com',
+      expireSeconds: 300,
+      resendCooldownSeconds: 60,
+    });
+    await wrapper.find('[data-testid="login-otp-send-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').exists()).toBe(true);
+
+    vi.spyOn(authApi, 'login').mockRejectedValueOnce(new BusinessException(101002, '动态验证码错误'));
+    await wrapper.find('[data-testid="login-otp-code-input"]').setValue('999999');
+    await wrapper.find('[data-testid="login-otp-submit-btn"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="login-otp-sent-notice"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="login-error-alert"]').text()).toContain('动态验证码错误');
   });
 });

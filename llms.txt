@@ -19,7 +19,7 @@
 - [容器构建与编排](./deploy/docker/Dockerfile) | [Nginx 模板](./deploy/docker/default.conf.template) | [Compose 编排](./deploy/compose/compose.yaml): `API_UPSTREAM` 动态反代与 GHCR/ACR 双仓镜像交付入口
 - [前端工程规范 AGENTS.md](./AGENTS.md): Vue / TS 硬约束、本地联调与按需触发导航
 - [前端领域词汇表 CONTEXT.md](./CONTEXT.md): 认证、多租户、权限路由与字典展示术语表
-- [前端架构决策看板](./docs/adr/README.md): TailwindCSS 无 Preflight + `Precision Slate & Cobalt` 自有令牌（ADR-0001）、手写强类型 API 与 `ateng-ui` 集成（ADR-0002）、方案 A 轻量 `AdminLayout` 与单源鉴权桥接（ADR-0003）、列表双卡分体与自适应分页（ADR-0004）、检索复杂度分级单行收口（ADR-0005）、非行内表单绝对定位固定校验槽位与单行文案收口（ADR-0006）、列表页桌面视口固定铺满滚动与分栏底边齐平（ADR-0007）
+- [前端架构决策看板](./docs/adr/README.md): TailwindCSS 无 Preflight + `Precision Slate & Cobalt` 自有令牌（ADR-0001）、手写强类型 API 与 `ateng-ui` 集成（ADR-0002）、方案 A 轻量 `AdminLayout` 与单源鉴权桥接（ADR-0003）、列表双卡分体与自适应分页（ADR-0004）、检索复杂度分级单行收口（ADR-0005）、非行内表单绝对定位固定校验槽位与单行文案收口（ADR-0006）、列表页桌面视口固定铺满滚动与分栏底边齐平（ADR-0007）、登录页全屏双栏分屏顶部锚定与零跳动分层反馈（ADR-0008）
 - [混合样式与 `ateng-ui` 守则](./docs/agents/styling-and-ateng-ui.md): TailwindCSS v4 禁 Preflight、`Precision Slate & Cobalt` 令牌与组件接入避坑
 - [跨端通信与数据契约](./docs/agents/contracts.md): 响应解包、分页 `current`/`size`/`records`/`total`、Blob 双态拦截与 Fesod 导入协议
 - [编码规范、架构拆解与注释准则](./docs/agents/coding-standards.md): 复用提取阶梯、复杂视图/Composable 拆分线、查找表与文档/逻辑注释规范

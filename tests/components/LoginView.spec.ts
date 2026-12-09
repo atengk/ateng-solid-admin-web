@@ -145,7 +145,8 @@ describe('LoginView (/login)', () => {
     expect(logoMarks.some(m => m.classes().includes('brand-mark-dark-panel'))).toBe(true);
     expect(logoMarks.some(m => m.classes().includes('brand-mark-primary'))).toBe(true);
 
-    // 校验方案 C 建筑双栏结构与信息降噪规范：单一 ThemeToggle、无必填星号与技术行话、卡外页脚呈单租户态
+    // 校验全屏双栏分屏结构与信息降噪规范：单一 ThemeToggle、无必填星号与技术行话、底部页脚呈单租户态
+    expect(singleWrapper.find('[data-testid="login-stage"]').exists()).toBe(true);
     expect(singleWrapper.find('[data-testid="login-brand-panel"]').exists()).toBe(true);
     expect(singleWrapper.find('[data-testid="login-brand-panel"]').text()).toContain(
       BRAND_CONFIG.subSlogan,
@@ -386,6 +387,8 @@ describe('LoginView (/login)', () => {
     pwdInput.element.dispatchEvent(capsEvent);
     await flushPromises();
     expect(wrapper.find('[data-testid="login-capslock-hint"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="login-capslock-hint"]').text()).toBe('大写锁定已开启');
+    expect(wrapper.find('[data-testid="login-capslock-hint"]').element.closest('.el-form-item__label')).not.toBeNull();
 
     const authStore = useAuthStore();
     vi.spyOn(authStore, 'login').mockResolvedValue({
@@ -682,5 +685,82 @@ describe('LoginView (/login)', () => {
     await flushPromises();
     expect(enabledWrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(false);
     expect(enabledWrapper.find('[data-testid="extension-slot-login-extra"]').exists()).toBe(false);
+  });
+
+  it('shows anti-CLS skeleton only during initial loginConfig fetch and keeps non-lock error closeable while lock alert stays persistent', async () => {
+    localStorage.removeItem(TENANT_ENABLED_STORAGE_KEY);
+    const router = createLoginRouter();
+    await router.push('/login');
+    await router.isReady();
+
+    let rejectFirst!: (reason?: unknown) => void;
+    let rejectRetry!: (reason?: unknown) => void;
+    vi.spyOn(authApi, 'getLoginConfig')
+      .mockImplementationOnce(
+        () =>
+          new Promise<LoginConfigVO>((_resolve, reject) => {
+            rejectFirst = reject;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise<LoginConfigVO>((_resolve, reject) => {
+            rejectRetry = reject;
+          }),
+      )
+      .mockResolvedValueOnce(
+        createLoginConfigPayload({ captchaEnabled: false, tenantEnabled: false }),
+      );
+
+    const wrapper = trackWrapper(
+      mount(LoginView, {
+        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus] },
+      }),
+    );
+    await Promise.resolve();
+
+    // 1. 首次加载挂载期间展示防 CLS 视觉骨架遮罩
+    expect(wrapper.find('[data-testid="login-config-skeleton"]').exists()).toBe(true);
+
+    // 首次请求失败后卸载骨架并呈现顶部配置失败浮条；点击重新获取不再重新弹出首屏骨架
+    rejectFirst(new Error('network down'));
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-config-skeleton"]').exists()).toBe(false);
+    expect(wrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="login-captcha-retry-btn"]').trigger('click');
+    expect(wrapper.find('[data-testid="login-config-skeleton"]').exists()).toBe(false);
+    rejectRetry(new Error('still down'));
+    await flushPromises();
+
+    await wrapper.find('[data-testid="login-captcha-retry-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-captcha-config-error"]').exists()).toBe(false);
+
+    // 2. 普通登录报错支持点击关闭按钮关闭；101004 锁定态持久不可关闭
+    const loginSpy = vi
+      .spyOn(authApi, 'login')
+      .mockRejectedValueOnce(new BusinessException(101002, '用户名或密码错误'))
+      .mockRejectedValueOnce(createLockError('ACCOUNT', 120));
+
+    await wrapper.find('[data-testid="login-username-input"]').setValue('alice');
+    await wrapper.find('[data-testid="login-password-input"]').setValue('Wrong@123');
+    await wrapper.find('[data-testid="login-submit-btn"]').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.find('[data-testid="login-feedback-layer"] [data-testid="login-error-alert"]').exists()).toBe(
+      true,
+    );
+    expect(wrapper.find('[data-testid="login-error-close-btn"]').exists()).toBe(true);
+
+    await wrapper.find('[data-testid="login-error-close-btn"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="login-error-alert"]').exists()).toBe(false);
+
+    await wrapper.find('[data-testid="login-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(loginSpy).toHaveBeenCalledTimes(2);
+    expect(wrapper.find('[data-testid="login-error-alert"]').text()).toContain('02分00秒');
+    expect(wrapper.find('[data-testid="login-error-close-btn"]').exists()).toBe(false);
   });
 });
