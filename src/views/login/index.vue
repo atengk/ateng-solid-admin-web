@@ -73,11 +73,15 @@ const {
   submitButtonText,
   loginOverlay,
   isTenantCodeLocked,
+  activeChallenge,
   loadLoginConfig,
   loadCaptcha,
   handleSubmit,
   validateTenantCode,
   submitGrantLogin,
+  submitChallengeGrant,
+  completeAuthenticatedLogin,
+  cancelChallenge,
   reportError,
   clearError,
   reportNotice,
@@ -97,6 +101,23 @@ const {
   resolvedSlots: rawLoginTabSlots,
   getSlotComponent: getLoginTabSlotComponent,
 } = useResolvedExtensionSlots('login-tab');
+
+const {
+  slotContext: loginChallengeContext,
+  resolvedSlots: loginChallengeSlots,
+  getSlotComponent: getLoginChallengeSlotComponent,
+} = useResolvedExtensionSlots('login-challenge');
+
+const activeChallengeSlot = computed<ResolvedExtensionSlot | undefined>(() => {
+  const current = activeChallenge.value;
+  if (!current) {
+    return undefined;
+  }
+  return (
+    loginChallengeSlots.value.find(slot => slot.key === current.challengeType) ??
+    loginChallengeSlots.value[0]
+  );
+});
 
 const loginTabSlots = computed<ResolvedExtensionSlot[]>(() =>
   rawLoginTabSlots.value
@@ -372,6 +393,45 @@ function handleTenantEnterKey(event: Event): void {
             <div class="solid-skel-block h-10 w-full" />
           </div>
 
+          <!-- 二阶段挑战工作区：命中扩展挑战时原地切换，保留顶部统一错误与锁定反馈层 -->
+          <div v-if="activeChallenge" data-testid="login-challenge-panel">
+            <component
+              :is="getLoginChallengeSlotComponent(activeChallengeSlot)"
+              v-if="activeChallengeSlot"
+              :key="`${activeChallengeSlot.moduleId}:${activeChallengeSlot.key}:${activeChallenge.challengeToken}`"
+              :context="loginChallengeContext"
+              :challenge="activeChallenge"
+              :submitting="submitting"
+              :is-locked="isLocked"
+              :is-ip-locked="isIpLocked"
+              :submit-challenge-grant="submitChallengeGrant"
+              :complete-authenticated-login="completeAuthenticatedLogin"
+              :cancel-challenge="cancelChallenge"
+              :report-error="reportError"
+              :clear-error="clearError"
+              :report-notice="reportNotice"
+              :clear-notice="clearNotice"
+            />
+            <div
+              v-else
+              class="rounded-[var(--solid-radius-lg)] border border-border bg-surface p-5 text-center"
+            >
+              <p class="m-0 text-sm font-medium text-ink">当前环境未加载二阶段认证组件</p>
+              <p class="mt-1.5 mb-4 text-xs text-ink-secondary">
+                请刷新页面重试，或返回一阶段重新发起登录。
+              </p>
+              <el-button
+                data-testid="login-challenge-fallback-cancel-btn"
+                type="primary"
+                plain
+                @click="cancelChallenge"
+              >
+                返回重新登录
+              </el-button>
+            </div>
+          </div>
+
+          <template v-else>
           <!-- 锁定 56px 高度标题区：默认标题 vs 社交待绑定扩展覆盖层（0px 高度变化） -->
           <header class="mb-6 flex h-14 flex-col justify-center">
             <div
@@ -660,6 +720,7 @@ function handleTenantEnterKey(event: Event): void {
               clearLoginOverlay,
             }"
           />
+          </template>
         </div>
       </div>
 

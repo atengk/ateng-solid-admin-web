@@ -158,20 +158,29 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * 执行管理端登录并将返回令牌与租户 ID 写入三单例上下文。
+   * 执行管理端登录并将返回令牌与租户 ID 写入三单例上下文；
+   * 若响应命中二阶段认证挑战（mfaRequired=true）则原样透传且严禁写入任何本地会话态。
    *
    * @param dto 登录表单载荷
-   * @returns 服务端签发令牌与生效租户摘要
+   * @returns 服务端签发令牌与生效租户摘要或二阶段挑战载荷
    */
   async function login(dto: AdminLoginRequest): Promise<AdminLoginVO> {
     const result = await loginApi(dto);
+    if (result.mfaRequired) {
+      return result;
+    }
+    const tokenValue = result.tokenValue?.trim();
+    if (!tokenValue) {
+      throw new Error('服务端未返回有效的管理端访问令牌');
+    }
+
     resetSessionExpiredCooldown();
     const effectiveTenantId = result.tenantId?.trim() || DEFAULT_TENANT_ID;
     inferTenantEnabledFromId(effectiveTenantId);
 
     useTenantStore().recordLoginTenant(effectiveTenantId, result.tenantName);
     clearPasswordReminderDismissals();
-    auth.login({ token: result.tokenValue });
+    auth.login({ token: tokenValue });
     isInitialized.value = false;
     return result;
   }

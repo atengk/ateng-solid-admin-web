@@ -23,6 +23,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@atengk/barcode-vue": "file:.yalc/@atengk/barcode-vue",
     "@atengk/core": "file:.yalc/@atengk/core",
     "@atengk/element-plus": "file:.yalc/@atengk/element-plus",
     "@atengk/vue": "file:.yalc/@atengk/vue",

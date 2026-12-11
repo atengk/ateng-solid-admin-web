@@ -110,17 +110,17 @@ export interface AdminLoginRequest {
 }
 
 /**
- * 管理端登录成功会话响应模型。
+ * 管理端登录会话凭据或二阶段挑战响应模型。
  */
 export interface AdminLoginVO {
   /**
-   * 认证请求头名称（satoken-admin）
+   * 认证请求头名称（satoken-admin，二阶段挑战期间为 null）
    */
-  tokenName: string;
+  tokenName?: string | null;
   /**
-   * 管理端访问令牌
+   * 管理端访问令牌（二阶段挑战期间为 null）
    */
-  tokenValue: string;
+  tokenValue?: string | null;
   /**
    * 令牌有效秒数
    */
@@ -133,6 +133,30 @@ export interface AdminLoginVO {
    * 生效租户名称
    */
   tenantName: string;
+  /**
+   * 是否需要进入二阶段 MFA 认证挑战（为 true 时暂未签发正式访问令牌）
+   */
+  mfaRequired?: boolean;
+  /**
+   * 是否需要进入强制首绑 MFA 初始化引导流
+   */
+  mfaSetupRequired?: boolean;
+  /**
+   * 一次性二阶段 MFA 挑战令牌
+   */
+  mfaChallengeToken?: string | null;
+  /**
+   * 本次挑战允许使用的二阶段 MFA 核验方式集合
+   */
+  mfaMethods?: string[];
+  /**
+   * 二阶段 MFA 挑战令牌有效期（秒）
+   */
+  mfaChallengeExpireSeconds?: number | null;
+  /**
+   * 仅在强制首绑确认成功并合流签发正式会话时一次性返回的 8 组明文紧急恢复码
+   */
+  mfaRecoveryCodes?: string[] | null;
 }
 
 /**

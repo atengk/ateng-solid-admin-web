@@ -2,8 +2,13 @@ import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } 
 import { useRoute, useRouter } from 'vue-router';
 import type { FormInstance, FormRules } from 'element-plus';
 import { BusinessException, type Result } from '@atengk/core';
-import { getCaptcha, type CaptchaVO, type LoginLockDetailVO } from '@/api/auth';
-import type { SolidGrantLoginPayload, SolidLoginNoticePayload, SolidLoginOverlay } from '@/extensions/types';
+import { getCaptcha, type AdminLoginVO, type CaptchaVO, type LoginLockDetailVO } from '@/api/auth';
+import type {
+  SolidGrantLoginPayload,
+  SolidLoginChallengeContext,
+  SolidLoginNoticePayload,
+  SolidLoginOverlay,
+} from '@/extensions/types';
 import { resolveAuthenticatedRedirectTarget } from '@/router/guards';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
@@ -29,6 +34,8 @@ const DEFAULT_TENANT_CODE = '000000';
 const TENANT_CODE_PATTERN = /^[A-Za-z0-9_-]{1,32}$/;
 const CODE_LOGIN_LOCKED = 101004;
 const CODE_TENANT_UNAVAILABLE = 101005;
+const DEFAULT_MFA_VERIFY_EXPIRE_SECONDS = 300;
+const DEFAULT_MFA_SETUP_EXPIRE_SECONDS = 600;
 
 interface RememberedAccount {
   remember: boolean;
@@ -187,6 +194,8 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   const loginErrorMessage = ref<string>('');
   const activeNotice = ref<{ message: string; testId: string } | null>(null);
   const loginOverlay = ref<SolidLoginOverlay | null>(null);
+  const activeChallenge = ref<SolidLoginChallengeContext | null>(null);
+  let pendingRememberAccount: RememberedAccount | null | undefined;
   const isTenantCodeLocked = computed<boolean>(() =>
     Boolean(captcha.tenantEnabled && loginOverlay.value?.lockedTenantCode?.trim()),
   );
@@ -542,6 +551,50 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     await router.replace(targetPath);
   }
 
+  function commitAuthenticatedPostLoginHooks(rememberPayload?: RememberedAccount | null): void {
+    if (loginOverlay.value) {
+      const completedOverlay = loginOverlay.value;
+      loginOverlay.value = null;
+      completedOverlay.onSuccess?.();
+    }
+    if (rememberPayload !== undefined) {
+      writeRememberedAccount(rememberPayload);
+    }
+  }
+
+  function enterMfaChallenge(result: AdminLoginVO, effectiveTenantCode: string): void {
+    const challengeToken = result.mfaChallengeToken?.trim() ?? '';
+    if (!challengeToken) {
+      throw new Error('服务端未返回有效的二阶段认证挑战令牌，请重新登录');
+    }
+    const setupRequired = Boolean(result.mfaSetupRequired);
+    const methods =
+      Array.isArray(result.mfaMethods) && result.mfaMethods.length > 0
+        ? result.mfaMethods.map(item => item.trim()).filter(Boolean)
+        : setupRequired
+          ? ['totp']
+          : ['totp', 'recovery_code'];
+    const rawExpire = result.mfaChallengeExpireSeconds;
+    const expireSeconds =
+      typeof rawExpire === 'number' && Number.isFinite(rawExpire) && rawExpire > 0
+        ? Math.trunc(rawExpire)
+        : setupRequired
+          ? DEFAULT_MFA_SETUP_EXPIRE_SECONDS
+          : DEFAULT_MFA_VERIFY_EXPIRE_SECONDS;
+
+    clearError();
+    activeNotice.value = null;
+    form.captchaCode = '';
+    activeChallenge.value = {
+      challengeType: 'mfa',
+      setupRequired,
+      challengeToken,
+      methods,
+      expireSeconds,
+      tenantCode: effectiveTenantCode,
+    };
+  }
+
   async function handleSubmit(): Promise<void> {
     if (submitDisabled.value) {
       return;
@@ -564,11 +617,18 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
       : DEFAULT_TENANT_CODE;
     const trimmedUsername = form.username.trim();
     const mergedExtras = resolveMergedOverlayExtras();
+    const rememberPayload: RememberedAccount | null = rememberAccount.value
+      ? {
+          remember: true,
+          tenantCode: effectiveTenantCode,
+          username: trimmedUsername,
+        }
+      : null;
 
     let loginSucceeded = false;
     try {
-      // 1. 发起账密认证请求写入 Token 与生效租户上下文
-      await authStore.login({
+      // 1. 发起账密认证请求；命中二阶段挑战时严禁写入会话态或持久化记住账号
+      const result = await authStore.login({
         tenantCode: effectiveTenantCode,
         username: trimmedUsername,
         password: form.password,
@@ -577,22 +637,15 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
         grantType: 'password',
         ...(mergedExtras ? { extras: mergedExtras } : {}),
       });
-      loginSucceeded = true;
-      if (loginOverlay.value) {
-        const completedOverlay = loginOverlay.value;
-        loginOverlay.value = null;
-        completedOverlay.onSuccess?.();
+      if (result.mfaRequired) {
+        pendingRememberAccount = rememberPayload;
+        enterMfaChallenge(result, effectiveTenantCode);
+        return;
       }
 
-      writeRememberedAccount(
-        rememberAccount.value
-          ? {
-              remember: true,
-              tenantCode: effectiveTenantCode,
-              username: trimmedUsername,
-            }
-          : null,
-      );
+      loginSucceeded = true;
+      pendingRememberAccount = undefined;
+      commitAuthenticatedPostLoginHooks(rememberPayload);
 
       // 2. 初始化用户身份、动态菜单与扩展路由并跳转
       await finalizeAuthenticatedLogin(route.query.redirect);
@@ -614,7 +667,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   }
 
   /**
-   * 供 `login-tab` 扩展页签统一提交非账密授权登录（由宿主拼接租户并收口锁定/跳转/回滚）。
+   * 供 `login-tab` 扩展页签统一提交非账密授权登录（由宿主拼接租户并收口挑战/锁定/跳转/回滚）。
    *
    * @param payload 扩展授权类型与通道专属参数
    */
@@ -640,17 +693,20 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     let loginSucceeded = false;
     try {
       // 隐私底线：扩展授权登录严禁写入 rememberAccount，也不传账密与图形验证码字段
-      await authStore.login({
+      const result = await authStore.login({
         tenantCode: effectiveTenantCode,
         grantType: payload.grantType,
         extras: mergedExtras,
       });
-      loginSucceeded = true;
-      if (loginOverlay.value) {
-        const completedOverlay = loginOverlay.value;
-        loginOverlay.value = null;
-        completedOverlay.onSuccess?.();
+      if (result.mfaRequired) {
+        pendingRememberAccount = undefined;
+        enterMfaChallenge(result, effectiveTenantCode);
+        return;
       }
+
+      loginSucceeded = true;
+      pendingRememberAccount = undefined;
+      commitAuthenticatedPostLoginHooks();
 
       await finalizeAuthenticatedLogin(route.query.redirect);
     } catch (error) {
@@ -660,6 +716,105 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
       applyLoginError(error, loginSucceeded);
     } finally {
       submitting.value = false;
+    }
+  }
+
+  /**
+   * 供 `login-challenge` 壳位提交二阶段挑战授权载荷（收口会话签发、强制首绑恢复码确认拦截与 101004 锁）。
+   *
+   * @param payload 二阶段挑战授权模式与凭据参数
+   */
+  async function submitChallengeGrant(payload: SolidGrantLoginPayload): Promise<void> {
+    if (!activeChallenge.value || submitting.value || isLocked.value) {
+      return;
+    }
+
+    submitting.value = true;
+    loginErrorMessage.value = '';
+    activeNotice.value = null;
+    const challengeSnapshot = activeChallenge.value;
+
+    let loginSucceeded = false;
+    try {
+      const result = await authStore.login({
+        tenantCode: challengeSnapshot.tenantCode,
+        grantType: payload.grantType,
+        extras: { ...payload.extras },
+      });
+      loginSucceeded = true;
+      const rememberPayload = pendingRememberAccount;
+      pendingRememberAccount = undefined;
+      commitAuthenticatedPostLoginHooks(rememberPayload);
+
+      const recoveryCodes = Array.isArray(result.mfaRecoveryCodes)
+        ? result.mfaRecoveryCodes.map(item => item.trim()).filter(Boolean)
+        : [];
+      if (recoveryCodes.length > 0) {
+        // 强制首绑完成但需先展示 8 组恢复码给用户保存，暂不水合与跳转
+        activeChallenge.value = {
+          ...challengeSnapshot,
+          recoveryCodes,
+        };
+        return;
+      }
+
+      await finalizeAuthenticatedLogin(route.query.redirect);
+      activeChallenge.value = null;
+    } catch (error) {
+      if (loginSucceeded && authStore.isAuthenticated) {
+        authStore.clearLocalSession(router);
+      }
+      applyLoginError(error, loginSucceeded);
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  /**
+   * 供 `login-challenge` 在用户确认恢复码已妥善保存后完成最终身份拉取与工作台跳转。
+   */
+  async function completeAuthenticatedLogin(): Promise<void> {
+    if (!activeChallenge.value || submitting.value) {
+      return;
+    }
+    if (!authStore.isAuthenticated) {
+      activeChallenge.value = null;
+      return;
+    }
+    submitting.value = true;
+    loginErrorMessage.value = '';
+    activeNotice.value = null;
+    try {
+      await finalizeAuthenticatedLogin(route.query.redirect);
+      activeChallenge.value = null;
+    } catch (error) {
+      if (authStore.isAuthenticated) {
+        authStore.clearLocalSession(router);
+      }
+      activeChallenge.value = null;
+      applyLoginError(error, true);
+    } finally {
+      submitting.value = false;
+    }
+  }
+
+  /**
+   * 取消当前二阶段挑战并返回一阶段登录表单（保持 IP 维度防爆破锁定，刷新失效图形码）。
+   */
+  function cancelChallenge(): void {
+    if (authStore.isAuthenticated) {
+      authStore.clearLocalSession(router);
+    }
+    activeChallenge.value = null;
+    pendingRememberAccount = undefined;
+    loginErrorMessage.value = '';
+    activeNotice.value = null;
+    if (lockDetail.type === 'ACCOUNT') {
+      resetLockState();
+    }
+    if (captcha.enabled) {
+      form.captchaCode = '';
+      void loadCaptcha();
     }
   }
 
@@ -692,11 +847,15 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     submitButtonText,
     loginOverlay,
     isTenantCodeLocked,
+    activeChallenge,
     loadLoginConfig,
     loadCaptcha,
     handleSubmit,
     validateTenantCode,
     submitGrantLogin,
+    submitChallengeGrant,
+    completeAuthenticatedLogin,
+    cancelChallenge,
     reportError,
     clearError,
     reportNotice,

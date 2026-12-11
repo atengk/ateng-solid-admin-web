@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineComponent } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
 import { createSolidSlotRegistry } from '@/extensions/registry';
-import type { SolidSlotContext, SolidSlotTarget } from '@/extensions/types';
+import { SOLID_SLOT_TARGETS, type SolidSlotContext, type SolidSlotTarget } from '@/extensions/types';
 import {
   buildDynamicViewLookup,
   normalizeExtensionModuleViewKey,
@@ -82,6 +82,9 @@ describe('extension architecture & slot registry invariants', () => {
     );
     expect(normalizeExtensionModuleViewKey('../modules/ext-job-local/views/task/index.vue')).toBe(
       'ext/job-local/task/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-auth-mfa/views/index.vue')).toBe(
+      'ext/auth-mfa/index',
     );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
 
@@ -210,5 +213,57 @@ describe('extension architecture & slot registry invariants', () => {
     ]);
     expect(smsLoader).not.toHaveBeenCalled();
     expect(emailLoader).not.toHaveBeenCalled();
+  });
+
+  it('registers login-challenge as 5th slot target with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa', () => {
+    expect(SOLID_SLOT_TARGETS).toEqual([
+      'login-tab',
+      'login-extra',
+      'login-challenge',
+      'header-right',
+      'profile-tab',
+    ]);
+
+    const registry = createSolidSlotRegistry();
+    const challengeLoader = vi.fn(async () => ({ default: defineComponent({ template: '<div />' }) }));
+    expect(
+      registry.registerModule({
+        id: 'auth-mfa',
+        slots: [
+          {
+            target: 'login-challenge',
+            key: 'mfa',
+            label: '多因素认证',
+            order: 10,
+            isAvailable: ctx => ctx.hasExtension('auth-mfa'),
+            loader: challengeLoader,
+          },
+        ],
+      }),
+    ).toBe(true);
+
+    expect(registry.resolveSlots('login-challenge', createContext([]))).toEqual([]);
+    const resolved = registry.resolveSlots('login-challenge', createContext(['auth-mfa']));
+    expect(resolved.map(item => `${item.moduleId}:${item.key}:${item.order}`)).toEqual([
+      'auth-mfa:mfa:10',
+    ]);
+    expect(challengeLoader).not.toHaveBeenCalled();
+
+    const files = walkSourceFiles(SRC_ROOT);
+    const barcodeRootImportPattern = /@atengk\/barcode-vue(['"`])/;
+    const barcodeSubpathPattern = /@atengk\/barcode-vue\//;
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+      expect(content, `${rel} 严禁从 @atengk/barcode-vue 根入口全量导入`).not.toMatch(
+        barcodeRootImportPattern,
+      );
+      if (!rel.startsWith('src/modules/ext-auth-mfa/')) {
+        expect(content, `${rel} 不得在核心或无关扩展中耦合 @atengk/barcode-vue`).not.toMatch(
+          barcodeSubpathPattern,
+        );
+      }
+    }
   });
 });

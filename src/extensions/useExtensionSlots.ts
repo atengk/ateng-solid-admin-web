@@ -94,7 +94,9 @@ export function useResolvedExtensionSlots(
   const resolveTarget = typeof target === 'function' ? target : () => target;
   const resolvedTarget = resolveTarget();
   const effectiveMode: 'login' | 'authenticated' =
-    resolvedTarget === 'login-tab' || resolvedTarget === 'login-extra'
+    resolvedTarget === 'login-tab' ||
+    resolvedTarget === 'login-extra' ||
+    resolvedTarget === 'login-challenge'
       ? 'login'
       : 'authenticated';
   const slotContext = useExtensionSlotContext(effectiveMode);
