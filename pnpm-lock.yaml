@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@atengk/core':
-        specifier: ^1.1.1
-        version: 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+        specifier: file:.yalc/@atengk/core
+        version: file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@atengk/element-plus':
         specifier: file:.yalc/@atengk/element-plus
         version: file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@atengk/vue':
-        specifier: ^1.1.1
-        version: 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+        specifier: file:.yalc/@atengk/vue
+        version: file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@element-plus/icons-vue':
         specifier: ^2.3.1
         version: 2.3.2(vue@3.5.45(typescript@5.9.3))
@@ -96,6 +96,9 @@ packages:
   '@atengk/core@1.1.1':
     resolution: {integrity: sha512-wpgEU5cLEiD5IO7rZBx//ITmmBYEhcmcU7k0PSUnNc6CzX9P9LWt7A9JwhVTD5ECcvEEgf8lO2bN/9mmKyAC9Q==}
 
+  '@atengk/core@file:.yalc/@atengk/core':
+    resolution: {directory: .yalc/@atengk/core, type: directory}
+
   '@atengk/element-plus@file:.yalc/@atengk/element-plus':
     resolution: {directory: .yalc/@atengk/element-plus, type: directory}
     peerDependencies:
@@ -104,6 +107,11 @@ packages:
 
   '@atengk/vue@1.1.1':
     resolution: {integrity: sha512-IPfJ8a5ocOEdfYQYpB72FiAoMP8bh5p+xgHJSrfFw4vIzANMZHfrYzt7hLrdmE9x4zc+pHDcuBjPxIhkw2Xfew==}
+    peerDependencies:
+      vue: '>=3.5.0'
+
+  '@atengk/vue@file:.yalc/@atengk/vue':
+    resolution: {directory: .yalc/@atengk/vue, type: directory}
     peerDependencies:
       vue: '>=3.5.0'
 
@@ -1269,6 +1277,7 @@ packages:
   glob@13.0.7:
     resolution: {integrity: sha512-wfsFgXQ8A3SEI9XGf7Nl3Y9l7ffSrGh7SUCT7vU/2CzYPep9kjxAn1S40F9OPKxAMGCVl7HtNlJhrCJUeUq83g==}
     engines: {node: 18 || 20 || >=22}
+    deprecated: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
   globals@13.24.0:
     resolution: {integrity: sha512-AhO5QUcj8llrbG09iWhPU2B204J1xnPeL8kQmVorSsy+Sjj1sk8gIyh6cUocGmH4L0UuhAJy+hJMRA4mgA4mFQ==}
@@ -1918,6 +1927,13 @@ snapshots:
       - debug
       - supports-color
 
+  '@atengk/core@file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
+    dependencies:
+      axios: 1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
   '@atengk/element-plus@file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
       '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
@@ -1929,6 +1945,14 @@ snapshots:
       - supports-color
 
   '@atengk/vue@1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
+    dependencies:
+      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      vue: 3.5.45(typescript@5.9.3)
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@atengk/vue@file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
       '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       vue: 3.5.45(typescript@5.9.3)
