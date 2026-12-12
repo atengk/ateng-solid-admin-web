@@ -233,7 +233,7 @@ watch(
 
       <el-skeleton v-if="detailLoading || (!detailReady && !detailLoadFailed)" :rows="6" animated />
 
-      <template v-else>
+      <div v-else class="flex flex-col gap-3">
         <div
           v-if="mode === 'edit' && loadedDetail"
           data-testid="open-app-form-readonly-meta"
@@ -374,7 +374,7 @@ watch(
             />
           </el-form-item>
         </el-form>
-      </template>
+      </div>
     </div>
 
     <template #footer="{ confirm, cancel, loading }">

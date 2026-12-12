@@ -169,19 +169,6 @@ const formRules: FormRules<OpenWebhookFormState> = {
       trigger: 'change',
     },
   ],
-  customHeaderRows: [
-    {
-      validator: (_rule, _value, callback) => {
-        const check = validateCustomHeaderEntries(form.customHeaderRows);
-        if (!check.valid) {
-          callback(new Error(check.message ?? '自定义请求头不合法'));
-          return;
-        }
-        callback();
-      },
-      trigger: 'blur',
-    },
-  ],
   remark: [{ max: 500, message: '备注长度不能超过 500 个字符', trigger: 'blur' }],
 };
 
@@ -340,7 +327,7 @@ watch(
 
       <el-skeleton v-if="detailLoading || (!detailReady && !detailLoadFailed)" :rows="6" animated />
 
-      <template v-else>
+      <div v-else class="flex flex-col gap-3">
         <div
           v-if="mode === 'edit' && loadedDetail"
           data-testid="open-webhook-form-readonly-meta"
@@ -510,11 +497,13 @@ watch(
               >
                 <el-input
                   v-model="headerRow.key"
+                  :data-testid="`open-webhook-header-key-${idx}`"
                   placeholder="Header 键名（如 X-Partner-Env）"
                   clearable
                 />
                 <el-input
                   v-model="headerRow.value"
+                  :data-testid="`open-webhook-header-value-${idx}`"
                   placeholder="Header 键值"
                   clearable
                 />
@@ -584,7 +573,7 @@ watch(
             />
           </el-form-item>
         </el-form>
-      </template>
+      </div>
     </div>
 
     <template #footer="{ confirm, cancel, loading }">

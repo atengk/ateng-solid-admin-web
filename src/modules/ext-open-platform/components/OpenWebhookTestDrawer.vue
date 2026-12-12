@@ -72,7 +72,7 @@ const deliveryStatusMeta = computed(() =>
 
       <el-skeleton v-if="loading" :rows="6" animated />
 
-      <template v-else-if="result">
+      <div v-else-if="result" class="flex flex-col gap-3">
         <el-descriptions :column="2" border size="small">
           <el-descriptions-item label="投递判定">
             <el-tag
@@ -139,7 +139,7 @@ const deliveryStatusMeta = computed(() =>
           >{{ result.responseSnippet }}</pre>
           <span v-else class="text-xs text-ink-secondary">无响应体文本</span>
         </div>
-      </template>
+      </div>
     </div>
   </AtengDrawer>
 </template>

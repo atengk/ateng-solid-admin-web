@@ -601,7 +601,10 @@ describe('ext-open-platform self-contained module, 4-tab console, secrets, circu
     // 3. 轮换密钥（选择 6 小时宽限期）➔ 展示新明文并再清空
     await wrapper.find('[data-testid="open-app-rotate-btn-7001"]').trigger('click');
     await flushPromises();
-    await wrapper.find('[data-testid="open-secret-rotate-grace-6"]').trigger('click');
+    await wrapper
+      .find('[data-testid="open-secret-rotate-grace-6"] input[type="radio"]')
+      .setValue(true);
+    await flushPromises();
     await wrapper.find('[data-testid="open-secret-rotate-confirm-btn"]').trigger('click');
     await flushPromises();
 

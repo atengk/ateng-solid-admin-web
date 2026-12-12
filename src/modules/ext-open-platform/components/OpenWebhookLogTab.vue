@@ -395,7 +395,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
 
         <el-skeleton v-if="detailLoading || (!detailReady && !detailLoadFailed)" :rows="6" animated />
 
-        <template v-else-if="detail">
+        <div v-else-if="detail" class="flex flex-col gap-3">
           <el-descriptions :column="2" border size="small">
             <el-descriptions-item label="台账 ID">
               <span class="font-mono-data text-xs">{{ detail.id }}</span>
@@ -479,7 +479,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
             >{{ detail.responseSnippet }}</pre>
             <span v-else class="text-xs text-ink-secondary">无响应体文本</span>
           </div>
-        </template>
+        </div>
       </div>
 
       <template #footer="{ cancel }">
