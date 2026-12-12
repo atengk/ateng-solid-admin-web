@@ -4,6 +4,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  '@atengk/core': file:.yalc/@atengk/core
+  '@atengk/vue': file:.yalc/@atengk/vue
+
 importers:
 
   .:
@@ -108,9 +112,6 @@ packages:
       jsbarcode:
         optional: true
 
-  '@atengk/core@1.1.1':
-    resolution: {integrity: sha512-wpgEU5cLEiD5IO7rZBx//ITmmBYEhcmcU7k0PSUnNc6CzX9P9LWt7A9JwhVTD5ECcvEEgf8lO2bN/9mmKyAC9Q==}
-
   '@atengk/core@file:.yalc/@atengk/core':
     resolution: {directory: .yalc/@atengk/core, type: directory}
 
@@ -118,11 +119,6 @@ packages:
     resolution: {directory: .yalc/@atengk/element-plus, type: directory}
     peerDependencies:
       element-plus: '>=2.8.0'
-      vue: '>=3.5.0'
-
-  '@atengk/vue@1.1.1':
-    resolution: {integrity: sha512-IPfJ8a5ocOEdfYQYpB72FiAoMP8bh5p+xgHJSrfFw4vIzANMZHfrYzt7hLrdmE9x4zc+pHDcuBjPxIhkw2Xfew==}
-    peerDependencies:
       vue: '>=3.5.0'
 
   '@atengk/vue@file:.yalc/@atengk/vue':
@@ -1944,17 +1940,10 @@ snapshots:
 
   '@atengk/barcode-vue@file:.yalc/@atengk/barcode-vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
-      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@atengk/vue': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+      '@atengk/core': file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/vue': file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       qr-code-styling: 1.9.2
       vue: 3.5.45(typescript@5.9.3)
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-
-  '@atengk/core@1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)':
-    dependencies:
-      axios: 1.21.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -1968,17 +1957,9 @@ snapshots:
 
   '@atengk/element-plus@file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
-      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
-      '@atengk/vue': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+      '@atengk/core': file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/vue': file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       element-plus: 2.14.8(vue@3.5.45(typescript@5.9.3))
-      vue: 3.5.45(typescript@5.9.3)
-    transitivePeerDependencies:
-      - debug
-      - supports-color
-
-  '@atengk/vue@1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
-    dependencies:
-      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       vue: 3.5.45(typescript@5.9.3)
     transitivePeerDependencies:
       - debug
@@ -1986,7 +1967,7 @@ snapshots:
 
   '@atengk/vue@file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
-      '@atengk/core': 1.1.1(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/core': file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       vue: 3.5.45(typescript@5.9.3)
     transitivePeerDependencies:
       - debug

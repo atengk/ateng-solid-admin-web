@@ -5,3 +5,6 @@ minimumReleaseAgeExclude:
   - '@atengk/core@1.1.0 || 1.1.1'
   - '@atengk/element-plus@1.1.0 || 1.1.1'
   - '@atengk/vue@1.1.0 || 1.1.1'
+overrides:
+  '@atengk/core': 'file:.yalc/@atengk/core'
+  '@atengk/vue': 'file:.yalc/@atengk/vue'

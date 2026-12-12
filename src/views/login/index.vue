@@ -431,7 +431,7 @@ function handleTenantEnterKey(event: Event): void {
             </div>
           </div>
 
-          <template v-else>
+          <div v-else>
           <!-- 锁定 56px 高度标题区：默认标题 vs 社交待绑定扩展覆盖层（0px 高度变化） -->
           <header class="mb-6 flex h-14 flex-col justify-center">
             <div
@@ -718,9 +718,9 @@ function handleTenantEnterKey(event: Event): void {
               onTenantUnavailable,
               setLoginOverlay,
               clearLoginOverlay,
-            }"
-          />
-          </template>
+              }"
+            />
+          </div>
         </div>
       </div>
 

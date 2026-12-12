@@ -357,6 +357,10 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   }
 
   function clearLoginOverlay(): void {
+    // 二次认证阶段登录表单及其扩展槽位会短暂卸载，保留 overlay 供挑战通过后清理绑定态或异常回退
+    if (activeChallenge.value) {
+      return;
+    }
     loginOverlay.value = null;
   }
 
