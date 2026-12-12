@@ -34,3 +34,4 @@
 - **Wave 2 第三方社交登录扩展**: 依托 `login-extra`（`SolidLoginOverlay` 锁定租户实名绑定叠加态）、`/auth/social/callback` 公开免鉴权回调页（含过期残余令牌放行与 `sessionStorage` 票据隔离）及个人中心 `profile-tab` 社交账号绑定与历史渠道自解绑模块（`src/modules/ext-auth-social/`）
 - **Wave 2 轻量定时任务扩展**: 平台级调度台账、白名单动态任务、Cron 5 次预演与日志详情抽屉模块（`src/modules/ext-job-local/`）
 - **Wave 3 P0 多因素认证扩展**: 依托登录页 `login-challenge`（支持强制首绑 `SETUP` 扫码与 `VERIFY` 常规/一次性恢复码双模态验证，恢复码确认前原地停留防丢失）、个人中心 `profile-tab` 自助扫码绑码/二次核验重生成与解绑模块，以及 `/ext/auth-mfa` 管理台台账与紧急强退视图（`src/modules/ext-auth-mfa/`）
+- **Wave 3 P0 开放平台与出站 Webhook 扩展**: `/ext/open-platform` 四 Tab 控制台（开放应用、Webhook 订阅、API 调用日志、Webhook 投递台账与不可变重放），落实 `ak_`/`sk_`/`whsec_` 创建/轮换一次性明文展示并闭窗清零、`24h` 宽限双密钥轮换与立即吊销、Webhook `ACTIVE`/`DISABLED`/`CIRCUIT_OPEN` 熔断徽标与重置及非破坏测试推送（[`src/modules/ext-open-platform/`](./src/modules/ext-open-platform/index.ts) · [单测](./tests/extensions/extOpenPlatformViews.spec.ts)）
