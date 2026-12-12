@@ -16,6 +16,24 @@ function normalizeInternalPath(rawPath?: string | null): string {
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 }
 
+function matchesRegisteredRoutePath(registeredPattern: string, targetPath: string): boolean {
+  const cleanTarget = targetPath.split(/[?#]/, 1)[0] || '/';
+  if (registeredPattern === cleanTarget) {
+    return true;
+  }
+  const patternSegments = registeredPattern.split('/').filter(Boolean);
+  const targetSegments = cleanTarget.split('/').filter(Boolean);
+  if (patternSegments.length !== targetSegments.length) {
+    return false;
+  }
+  return patternSegments.every((segment, index) => {
+    if (segment.startsWith(':')) {
+      return Boolean(targetSegments[index]);
+    }
+    return segment === targetSegments[index];
+  });
+}
+
 function isExternalMenu(node: RouteMenuVO): boolean {
   return Boolean(node.isExternal) || EXTERNAL_URL_PATTERN.test(node.path.trim());
 }
@@ -176,7 +194,8 @@ export const usePermissionStore = defineStore('permission', () => {
       if (!routeName || router.hasRoute(routeName)) {
         continue;
       }
-      if (parentName) {
+      const noLayout = route.meta?.noLayout === true;
+      if (!noLayout && parentName) {
         router.addRoute(parentName, route);
       } else {
         router.addRoute(route);
@@ -257,10 +276,12 @@ export const usePermissionStore = defineStore('permission', () => {
    * @returns 是否属于当前权限表内的有效路径
    */
   function hasMenuPath(path: string): boolean {
-    const normalized = normalizeInternalPath(path);
+    const normalized = normalizeInternalPath(path).split(/[?#]/, 1)[0] || '/';
     return (
       accessibleRoutePaths.value.includes(normalized) ||
-      registeredExtensionRoutePaths.value.includes(normalized)
+      registeredExtensionRoutePaths.value.some(pattern =>
+        matchesRegisteredRoutePath(pattern, normalized),
+      )
     );
   }
 

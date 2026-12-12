@@ -55,6 +55,28 @@ export default defineConfig(({ mode }) => {
       timeout: 1_800_000,
       proxyTimeout: 1_800_000,
     },
+    // === EXT:SCREEN_PROXY:START ===
+    '/admin/ext/screen/ws': {
+      target: proxyTarget,
+      changeOrigin: true,
+      ws: true,
+      timeout: 3_600_000,
+      proxyTimeout: 3_600_000,
+    },
+    '/public/ext/screen/ws': {
+      target: proxyTarget,
+      changeOrigin: true,
+      ws: true,
+      timeout: 3_600_000,
+      proxyTimeout: 3_600_000,
+    },
+    '/public/ext/screen': {
+      target: proxyTarget,
+      changeOrigin: true,
+      timeout: 60_000,
+      proxyTimeout: 60_000,
+    },
+    // === EXT:SCREEN_PROXY:END ===
     '/admin': {
       target: proxyTarget,
       changeOrigin: true,
@@ -134,6 +156,17 @@ export default defineConfig(({ mode }) => {
             if (id.includes('/node_modules/element-plus/') || id.includes('/node_modules/@element-plus/')) {
               return 'vendor-element-plus';
             }
+            // === EXT:SCREEN_PROXY:START ===
+            if (
+              id.includes('/node_modules/gridstack/') ||
+              id.includes('/node_modules/@atengk/grid-layout-vue/') ||
+              id.includes('/node_modules/@atengk/echarts-vue/') ||
+              id.includes('/node_modules/echarts/') ||
+              id.includes('/node_modules/zrender/')
+            ) {
+              return undefined;
+            }
+            // === EXT:SCREEN_PROXY:END ===
             if (id.includes('/node_modules/@atengk/')) {
               return 'vendor-ateng-ui';
             }

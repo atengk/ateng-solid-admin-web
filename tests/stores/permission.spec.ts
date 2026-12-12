@@ -330,4 +330,65 @@ describe('usePermissionStore', () => {
     expect(router.hasRoute('ExtDemoInbox')).toBe(false);
     expect(store.hasMenuPath('/ext/demo/inbox')).toBe(false);
   });
+
+  it('mounts meta.noLayout extension protectedRoutes at top level and matches parameterized hasMenuPath', async () => {
+    const extMenus: RouteMenuVO[] = [
+      {
+        id: '56000',
+        parentId: '0',
+        menuType: 'C',
+        title: '大屏管理',
+        name: 'ExtScreen',
+        path: '/ext/screen',
+        component: 'ext/screen/index',
+        sort: 1,
+        visible: 0,
+        children: [],
+      },
+    ];
+
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue(extMenus);
+    solidSlotRegistry.registerModule({
+      id: 'screen-nolayout-test',
+      protectedRoutes: [
+        {
+          path: '/ext/screen/view/:id',
+          name: 'ExtScreenViewerTest',
+          component: defineComponent({ name: 'ExtScreenViewerTest', template: '<div>viewer</div>' }),
+          meta: { hidden: true, noLayout: true, requiresAuth: true },
+        },
+        {
+          path: '/ext/screen/embedded',
+          name: 'ExtScreenEmbeddedTest',
+          component: defineComponent({ name: 'ExtScreenEmbeddedTest', template: '<div>embedded</div>' }),
+        },
+      ],
+    });
+
+    const store = usePermissionStore();
+    const router = createTestRouter();
+    await store.buildRoutes(router);
+    store.syncExtensionProtectedRoutes(router, ['screen-nolayout-test']);
+
+    const noLayoutResolved = router.resolve('/ext/screen/view/9001');
+    expect(noLayoutResolved.matched.map(record => record.name)).toEqual(['ExtScreenViewerTest']);
+    expect(noLayoutResolved.meta.noLayout).toBe(true);
+
+    const embeddedResolved = router.resolve('/ext/screen/embedded');
+    expect(embeddedResolved.matched.map(record => record.name)).toEqual([
+      'RootLayout',
+      'ExtScreenEmbeddedTest',
+    ]);
+
+    expect(store.hasMenuPath('/ext/screen/view/9001')).toBe(true);
+    expect(store.hasMenuPath('/ext/screen/view/9001?mode=draft')).toBe(true);
+    expect(store.hasMenuPath('/ext/screen/embedded')).toBe(true);
+
+    store.syncExtensionProtectedRoutes(router, []);
+    expect(router.hasRoute('ExtScreenViewerTest')).toBe(false);
+    expect(router.hasRoute('ExtScreenEmbeddedTest')).toBe(false);
+    expect(store.hasMenuPath('/ext/screen/view/9001')).toBe(false);
+
+    store.resetRoutes(router);
+  });
 });

@@ -155,6 +155,10 @@ declare module 'vue-router' {
      */
     extensionPublic?: boolean;
     /**
+     * 是否脱离主布局壳（AdminLayout）直接挂载为顶层全屏路由
+     */
+    noLayout?: boolean;
+    /**
      * 允许访问该路由的角色编码集合（缺省不限制；命中任一即可放行）
      */
     roles?: readonly string[];

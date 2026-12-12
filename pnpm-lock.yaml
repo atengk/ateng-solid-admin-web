@@ -18,15 +18,24 @@ importers:
       '@atengk/core':
         specifier: file:.yalc/@atengk/core
         version: file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/echarts-vue':
+        specifier: file:.yalc/@atengk/echarts-vue
+        version: file:.yalc/@atengk/echarts-vue(debug@4.4.3(supports-color@7.2.0))(echarts@5.6.0)(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@atengk/element-plus':
         specifier: file:.yalc/@atengk/element-plus
         version: file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+      '@atengk/grid-layout-vue':
+        specifier: file:.yalc/@atengk/grid-layout-vue
+        version: file:.yalc/@atengk/grid-layout-vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@atengk/vue':
         specifier: file:.yalc/@atengk/vue
         version: file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       '@element-plus/icons-vue':
         specifier: ^2.3.1
         version: 2.3.2(vue@3.5.45(typescript@5.9.3))
+      echarts:
+        specifier: ^5.6.0
+        version: 5.6.0
       element-plus:
         specifier: ^2.14.7
         version: 2.14.8(vue@3.5.45(typescript@5.9.3))
@@ -115,10 +124,21 @@ packages:
   '@atengk/core@file:.yalc/@atengk/core':
     resolution: {directory: .yalc/@atengk/core, type: directory}
 
+  '@atengk/echarts-vue@file:.yalc/@atengk/echarts-vue':
+    resolution: {directory: .yalc/@atengk/echarts-vue, type: directory}
+    peerDependencies:
+      echarts: '>=5.4.0'
+      vue: '>=3.5.0'
+
   '@atengk/element-plus@file:.yalc/@atengk/element-plus':
     resolution: {directory: .yalc/@atengk/element-plus, type: directory}
     peerDependencies:
       element-plus: '>=2.8.0'
+      vue: '>=3.5.0'
+
+  '@atengk/grid-layout-vue@file:.yalc/@atengk/grid-layout-vue':
+    resolution: {directory: .yalc/@atengk/grid-layout-vue, type: directory}
+    peerDependencies:
       vue: '>=3.5.0'
 
   '@atengk/vue@file:.yalc/@atengk/vue':
@@ -1092,6 +1112,9 @@ packages:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
     engines: {node: '>= 0.4'}
 
+  echarts@5.6.0:
+    resolution: {integrity: sha512-oTbVTsXfKuEhxftHqL5xprgLoc0k7uScAwtryCgWF6hPYFLRwOUHiFmHGCBKP5NPFNkDVopOieyUqYGH8Fa3kA==}
+
   editorconfig@3.0.2:
     resolution: {integrity: sha512-T0ix8GhtxyKVfUFEcvdNDt3YGqlwkFHbD4/5bgFUDgFmxhI/cSRAeJ87/Sz//Cq8Eam6JX/e23RkoFO71P7aAA==}
     engines: {node: '>=20'}
@@ -1308,6 +1331,9 @@ packages:
 
   graceful-fs@4.2.12:
     resolution: {integrity: sha512-iuyGF2E4oafQfPsRrG2wtY2ILupMhvtdrhzrxB+0VcjsPpSPttpfYdjnGFGsTi5MaJFjI1jOKHPQ6UTbTj9TAw==}
+
+  gridstack@10.3.1:
+    resolution: {integrity: sha512-Ra82k/88gdeiu3ZP40COS4bI4sGhNQlZAaAQ6szfPfr68zVpsXxiyLKr5zYcTpKX4jjcwyNsNNdcV1tDJc71fA==}
 
   happy-dom@15.11.7:
     resolution: {integrity: sha512-KyrFvnl+J9US63TEzwoiJOQzZBJY7KgBushJA8X61DMbNsH+2ONkDuLDnCnwUiPTF42tLoEmrPyoqbenVA5zrg==}
@@ -1773,6 +1799,9 @@ packages:
     peerDependencies:
       typescript: '>=4.8.4'
 
+  tslib@2.3.0:
+    resolution: {integrity: sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==}
+
   type-check@0.4.0:
     resolution: {integrity: sha512-XleUoc9uwGXqjWwXaUTZAmzMcFZ5858QA2vvx1Ur5xIcixXIP+8LnFDgRplU30us6teqdlskFfu+ae4K79Ooew==}
     engines: {node: '>= 0.8.0'}
@@ -1936,6 +1965,9 @@ packages:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
 
+  zrender@5.6.1:
+    resolution: {integrity: sha512-OFXkDJKcrlx5su2XbzJvj/34Q3m6PvyCZkVPHGYpcCJ52ek4U/ymZyfuV1nKE23AyBJ51E/6Yr0mhZ7xGTO4ag==}
+
 snapshots:
 
   '@atengk/barcode-vue@file:.yalc/@atengk/barcode-vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
@@ -1955,11 +1987,31 @@ snapshots:
       - debug
       - supports-color
 
+  '@atengk/echarts-vue@file:.yalc/@atengk/echarts-vue(debug@4.4.3(supports-color@7.2.0))(echarts@5.6.0)(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
+    dependencies:
+      '@atengk/core': file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/vue': file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+      echarts: 5.6.0
+      vue: 3.5.45(typescript@5.9.3)
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
   '@atengk/element-plus@file:.yalc/@atengk/element-plus(debug@4.4.3(supports-color@7.2.0))(element-plus@2.14.8(vue@3.5.45(typescript@5.9.3)))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
     dependencies:
       '@atengk/core': file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
       '@atengk/vue': file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
       element-plus: 2.14.8(vue@3.5.45(typescript@5.9.3))
+      vue: 3.5.45(typescript@5.9.3)
+    transitivePeerDependencies:
+      - debug
+      - supports-color
+
+  '@atengk/grid-layout-vue@file:.yalc/@atengk/grid-layout-vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))':
+    dependencies:
+      '@atengk/core': file:.yalc/@atengk/core(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)
+      '@atengk/vue': file:.yalc/@atengk/vue(debug@4.4.3(supports-color@7.2.0))(supports-color@7.2.0)(vue@3.5.45(typescript@5.9.3))
+      gridstack: 10.3.1
       vue: 3.5.45(typescript@5.9.3)
     transitivePeerDependencies:
       - debug
@@ -2811,6 +2863,11 @@ snapshots:
       es-errors: 1.3.0
       gopd: 1.2.0
 
+  echarts@5.6.0:
+    dependencies:
+      tslib: 2.3.0
+      zrender: 5.6.1
+
   editorconfig@3.0.2:
     dependencies:
       '@one-ini/wasm': 0.2.1
@@ -3083,6 +3140,8 @@ snapshots:
   gopd@1.2.0: {}
 
   graceful-fs@4.2.12: {}
+
+  gridstack@10.3.1: {}
 
   happy-dom@15.11.7:
     dependencies:
@@ -3474,6 +3533,8 @@ snapshots:
     dependencies:
       typescript: 5.9.3
 
+  tslib@2.3.0: {}
+
   type-check@0.4.0:
     dependencies:
       prelude-ls: 1.2.1
@@ -3636,3 +3697,7 @@ snapshots:
   xml-name-validator@4.0.0: {}
 
   yocto-queue@0.1.0: {}
+
+  zrender@5.6.1:
+    dependencies:
+      tslib: 2.3.0

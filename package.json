@@ -25,9 +25,12 @@
   "dependencies": {
     "@atengk/barcode-vue": "file:.yalc/@atengk/barcode-vue",
     "@atengk/core": "file:.yalc/@atengk/core",
+    "@atengk/echarts-vue": "file:.yalc/@atengk/echarts-vue",
     "@atengk/element-plus": "file:.yalc/@atengk/element-plus",
+    "@atengk/grid-layout-vue": "file:.yalc/@atengk/grid-layout-vue",
     "@atengk/vue": "file:.yalc/@atengk/vue",
     "@element-plus/icons-vue": "^2.3.1",
+    "echarts": "^5.6.0",
     "element-plus": "^2.14.7",
     "pinia": "^3.0.0",
     "vue": "^3.5.44",
