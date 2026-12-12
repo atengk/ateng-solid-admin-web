@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useEventListener } from '@atengk/vue';
 import { ElButton, ElResult, ElSkeleton } from 'element-plus';
 import { ArrowLeft } from '@element-plus/icons-vue';
+import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
 import { useTenantStore } from '@/stores/tenant';
-import { resolveContextualErrorMessage } from '@/utils/http';
+import { adminTenantManager, DEFAULT_TENANT_ID, resolveContextualErrorMessage } from '@/utils/http';
 import {
   getScreenRuntime,
   getScreenSnapshot,
@@ -102,6 +104,19 @@ watch(
     }
   },
 );
+
+if (typeof window !== 'undefined') {
+  useEventListener(window, 'storage', (event: Event) => {
+    const storageEvent = event as StorageEvent;
+    if (storageEvent.key !== TENANT_ID_STORAGE_KEY) {
+      return;
+    }
+    const nextTenant = storageEvent.newValue?.trim() || DEFAULT_TENANT_ID;
+    if (nextTenant !== tenantStore.activeTenantId) {
+      adminTenantManager.setTenantId(nextTenant);
+    }
+  });
+}
 
 onMounted(() => {
   void loadAndConnect();

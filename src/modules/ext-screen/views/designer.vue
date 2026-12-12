@@ -9,12 +9,14 @@ import {
   AtengScaleBox,
   type GridLayoutItem,
 } from '@atengk/grid-layout-vue';
+import { useEventListener } from '@atengk/vue';
 import { ElButton, ElEmpty, ElInput, ElMessage, ElSkeleton, ElTag } from 'element-plus';
 import { ArrowLeft, Check, Plus, Refresh, Upload, View } from '@element-plus/icons-vue';
 import { runConfirmedAction } from '@/composables/useConfirmAction';
+import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
 import { useAuthStore } from '@/stores/auth';
 import { useTenantStore } from '@/stores/tenant';
-import { resolveContextualErrorMessage } from '@/utils/http';
+import { adminTenantManager, DEFAULT_TENANT_ID, resolveContextualErrorMessage } from '@/utils/http';
 import {
   discardScreenDraft,
   getScreenDetail,
@@ -391,6 +393,19 @@ watch(
     }
   },
 );
+
+if (typeof window !== 'undefined') {
+  useEventListener(window, 'storage', (event: Event) => {
+    const storageEvent = event as StorageEvent;
+    if (storageEvent.key !== TENANT_ID_STORAGE_KEY) {
+      return;
+    }
+    const nextTenant = storageEvent.newValue?.trim() || DEFAULT_TENANT_ID;
+    if (nextTenant !== tenantStore.activeTenantId) {
+      adminTenantManager.setTenantId(nextTenant);
+    }
+  });
+}
 
 onMounted(() => {
   void loadDesigner();
