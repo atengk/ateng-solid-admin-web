@@ -25,8 +25,8 @@ export default defineConfig({
     include: ['tests/**/*.{test,spec}.{ts,js}', 'src/**/*.{test,spec}.{ts,js}'],
     server: {
       deps: {
-        // 内联 Element Plus 与 async-validator，避免 Vitest 外部化读取 CJS 入口导致表单校验失效
-        inline: [/element-plus/, /async-validator/],
+        // 内联 Element Plus、async-validator 与 gridstack，避免 Vitest 外部化读取无扩展名 ESM/CJS 入口导致解析失败
+        inline: [/element-plus/, /async-validator/, /gridstack/, /@atengk\/grid-layout-vue/],
       },
     },
   },

@@ -7,7 +7,7 @@ import {
   useStreamingWindow,
   type EChartsOption,
 } from '@atengk/echarts-vue';
-import { ElIcon, ElSkeleton, ElTag } from 'element-plus';
+import { ElIcon, ElTag } from 'element-plus';
 import { Bottom, Top, WarningFilled } from '@element-plus/icons-vue';
 import type {
   ScreenThemeCode,
@@ -20,6 +20,7 @@ import {
   extractKpiData,
   extractRankRows,
   formatMetricNumber,
+  formatScreenTimestamp,
   normalizeCardType,
 } from '../screenHelper';
 
@@ -177,7 +178,7 @@ const rankFillStyle = computed(() => ({
 
 <template>
   <article
-    class="screen-widget-card flex h-full w-full flex-col overflow-hidden rounded-[var(--solid-radius-lg)] border p-3 transition-colors"
+    class="screen-widget-card box-border flex h-full w-full flex-col overflow-hidden rounded-[var(--solid-radius-lg)] border p-3 transition-colors"
     :class="[
       isLight ? 'screen-widget-card--light' : 'screen-widget-card--dark',
       selected ? 'screen-widget-card--selected' : '',
@@ -203,22 +204,33 @@ const rankFillStyle = computed(() => ({
           class="font-mono-data text-[11px] screen-card-muted"
           :title="result.sampledAt"
         >
-          {{ result.sampledAt.slice(11, 19) || result.sampledAt }}
+          {{ formatScreenTimestamp(result.sampledAt) }}
         </span>
       </div>
     </header>
 
-    <div class="relative flex min-h-0 flex-1 flex-col justify-center">
+    <div class="relative flex min-h-0 min-w-0 flex-1 flex-col justify-center overflow-hidden">
       <div
         v-if="loading && !result"
-        class="flex h-full items-center justify-center px-2"
+        class="box-border flex h-full flex-col justify-between gap-2.5 py-2"
       >
-        <el-skeleton :rows="3" animated />
+        <div
+          class="h-4 w-28 animate-pulse rounded"
+          :class="isLight ? 'bg-slate-200/80' : 'bg-slate-700/35'"
+        />
+        <div
+          class="flex-1 animate-pulse rounded-lg"
+          :class="isLight ? 'bg-slate-100/90' : 'bg-slate-800/45'"
+        />
+        <div
+          class="h-3 w-20 animate-pulse rounded"
+          :class="isLight ? 'bg-slate-200/70' : 'bg-slate-700/30'"
+        />
       </div>
 
       <div
         v-else-if="hasError"
-        class="flex h-full flex-col items-center justify-center gap-1.5 rounded-[var(--solid-radius-md)] border border-[var(--solid-danger-border)] bg-[var(--solid-danger-soft)] px-3 py-2 text-center"
+        class="box-border flex h-full flex-col items-center justify-center gap-1.5 rounded-[var(--solid-radius-md)] border border-[var(--solid-danger-border)] bg-[var(--solid-danger-soft)] px-3 py-2 text-center"
       >
         <el-icon :size="18" class="text-[var(--solid-danger)]"><WarningFilled /></el-icon>
         <span class="text-xs font-medium text-[var(--solid-danger)]">指标采集异常</span>
@@ -226,7 +238,7 @@ const rankFillStyle = computed(() => ({
       </div>
 
       <template v-else-if="cardType === 'kpi'">
-        <div v-if="kpiData" class="flex h-full flex-col justify-between py-1">
+        <div v-if="kpiData" class="box-border flex h-full flex-col justify-between py-1">
           <div class="flex items-baseline gap-2">
             <span
               class="tabular-nums text-[32px] font-bold leading-none tracking-tight"
@@ -282,7 +294,7 @@ const rankFillStyle = computed(() => ({
       </template>
 
       <template v-else-if="cardType === 'rank'">
-        <div v-if="rankRows.length > 0" class="flex h-full flex-col justify-center gap-2 overflow-y-auto pr-1">
+        <div v-if="rankRows.length > 0" class="box-border flex h-full flex-col justify-center gap-2 overflow-y-auto pr-1">
           <div v-for="(row, idx) in rankRows" :key="row.label" class="flex flex-col gap-1">
             <div class="flex items-center justify-between gap-2 text-xs">
               <div class="flex min-w-0 items-center gap-1.5">
@@ -316,6 +328,7 @@ const rankFillStyle = computed(() => ({
         :option="chartOption"
         :theme="theme"
         :realtime="realtime"
+        :not-merge="!realtime"
         :empty="!result"
         height="100%"
       />
@@ -325,6 +338,7 @@ const rankFillStyle = computed(() => ({
 
 <style scoped>
 .screen-widget-card {
+  box-sizing: border-box;
   --screen-accent: #38bdf8;
   content-visibility: auto;
   contain-intrinsic-size: auto 240px;

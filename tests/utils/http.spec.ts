@@ -1,8 +1,10 @@
 import type { VNode } from 'vue';
+import { mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ElMessage } from 'element-plus';
 import { DictManager } from '@atengk/element-plus';
 import { BusinessException, type HttpRequestConfig, type Result } from '@atengk/core';
+import TraceErrorToast from '@/components/TraceErrorToast.vue';
 import {
   DEFAULT_API_TIMEOUT_MS,
   adminAuthManager,
@@ -321,20 +323,23 @@ describe('http client & global error dispatcher', () => {
     expect(errSpy).toHaveBeenCalledTimes(1);
     const toastArg = errSpy.mock.calls[0]?.[0] as { message?: VNode } | undefined;
     const messageVNode = toastArg?.message;
-    const children = Array.isArray(messageVNode?.children)
-      ? (messageVNode.children as VNode[])
-      : [];
-    const textNode = children[0];
-    const copyButtonNode = children[1];
+    const toastProps = (messageVNode?.props ?? {}) as { message?: string; traceId?: string };
 
-    expect(String(textNode?.children)).toContain('网络请求超时或服务连接异常');
-    expect(String(textNode?.children)).not.toContain('15000ms');
-    expect(String(textNode?.children)).toContain('trace-gw-503-8f2c');
+    expect(messageVNode?.type).toBe(TraceErrorToast);
+    expect(toastProps.message).toContain('网络请求超时或服务连接异常');
+    expect(toastProps.message).not.toContain('15000ms');
+    expect(toastProps.traceId).toBe('trace-gw-503-8f2c');
 
-    const onClick = copyButtonNode?.props?.onClick as (() => void) | undefined;
-    expect(onClick).toBeTypeOf('function');
-    onClick?.();
+    const toastWrapper = mount(TraceErrorToast, {
+      props: {
+        message: String(toastProps.message ?? ''),
+        traceId: String(toastProps.traceId ?? ''),
+      },
+    });
+    await toastWrapper.find('[data-testid="trace-error-copy-btn"]').trigger('click');
+    await Promise.resolve();
     expect(writeTextMock).toHaveBeenCalledWith('trace-gw-503-8f2c');
+    toastWrapper.unmount();
   });
 
   it('translates JSON error blobs into BusinessException on both 200 and 4xx/5xx blob responses', async () => {
@@ -498,12 +503,11 @@ describe('http client & global error dispatcher', () => {
     });
     expect(errSpy).toHaveBeenCalledTimes(3);
     const gwToastArg = errSpy.mock.calls[2]?.[0] as { message?: VNode } | undefined;
-    const gwChildren = Array.isArray(gwToastArg?.message?.children)
-      ? (gwToastArg.message.children as VNode[])
-      : [];
-    expect(String(gwChildren[0]?.children)).toContain('网络请求超时或服务连接异常，请稍后重试');
-    expect(String(gwChildren[0]?.children)).not.toContain('PT10S');
-    expect(String(gwChildren[0]?.children)).toContain('fc96be8878644b1da671cf9420660f77');
+    const gwProps = (gwToastArg?.message?.props ?? {}) as { message?: string; traceId?: string };
+    expect(gwToastArg?.message?.type).toBe(TraceErrorToast);
+    expect(gwProps.message).toContain('网络请求超时或服务连接异常，请稍后重试');
+    expect(gwProps.message).not.toContain('PT10S');
+    expect(gwProps.traceId).toBe('fc96be8878644b1da671cf9420660f77');
 
     expect(
       resolveErrorMessage(

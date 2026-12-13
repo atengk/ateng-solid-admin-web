@@ -271,6 +271,10 @@ export function normalizeScreenSchema(raw?: Partial<ScreenSchema> | null): Scree
       : 'ateng-screen-dark';
   const scaleMode: ScreenScaleMode =
     canvasRaw.scaleMode === 'width' || canvasRaw.scaleMode === 'fill' ? canvasRaw.scaleMode : 'fit';
+  const defaultBg = theme === 'ateng-light' ? '#f8fafc' : '#070b14';
+  const rawBg = canvasRaw.backgroundColor?.trim() ?? '';
+  const resolvedBg =
+    !rawBg || (theme === 'ateng-light' && rawBg.toLowerCase() === '#070b14') ? defaultBg : rawBg;
 
   const canvas: ScreenCanvasConfig = {
     width: clampInt(canvasRaw.width, 640, 7680, base.canvas.width),
@@ -280,7 +284,7 @@ export function normalizeScreenSchema(raw?: Partial<ScreenSchema> | null): Scree
     gap: clampInt(canvasRaw.gap, 0, 48, base.canvas.gap),
     scaleMode,
     theme,
-    backgroundColor: canvasRaw.backgroundColor?.trim() || base.canvas.backgroundColor,
+    backgroundColor: resolvedBg,
     showHeader: canvasRaw.showHeader !== false,
     subtitle: canvasRaw.subtitle ?? null,
   };
@@ -646,6 +650,25 @@ export function formatMetricNumber(value: unknown, decimals?: number | null): st
 }
 
 /**
+ * 将后端 ISO/时间字符串统一格式化为本地 `HH:mm:ss` 短时间展示。
+ */
+export function formatScreenTimestamp(raw?: string | null): string {
+  const trimmed = raw?.trim() ?? '';
+  if (!trimmed) {
+    return '';
+  }
+  const parsed = Date.parse(trimmed);
+  if (Number.isFinite(parsed)) {
+    const dt = new Date(parsed);
+    const hh = String(dt.getHours()).padStart(2, '0');
+    const mm = String(dt.getMinutes()).padStart(2, '0');
+    const ss = String(dt.getSeconds()).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  }
+  return trimmed.length >= 19 ? trimmed.slice(11, 19) : trimmed;
+}
+
+/**
  * 从采样载荷中提取排行榜条目（原生兼容 RANK 与 CATEGORY_PROPORTION 并按降序截取 topN）。
  */
 export function extractRankRows(
@@ -720,17 +743,28 @@ export function buildWidgetChartOption(
     const prop = (result?.data ?? {}) as Partial<CategoryProportionMetricData>;
     const items = Array.isArray(prop.items) ? prop.items : [];
     const unit = visual.unit?.trim() || prop.unit || '';
+    const pieLabelColor = isLight ? '#0f172a' : '#f1f5f9';
     return {
+      animationDuration: 400,
+      animationDurationUpdate: 320,
+      animationEasingUpdate: 'cubicOut',
       color: palette,
-      tooltip: { trigger: 'item', valueFormatter: v => `${v ?? ''}${unit}` },
+      tooltip: {
+        trigger: 'item',
+        formatter: unit ? `{b}: {c}${unit} ({d}%)` : '{b}: {c} ({d}%)',
+      },
       legend: visual.showLegend === false ? undefined : { bottom: 4, textStyle: { color: textColor, fontSize: 11 } },
       series: [
         {
           type: 'pie',
-          radius: ['42%', '68%'],
-          center: ['50%', visual.showLegend === false ? '50%' : '44%'],
-          itemStyle: { borderRadius: 4 },
-          label: { color: textColor, fontSize: 11 },
+          radius: ['44%', '72%'],
+          center: ['50%', visual.showLegend === false ? '52%' : '45%'],
+          itemStyle: {
+            borderColor: isLight ? '#ffffff' : '#0f172a',
+            borderRadius: 5,
+            borderWidth: 2,
+          },
+          label: { color: pieLabelColor, fontSize: 11, formatter: '{b}: {d}%' },
           data: items.map(item => ({ name: item.name, value: Number(item.value) || 0 })),
         },
       ],
@@ -748,6 +782,9 @@ export function buildWidgetChartOption(
     const activeColor =
       val >= danger ? '#f43f5e' : val >= warn ? '#f59e0b' : (visual.accentColor || '#38bdf8');
     return {
+      animationDuration: 400,
+      animationDurationUpdate: 320,
+      animationEasingUpdate: 'cubicOut',
       series: [
         {
           type: 'gauge',
@@ -778,9 +815,12 @@ export function buildWidgetChartOption(
     const items = Array.isArray(prop.items) ? prop.items : [];
     const unit = visual.unit?.trim() || prop.unit || '';
     return {
+      animationDuration: 400,
+      animationDurationUpdate: 320,
+      animationEasingUpdate: 'cubicOut',
       color: palette,
       tooltip: { trigger: 'axis' },
-      grid: { top: 18, right: 16, bottom: 26, left: 42, containLabel: true },
+      grid: { top: 18, right: 20, bottom: 26, left: 16, containLabel: true },
       xAxis: { type: 'category', data: items.map(i => i.name), axisLabel: { color: textColor, fontSize: 11 } },
       yAxis: { type: 'value', name: unit, nameTextStyle: { color: textColor }, axisLabel: { color: textColor, fontSize: 11 }, splitLine: { lineStyle: { color: splitColor } } },
       series: [{ type: 'bar', barMaxWidth: 28, itemStyle: { borderRadius: [4, 4, 0, 0] }, data: items.map(i => Number(i.value) || 0) }],
@@ -794,13 +834,16 @@ export function buildWidgetChartOption(
   const isBar = cardType === 'bar';
 
   return {
+    animationDuration: streamingData ? 320 : 400,
+    animationDurationUpdate: 320,
+    animationEasingUpdate: 'cubicOut',
     color: palette,
     tooltip: { trigger: 'axis' },
     legend:
       visual.showLegend === false || seriesList.length <= 1
         ? undefined
         : { top: 0, right: 8, textStyle: { color: textColor, fontSize: 11 } },
-    grid: { top: seriesList.length > 1 && visual.showLegend !== false ? 30 : 18, right: 14, bottom: 22, left: 40, containLabel: true },
+    grid: { top: seriesList.length > 1 && visual.showLegend !== false ? 30 : 18, right: 24, bottom: 22, left: 16, containLabel: true },
     xAxis: {
       type: 'category',
       boundaryGap: isBar,
@@ -822,7 +865,10 @@ export function buildWidgetChartOption(
       barMaxWidth: isBar ? 22 : undefined,
       itemStyle: isBar ? { borderRadius: [4, 4, 0, 0] } : undefined,
       areaStyle: !isBar && visual.areaStyle ? { opacity: 0.18 } : undefined,
-      data: (item.values ?? []).map(v => Number(v) || 0),
+      // 实时推流时 X 轴时间刻度会整体平移，为柱状图绑定稳定槽位 id 让 ECharts 走高度平滑过渡而非从 0 重建
+      data: isBar && streamingData
+        ? (item.values ?? []).map((v, idx) => ({ id: `slot-${idx}`, value: Number(v) || 0 }))
+        : (item.values ?? []).map(v => Number(v) || 0),
     })),
   };
 }

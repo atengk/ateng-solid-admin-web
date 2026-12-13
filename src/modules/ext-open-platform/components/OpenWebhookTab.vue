@@ -344,19 +344,19 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
-      <el-table-column prop="id" label="订阅 ID" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="id" label="订阅 ID" width="176" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-ink-secondary">{{ asWebhookRow(row).id }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="webhookName" label="订阅名称" min-width="120" show-overflow-tooltip>
+      <el-table-column prop="webhookName" label="订阅名称" min-width="116" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-medium text-ink">{{ asWebhookRow(row).webhookName }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="appName" label="关联应用" width="104" show-overflow-tooltip>
+      <el-table-column prop="appName" label="关联应用" min-width="104" show-overflow-tooltip>
         <template #default="{ row }">
           <span v-if="asWebhookRow(row).appName" class="text-xs text-ink">
             {{ asWebhookRow(row).appName }}
@@ -365,7 +365,7 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="targetUrlMasked" label="回调地址" min-width="144" show-overflow-tooltip>
+      <el-table-column prop="targetUrlMasked" label="回调地址" min-width="136" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink-secondary">
             {{ asWebhookRow(row).targetUrlMasked || asWebhookRow(row).targetUrl }}
@@ -373,14 +373,19 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="subscribedEvents" label="订阅事件" width="118">
+      <el-table-column
+        prop="subscribedEvents"
+        label="订阅事件"
+        min-width="148"
+        :show-overflow-tooltip="false"
+      >
         <template #default="{ row }">
           <el-tooltip
             v-if="asWebhookRow(row).subscribedEvents.length > 0"
             :content="asWebhookRow(row).subscribedEvents.join('、')"
             placement="top"
           >
-            <div class="inline-flex items-center gap-1">
+            <div class="inline-flex max-w-full items-center gap-1">
               <el-tag size="small" type="primary" effect="plain" class="font-mono-data">
                 {{ asWebhookRow(row).subscribedEvents[0] }}
               </el-tag>
@@ -399,7 +404,7 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="status" label="端点状态" width="144">
+      <el-table-column prop="status" label="端点状态" width="112" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             :data-testid="`open-webhook-status-tag-${asWebhookRow(row).id}`"
@@ -422,9 +427,14 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="hasSecondarySecret" label="副密钥宽限" width="136">
+      <el-table-column
+        prop="hasSecondarySecret"
+        label="副密钥宽限"
+        min-width="180"
+        :show-overflow-tooltip="false"
+      >
         <template #default="{ row }">
-          <div v-if="asWebhookRow(row).hasSecondarySecret" class="flex items-center gap-1">
+          <div v-if="asWebhookRow(row).hasSecondarySecret" class="flex items-center gap-1.5 whitespace-nowrap">
             <el-tag size="small" type="warning" effect="light" class="tabular-nums">
               {{ formatSecondaryGraceRemaining(asWebhookRow(row).secondarySecretExpireTime) }}
             </el-tag>
@@ -434,6 +444,7 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
               type="danger"
               link
               size="small"
+              class="shrink-0"
               @click="handleRevokeSecondary(asWebhookRow(row))"
             >
               吊销
@@ -443,7 +454,7 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="lastDeliveryTime" label="最近投递" width="136">
+      <el-table-column prop="lastDeliveryTime" label="最近投递" width="140">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asWebhookRow(row).lastDeliveryTime || '暂无投递' }}
@@ -457,7 +468,7 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="createTime" label="创建时间" width="148">
+      <el-table-column prop="createTime" label="创建时间" width="156">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asWebhookRow(row).createTime || '--' }}
@@ -465,7 +476,7 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column v-if="hasRowActions" label="操作" width="240" fixed="right" align="center">
+      <el-table-column v-if="hasRowActions" label="操作" width="206" fixed="right" align="center">
         <template #default="{ row }">
           <div
             class="ext-open-platform-row-actions inline-flex flex-wrap items-center justify-center gap-x-2 gap-y-1"

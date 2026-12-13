@@ -2,17 +2,18 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useEventListener } from '@atengk/vue';
-import { ElButton, ElResult, ElSkeleton } from 'element-plus';
+import { ElButton, ElResult } from 'element-plus';
 import { ArrowLeft } from '@element-plus/icons-vue';
 import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
 import { useTenantStore } from '@/stores/tenant';
-import { adminTenantManager, DEFAULT_TENANT_ID, resolveContextualErrorMessage } from '@/utils/http';
+import { DEFAULT_TENANT_ID, resolveContextualErrorMessage } from '@/utils/http';
 import {
   getScreenRuntime,
   getScreenSnapshot,
   issueAdminScreenWsTicket,
 } from '../api/screenAdmin';
 import type { ScreenRuntimeMode, ScreenRuntimeVO } from '../api/types';
+import ScreenLoadingSkeleton from '../components/ScreenLoadingSkeleton.vue';
 import ScreenRuntimeStage from '../components/ScreenRuntimeStage.vue';
 import { useScreenLiveStream } from '../composables/useScreenLiveStream';
 import {
@@ -113,7 +114,7 @@ if (typeof window !== 'undefined') {
     }
     const nextTenant = storageEvent.newValue?.trim() || DEFAULT_TENANT_ID;
     if (nextTenant !== tenantStore.activeTenantId) {
-      adminTenantManager.setTenantId(nextTenant);
+      tenantStore.syncExternalTenantId(nextTenant);
     }
   });
 }
@@ -124,16 +125,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-if="loading && !runtimeInfo" class="flex h-screen w-screen items-center justify-center bg-[#070b14] p-8">
-    <el-skeleton :rows="6" animated class="max-w-xl" />
-  </div>
+  <ScreenLoadingSkeleton v-if="loading && !runtimeInfo" hint="正在连接实时大屏运行态..." />
 
   <div
     v-else-if="isUnavailable"
     data-testid="screen-share-unavailable-state"
-    class="flex h-screen w-screen items-center justify-center bg-[#070b14] p-6 text-white"
+    class="box-border flex h-screen w-screen items-center justify-center bg-[#070b14] p-6 text-white"
   >
-    <div class="w-full max-w-md rounded-[var(--solid-radius-lg)] border border-[rgba(148,163,184,0.22)] bg-[rgba(15,23,42,0.86)] p-6 text-center">
+    <div class="box-border w-full max-w-md rounded-[var(--solid-radius-lg)] border border-[rgba(148,163,184,0.22)] bg-[rgba(15,23,42,0.86)] p-6 text-center">
       <el-result
         icon="warning"
         title="大屏运行态已停止"

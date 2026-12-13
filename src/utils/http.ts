@@ -10,6 +10,7 @@ import {
   isAbortError,
 } from '@atengk/core';
 import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
+import TraceErrorToast from '@/components/TraceErrorToast.vue';
 import {
   BIZ_IDEMPOTENT_DUPLICATE,
   BIZ_INVALID_TENANT_SWITCH,
@@ -337,14 +338,6 @@ function notifyRateLimited(): void {
   });
 }
 
-function copyTraceId(traceId: string): void {
-  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-    void navigator.clipboard.writeText(traceId).catch(() => {
-      // 忽略剪贴板权限拒绝
-    });
-  }
-}
-
 function notifyServerError(exception: BusinessException): void {
   lastServerErrorToastAt = emitCoalescedToast(lastServerErrorToastAt, () => {
     const friendlyMessage = resolveFriendlyServerErrorMessage(exception);
@@ -356,19 +349,11 @@ function notifyServerError(exception: BusinessException): void {
 
     ElMessage.error({
       showClose: true,
-      duration: 5_000,
-      message: h('span', { class: 'inline-flex items-center gap-2' }, [
-        h('span', `${friendlyMessage}（TraceId: ${traceId}）`),
-        h(
-          'button',
-          {
-            type: 'button',
-            class: 'cursor-pointer underline text-xs font-medium',
-            onClick: () => copyTraceId(traceId),
-          },
-          '复制 TraceId',
-        ),
-      ]),
+      duration: 6_000,
+      message: h(TraceErrorToast, {
+        message: friendlyMessage,
+        traceId,
+      }),
     });
   });
 }

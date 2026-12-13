@@ -16,7 +16,7 @@ import { runConfirmedAction } from '@/composables/useConfirmAction';
 import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
 import { useAuthStore } from '@/stores/auth';
 import { useTenantStore } from '@/stores/tenant';
-import { adminTenantManager, DEFAULT_TENANT_ID, resolveContextualErrorMessage } from '@/utils/http';
+import { DEFAULT_TENANT_ID, resolveContextualErrorMessage } from '@/utils/http';
 import {
   discardScreenDraft,
   getScreenDetail,
@@ -402,7 +402,7 @@ if (typeof window !== 'undefined') {
     }
     const nextTenant = storageEvent.newValue?.trim() || DEFAULT_TENANT_ID;
     if (nextTenant !== tenantStore.activeTenantId) {
-      adminTenantManager.setTenantId(nextTenant);
+      tenantStore.syncExternalTenantId(nextTenant);
     }
   });
 }
@@ -499,7 +499,7 @@ onBeforeUnmount(() => {
     </div>
 
     <div v-else class="flex min-h-0 flex-1 overflow-hidden">
-      <aside class="flex h-full w-68 shrink-0 flex-col border-r border-border bg-surface">
+      <aside class="box-border flex h-full w-60 shrink-0 flex-col border-r border-border bg-surface">
         <div class="border-b border-border p-3">
           <div class="mb-2 text-xs font-semibold text-ink-secondary">白名单指标物料</div>
           <el-input
@@ -565,25 +565,79 @@ onBeforeUnmount(() => {
 
       <main
         data-testid="screen-designer-canvas"
-        class="relative min-w-0 flex-1 overflow-hidden p-4"
+        class="designer-workbench box-border relative min-w-0 flex-1 overflow-hidden p-4"
       >
         <AtengScaleBox
           :width="schema.canvas.width"
           :height="schema.canvas.height"
           mode="fit"
-          :background="schema.canvas.backgroundColor"
+          background="transparent"
         >
           <template #default="{ scale }">
-            <div class="flex h-full w-full flex-col px-5 py-4 box-border">
+            <div
+              class="box-border flex h-full w-full flex-col rounded-xl border px-5 py-4 shadow-2xl"
+              :class="
+                schema.canvas.theme === 'ateng-light'
+                  ? 'border-slate-300/90 text-slate-900'
+                  : 'border-slate-700/60 text-slate-100'
+              "
+              :style="{
+                backgroundColor: schema.canvas.backgroundColor,
+                '--at-grid-line-color':
+                  schema.canvas.theme === 'ateng-light'
+                    ? 'rgba(15, 23, 42, 0.08)'
+                    : 'rgba(148, 163, 184, 0.14)',
+              }"
+            >
               <div
-                v-if="schema.canvas.showHeader"
-                class="mb-3 flex shrink-0 items-center justify-between rounded-[var(--solid-radius-lg)] border border-[rgba(148,163,184,0.2)] bg-[rgba(15,23,42,0.72)] px-5 py-3 text-white"
+                v-if="schema.canvas.showHeader !== false"
+                class="box-border mb-3 flex shrink-0 items-center justify-between gap-4 rounded-xl border px-5 py-3"
+                :class="
+                  schema.canvas.theme === 'ateng-light'
+                    ? 'border-slate-900/10 bg-white/90 text-slate-900'
+                    : 'border-slate-400/20 bg-slate-900/80 text-slate-100'
+                "
               >
-                <span class="text-lg font-bold">{{ detail?.screenName }}</span>
-                <span class="text-xs opacity-75">{{ schema.canvas.subtitle || '24 列编排画布' }}</span>
+                <div class="flex min-w-0 flex-col gap-0.5">
+                  <div class="flex items-center gap-2.5">
+                    <span class="truncate text-xl font-bold tracking-tight">
+                      {{ detail?.screenName || '未命名大屏' }}
+                    </span>
+                    <span class="shrink-0 rounded bg-sky-500/15 px-2 py-0.5 text-xs font-medium text-sky-400">
+                      编排设计态
+                    </span>
+                  </div>
+                  <span
+                    class="truncate text-xs"
+                    :class="schema.canvas.theme === 'ateng-light' ? 'text-slate-500' : 'text-slate-400'"
+                  >
+                    {{ schema.canvas.subtitle || '点击左侧指标「添加」或拖拽物料到画布中自由编排' }}
+                  </span>
+                </div>
+                <span
+                  class="shrink-0 font-mono-data text-xs"
+                  :class="schema.canvas.theme === 'ateng-light' ? 'text-slate-500' : 'text-slate-400'"
+                >
+                  {{ schema.canvas.columns }} 列 · {{ schema.canvas.width }}×{{ schema.canvas.height }}
+                </span>
               </div>
 
-              <div class="min-h-0 flex-1 overflow-y-auto">
+              <div class="relative min-h-0 flex-1 overflow-y-auto">
+                <div
+                  v-if="layoutItems.length === 0"
+                  class="pointer-events-none absolute inset-0 flex items-center justify-center"
+                >
+                  <div
+                    class="rounded-xl border border-dashed px-6 py-4 text-center text-sm"
+                    :class="
+                      schema.canvas.theme === 'ateng-light'
+                        ? 'border-slate-300 text-slate-500'
+                        : 'border-slate-600/70 text-slate-400'
+                    "
+                  >
+                    画布暂无指标卡片，请从左侧点击「添加」或拖拽物料至此
+                  </div>
+                </div>
                 <AtengGridLayout
                   v-model:layout="layoutItems"
                   :column="24"
@@ -632,4 +686,10 @@ onBeforeUnmount(() => {
   </section>
 </template>
 
-<style scoped></style>
+<style scoped>
+.designer-workbench {
+  background-color: var(--solid-bg-canvas);
+  background-image: radial-gradient(rgba(148, 163, 184, 0.28) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+</style>

@@ -14,6 +14,7 @@ import type {
   ScreenWidgetMetricResultVO,
 } from '../api/types';
 import type { ScreenLiveConnectionState } from '../composables/useScreenLiveStream';
+import { formatScreenTimestamp } from '../screenHelper';
 import ScreenWidgetCard from './ScreenWidgetCard.vue';
 
 /**
@@ -117,7 +118,7 @@ async function toggleNativeFullscreen(): Promise<void> {
       <div class="flex h-full w-full flex-col px-5 py-4 box-border">
         <header
           v-if="canvas.showHeader !== false"
-          class="mb-3 flex shrink-0 items-center justify-between gap-4 rounded-[var(--solid-radius-lg)] border px-5 py-3"
+          class="box-border mb-3 flex shrink-0 items-center justify-between gap-4 rounded-xl border px-5 py-3 backdrop-blur-md"
           :class="isLightTheme ? 'screen-header--light' : 'screen-header--dark'"
         >
           <div class="flex min-w-0 flex-col gap-0.5">
@@ -141,8 +142,9 @@ async function toggleNativeFullscreen(): Promise<void> {
             <span
               v-if="lastUpdatedAt"
               class="font-mono-data text-xs screen-header-subtext"
+              :title="lastUpdatedAt"
             >
-              更新于 {{ lastUpdatedAt.slice(11, 19) || lastUpdatedAt }}
+              更新于 {{ formatScreenTimestamp(lastUpdatedAt) }}
             </span>
 
             <span
@@ -154,11 +156,13 @@ async function toggleNativeFullscreen(): Promise<void> {
               {{ statusBadgeMeta.label }}
             </span>
 
-            <div v-if="showControls" class="flex items-center gap-1.5">
+            <div v-if="showControls" class="screen-stage-actions flex items-center gap-1.5">
               <slot name="actions" />
               <el-button
                 size="small"
                 plain
+                class="screen-stage-btn"
+                title="立即刷新指标快照"
                 aria-label="立即刷新指标快照"
                 @click="emit('refresh')"
               >
@@ -167,6 +171,8 @@ async function toggleNativeFullscreen(): Promise<void> {
               <el-button
                 size="small"
                 plain
+                class="screen-stage-btn"
+                title="切换浏览器全屏"
                 aria-label="切换浏览器全屏"
                 @click="toggleNativeFullscreen"
               >
@@ -272,5 +278,17 @@ async function toggleNativeFullscreen(): Promise<void> {
   color: #f87171;
   border-color: rgba(248, 113, 113, 0.35);
   background-color: rgba(248, 113, 113, 0.12);
+}
+
+.screen-runtime-stage--dark :deep(.screen-stage-actions .el-button) {
+  --el-button-bg-color: rgba(30, 41, 59, 0.72);
+  --el-button-border-color: rgba(148, 163, 184, 0.25);
+  --el-button-text-color: #cbd5e1;
+  --el-button-hover-bg-color: rgba(56, 189, 248, 0.14);
+  --el-button-hover-border-color: rgba(56, 189, 248, 0.45);
+  --el-button-hover-text-color: #38bdf8;
+  --el-button-active-bg-color: rgba(56, 189, 248, 0.2);
+  --el-button-active-border-color: rgba(56, 189, 248, 0.6);
+  --el-button-active-text-color: #38bdf8;
 }
 </style>

@@ -20,6 +20,7 @@ import type {
   ScreenCanvasConfig,
   ScreenCardType,
   ScreenMetricDefinition,
+  ScreenThemeCode,
   ScreenWidgetConfig,
   ScreenWidgetVisualConfig,
 } from '../api/types';
@@ -146,15 +147,26 @@ function patchVisualConfig(patch: Partial<ScreenWidgetVisualConfig>): void {
 function patchCanvas(patch: Partial<ScreenCanvasConfig>): void {
   emit('update-canvas', { ...props.canvas, ...patch });
 }
+
+function handleThemeChange(nextTheme: ScreenThemeCode): void {
+  const currentBg = props.canvas.backgroundColor?.trim().toLowerCase() ?? '';
+  const patch: Partial<ScreenCanvasConfig> = { theme: nextTheme };
+  if (nextTheme === 'ateng-light' && (!currentBg || currentBg === '#070b14')) {
+    patch.backgroundColor = '#f8fafc';
+  } else if (nextTheme !== 'ateng-light' && (!currentBg || currentBg === '#f8fafc')) {
+    patch.backgroundColor = '#070b14';
+  }
+  patchCanvas(patch);
+}
 </script>
 
 <template>
   <aside
     data-testid="screen-designer-inspector"
-    class="flex h-full w-80 shrink-0 flex-col border-l border-border bg-surface"
+    class="box-border flex h-full w-72 shrink-0 flex-col border-l border-border bg-surface"
   >
     <el-tabs v-model="activeTab" stretch class="designer-inspector-tabs flex h-full flex-col">
-      <el-tab-pane label="卡片属性" name="widget" class="h-full overflow-y-auto px-3.5 pb-4">
+      <el-tab-pane label="卡片属性" name="widget" class="box-border h-full overflow-y-auto px-3.5 pb-4">
         <div v-if="!selectedWidget" class="flex h-64 items-center justify-center">
           <el-empty description="请在画布中点击选中一张卡片" />
         </div>
@@ -442,7 +454,7 @@ function patchCanvas(patch: Partial<ScreenCanvasConfig>): void {
         </el-form>
       </el-tab-pane>
 
-      <el-tab-pane label="画布配置" name="canvas" class="h-full overflow-y-auto px-3.5 pb-4">
+      <el-tab-pane label="画布配置" name="canvas" class="box-border h-full overflow-y-auto px-3.5 pb-4">
         <el-form label-position="top" size="small" class="flex flex-col gap-1">
           <div class="grid grid-cols-2 gap-2">
             <el-form-item label="基准宽度 (px)">
@@ -511,7 +523,7 @@ function patchCanvas(patch: Partial<ScreenCanvasConfig>): void {
             <el-select
               :model-value="canvas.theme"
               class="w-full"
-              @update:model-value="val => patchCanvas({ theme: val })"
+              @update:model-value="val => handleThemeChange(val)"
             >
               <el-option
                 v-for="item in SCREEN_THEME_OPTIONS"

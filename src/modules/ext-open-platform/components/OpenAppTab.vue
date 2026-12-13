@@ -315,19 +315,19 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
-      <el-table-column prop="id" label="应用 ID" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="id" label="应用 ID" width="176" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-ink-secondary">{{ asAppRow(row).id }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="appName" label="应用名称" min-width="140" show-overflow-tooltip>
+      <el-table-column prop="appName" label="应用名称" min-width="116" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-medium text-ink">{{ asAppRow(row).appName }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="appKey" label="AppKey" min-width="180">
+      <el-table-column prop="appKey" label="AppKey" width="236" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <div class="flex items-center gap-1">
             <span class="truncate font-mono-data text-xs text-ink">{{ asAppRow(row).appKey }}</span>
@@ -343,7 +343,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="scopes" label="授权 Scope" width="136">
+      <el-table-column prop="scopes" label="授权 Scope" min-width="132" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tooltip
             v-if="asAppRow(row).scopes.length > 0"
@@ -369,7 +369,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="rateLimitPerMinute" label="每分钟限流" width="116" align="right">
+      <el-table-column prop="rateLimitPerMinute" label="每分钟限流" width="96" align="right">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink">
             {{
@@ -381,9 +381,14 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="hasSecondarySecret" label="副密钥宽限" width="168">
+      <el-table-column
+        prop="hasSecondarySecret"
+        label="副密钥宽限"
+        min-width="184"
+        :show-overflow-tooltip="false"
+      >
         <template #default="{ row }">
-          <div v-if="asAppRow(row).hasSecondarySecret" class="flex items-center gap-1.5">
+          <div v-if="asAppRow(row).hasSecondarySecret" class="flex items-center gap-1.5 whitespace-nowrap">
             <el-tooltip
               :content="
                 asAppRow(row).secondarySecretExpireTime
@@ -402,6 +407,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
               type="danger"
               link
               size="small"
+              class="shrink-0"
               @click="handleRevokeSecondary(asAppRow(row))"
             >
               吊销
@@ -411,7 +417,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="status" label="状态" width="76" align="center">
+      <el-table-column prop="status" label="状态" width="92" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-switch
             :model-value="asAppRow(row).status === 0"
@@ -419,14 +425,14 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
             :loading="statusUpdatingId === asAppRow(row).id"
             :disabled="!canUpdate || statusUpdatingId === asAppRow(row).id"
             inline-prompt
-            active-text="启"
-            inactive-text="停"
+            active-text="启用"
+            inactive-text="停用"
             @change="val => handleToggleStatus(asAppRow(row), Boolean(val))"
           />
         </template>
       </el-table-column>
 
-      <el-table-column prop="lastCallTime" label="最近调用时间" width="148">
+      <el-table-column prop="lastCallTime" label="最近调用时间" width="142">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asAppRow(row).lastCallTime || '暂无调用' }}
@@ -434,7 +440,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="expireTime" label="授权过期时间" width="148">
+      <el-table-column prop="expireTime" label="授权过期时间" width="156">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asAppRow(row).expireTime || '长期有效' }}
@@ -442,7 +448,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="createTime" label="创建时间" width="148">
+      <el-table-column prop="createTime" label="创建时间" width="156">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asAppRow(row).createTime || '--' }}
@@ -450,7 +456,7 @@ async function handleDeleteApp(row: OpenAppVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column v-if="hasRowActions" label="操作" width="168" fixed="right" align="center">
+      <el-table-column v-if="hasRowActions" label="操作" width="142" fixed="right" align="center">
         <template #default="{ row }">
           <div
             class="ext-open-platform-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap"

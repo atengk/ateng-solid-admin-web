@@ -248,13 +248,13 @@ function handleDetailClosed(): void {
         </AtengQueryForm>
       </template>
 
-      <el-table-column prop="id" label="日志 ID" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="id" label="日志 ID" width="176" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-ink-secondary">{{ asCallLogRow(row).id }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="createTime" label="调用时间" width="152">
+      <el-table-column prop="createTime" label="调用时间" width="148">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asCallLogRow(row).createTime || '--' }}
@@ -262,13 +262,18 @@ function handleDetailClosed(): void {
         </template>
       </el-table-column>
 
-      <el-table-column prop="appKey" label="AppKey" min-width="156" show-overflow-tooltip>
+      <el-table-column prop="appKey" label="AppKey" width="216" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink">{{ asCallLogRow(row).appKey }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="requestPath" label="请求方法与路径" min-width="210" show-overflow-tooltip>
+      <el-table-column
+        prop="requestPath"
+        label="请求方法与路径"
+        min-width="184"
+        :show-overflow-tooltip="false"
+      >
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <el-tag size="small" type="info" effect="plain" class="font-mono-data shrink-0">
@@ -281,7 +286,7 @@ function handleDetailClosed(): void {
         </template>
       </el-table-column>
 
-      <el-table-column prop="clientIp" label="客户端 IP" width="124" show-overflow-tooltip>
+      <el-table-column prop="clientIp" label="客户端 IP" width="116" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink-secondary">
             {{ asCallLogRow(row).clientIp || '--' }}
@@ -289,7 +294,7 @@ function handleDetailClosed(): void {
         </template>
       </el-table-column>
 
-      <el-table-column prop="httpStatus" label="HTTP" width="90" align="center">
+      <el-table-column prop="httpStatus" label="HTTP" width="78" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -302,7 +307,7 @@ function handleDetailClosed(): void {
         </template>
       </el-table-column>
 
-      <el-table-column prop="bizCode" label="业务码" width="92" align="center">
+      <el-table-column prop="bizCode" label="业务码" width="88" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -315,7 +320,7 @@ function handleDetailClosed(): void {
         </template>
       </el-table-column>
 
-      <el-table-column prop="durationMs" label="耗时" width="88" align="right">
+      <el-table-column prop="durationMs" label="耗时" width="80" align="right">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ formatDurationMs(asCallLogRow(row).durationMs) }}
@@ -323,7 +328,7 @@ function handleDetailClosed(): void {
         </template>
       </el-table-column>
 
-      <el-table-column prop="traceId" label="TraceId" min-width="148">
+      <el-table-column prop="traceId" label="TraceId" min-width="154" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <div v-if="asCallLogRow(row).traceId" class="flex items-center gap-1">
             <span class="truncate font-mono-data text-xs text-ink-secondary">

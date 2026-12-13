@@ -319,6 +319,23 @@ export const useTenantStore = defineStore('tenant', () => {
     return switchTenant(DEFAULT_TENANT_ID, router);
   }
 
+  /**
+   * 同步跨标签页 `storage` 事件带来的外部工作租户变更，强制刷新响应式租户状态与本地字典缓存。
+   *
+   * @param nextTenantId 外部标签页写入的新租户标识（空值兜底平台默认租户 `'0'`）
+   * @returns 若当前内存中的工作租户确实发生变化则返回 `true`
+   */
+  function syncExternalTenantId(nextTenantId?: string | null): boolean {
+    const normalizedId = nextTenantId?.trim() || DEFAULT_TENANT_ID;
+    if (normalizedId === activeTenantId.value) {
+      return false;
+    }
+    tenant.setTenantId(normalizedId);
+    DictManager.clearCache();
+    activeTenantName.value = resolveOptionName(normalizedId);
+    return true;
+  }
+
   return {
     ownerTenantId,
     activeTenantId,
@@ -336,5 +353,6 @@ export const useTenantStore = defineStore('tenant', () => {
     handleHttpInvalidTenantSwitch,
     switchTenant,
     resetToPlatform,
+    syncExternalTenantId,
   };
 });

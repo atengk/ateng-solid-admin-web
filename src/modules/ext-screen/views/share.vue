@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import { ElAlert, ElButton, ElForm, ElFormItem, ElIcon, ElInput, ElResult, ElSkeleton } from 'element-plus';
+import { ElAlert, ElButton, ElForm, ElFormItem, ElIcon, ElInput, ElResult } from 'element-plus';
 import { Lock } from '@element-plus/icons-vue';
 import { resolveContextualErrorMessage } from '@/utils/http';
 import {
@@ -11,6 +11,7 @@ import {
   unlockPublicScreen,
 } from '../api/screenPublic';
 import type { PublicScreenMetaVO, PublicScreenUnlockVO } from '../api/types';
+import ScreenLoadingSkeleton from '../components/ScreenLoadingSkeleton.vue';
 import ScreenRuntimeStage from '../components/ScreenRuntimeStage.vue';
 import { useScreenLiveStream } from '../composables/useScreenLiveStream';
 import {
@@ -204,19 +205,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    v-if="loadingMeta"
-    class="flex h-screen w-screen items-center justify-center bg-[#070b14] p-8"
-  >
-    <el-skeleton :rows="5" animated class="max-w-md" />
-  </div>
+  <ScreenLoadingSkeleton v-if="loadingMeta" hint="正在加载投屏分享信息..." />
 
   <div
     v-else-if="isUnavailable"
     data-testid="screen-share-unavailable-state"
-    class="share-dark-backdrop flex h-screen w-screen items-center justify-center p-6"
+    class="share-dark-backdrop box-border flex h-screen w-screen items-center justify-center p-6"
   >
-    <div class="share-glass-card w-full max-w-md rounded-[var(--solid-radius-lg)] border p-6 text-center">
+    <div class="share-glass-card box-border w-full max-w-md rounded-[var(--solid-radius-lg)] border p-6 text-center">
       <el-result
         icon="warning"
         title="投屏已停播或链接已失效"
@@ -239,11 +235,11 @@ onBeforeUnmount(() => {
 
   <div
     v-else
-    class="share-dark-backdrop flex h-screen w-screen items-center justify-center p-6"
+    class="share-dark-backdrop box-border flex h-screen w-screen items-center justify-center p-6"
   >
     <div
       data-testid="screen-share-passcode-form"
-      class="share-glass-card w-full max-w-md rounded-[var(--solid-radius-lg)] border p-7"
+      class="share-glass-card box-border w-full max-w-md rounded-[var(--solid-radius-lg)] border p-7"
     >
       <div class="mb-5 flex flex-col items-center text-center">
         <div class="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[rgba(56,189,248,0.35)] bg-[rgba(56,189,248,0.12)] text-[#38bdf8]">

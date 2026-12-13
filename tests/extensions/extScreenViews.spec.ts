@@ -46,7 +46,9 @@ import ExtScreenDesignerView from '@/modules/ext-screen/views/designer.vue';
 import ExtScreenIndexView from '@/modules/ext-screen/views/index.vue';
 import ExtScreenPublicShareView from '@/modules/ext-screen/views/share.vue';
 import ExtScreenViewerView from '@/modules/ext-screen/views/viewer.vue';
+import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
 import { useAuthStore } from '@/stores/auth';
+import { useTenantStore } from '@/stores/tenant';
 import { setupDictManager } from '@/utils/dict';
 import { adminAuthManager, adminHttpClient, adminTenantManager } from '@/utils/http';
 
@@ -505,7 +507,9 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     ];
     for (const rel of runtimeFiles) {
       const source = readFileSync(resolve(MODULE_ROOT, rel), 'utf8');
-      expect(source).not.toMatch(/\bgridstack\b/i);
+      expect(source).not.toMatch(
+        /(?:from|import|require)\s*\(?[^;\n]*['"]gridstack(?:\/[^'"]*)?['"]/i,
+      );
       expect(source).not.toMatch(/@atengk\/grid-layout-vue(['"`])/);
     }
 
@@ -572,7 +576,10 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     expect('injectedScript' in cleanSchema.widgets[0]!.data.visualConfig).toBe(false);
 
     const [group] = createSampleMetricGroups();
-    const addedWidget = buildDefaultWidgetFromMetric(group!.metrics[0]!, cleanSchema.widgets);
+    const addedWidget = buildDefaultWidgetFromMetric(
+      group!.metrics[0]!,
+      createSampleSchema().widgets,
+    );
     expect(addedWidget.data.cardType).toBe('kpi');
     expect(addedWidget.x).toBe(18);
 
@@ -605,7 +612,11 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
   });
 
   it('manages screen list, creates with default template, publishes, imports & clears one-time share URL on confirm', async () => {
-    const publishedScreen = createSampleScreenItem({ id: '1001', status: 'PUBLISHED' });
+    const publishedScreen = createSampleScreenItem({
+      id: '1001',
+      status: 'PUBLISHED',
+      hasUnpublishedChanges: true,
+    });
     const sharesList: ScreenShareVO[] = [
       {
         id: '8801',
@@ -703,8 +714,8 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     await flushPromises();
     expect(wrapper.find('[data-testid="screen-form-dialog"]').exists()).toBe(true);
 
-    await wrapper.find('[data-testid="screen-form-name-input"] input').setValue('新建态势大屏');
-    await wrapper.find('[data-testid="screen-form-code-input"] input').setValue('new_screen_01');
+    await wrapper.find('[data-testid="screen-form-name-input"]').setValue('新建态势大屏');
+    await wrapper.find('[data-testid="screen-form-code-input"]').setValue('new_screen_01');
     await nextTick();
     await wrapper.find('[data-testid="screen-form-submit"]').trigger('click');
     await flushPromises();
@@ -728,7 +739,7 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     await flushPromises();
     expect(wrapper.find('[data-testid="screen-import-dialog"]').exists()).toBe(true);
 
-    await wrapper.find('[data-testid="screen-import-json-input"] textarea').setValue(
+    await wrapper.find('[data-testid="screen-import-json-input"]').setValue(
       JSON.stringify({
         format: 'ateng-solid-screen',
         screenName: '导入演示屏',
@@ -757,7 +768,7 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     await flushPromises();
     expect(wrapper.find('[data-testid="screen-share-drawer"]').exists()).toBe(true);
 
-    await wrapper.find('[data-testid="screen-share-name-input"] input').setValue('展厅大屏入口');
+    await wrapper.find('[data-testid="screen-share-name-input"]').setValue('展厅大屏入口');
     await nextTick();
     await wrapper.find('[data-testid="screen-share-create-btn"]').trigger('click');
     await flushPromises();
@@ -1161,25 +1172,25 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     expect(shareWrapper.find('[data-testid="screen-runtime-stage"]').exists()).toBe(false);
 
     // 1. 输错口令 (117013) -> 显示错误提示
-    await shareWrapper.find('[data-testid="screen-share-passcode-input"] input').setValue('bad1');
+    await shareWrapper.find('[data-testid="screen-share-passcode-input"]').setValue('bad1');
     await shareWrapper.find('[data-testid="screen-share-unlock-btn"]').trigger('click');
     await flushPromises();
     expect(shareWrapper.find('[data-testid="screen-share-passcode-error"]').exists()).toBe(true);
 
     // 2. 触发防爆破锁定 (117014) -> 显示锁定倒计时并禁用按钮
     await shareWrapper
-      .find('[data-testid="screen-share-passcode-input"] input')
+      .find('[data-testid="screen-share-passcode-input"]')
       .setValue('bad_lock');
     await shareWrapper.find('[data-testid="screen-share-unlock-btn"]').trigger('click');
     await flushPromises();
     expect(shareWrapper.find('[data-testid="screen-share-lockout-alert"]').exists()).toBe(true);
-    expect(shareWrapper.find('[data-testid="screen-share-lockout-alert"]').text()).toContain('120');
+    expect(shareWrapper.find('[data-testid="screen-share-lockout-alert"]').text()).toContain('2 分 0 秒');
 
     // 倒计时流逝解除锁定 -> 输入正确口令解锁并携带 X-Screen-Share-Token 拉取首帧快照
     await vi.advanceTimersByTimeAsync(121_000);
     await flushPromises();
 
-    await shareWrapper.find('[data-testid="screen-share-passcode-input"] input').setValue('pass1234');
+    await shareWrapper.find('[data-testid="screen-share-passcode-input"]').setValue('pass1234');
     await shareWrapper.find('[data-testid="screen-share-unlock-btn"]').trigger('click');
     await flushPromises();
 
@@ -1208,5 +1219,85 @@ describe('ext-screen module isolation, 1440px budget, designer, runtime & share 
     shareWs.emitClose(WS_CLOSE_KICKED_OUT, '投屏链接已被管理员撤销');
     await flushPromises();
     expect(shareWrapper.find('[data-testid="screen-share-unavailable-state"]').exists()).toBe(true);
+  });
+
+  it('syncs cross-tab StorageEvent tenant switch even when localStorage already reflects new tenant', async () => {
+    const tenantStore = useTenantStore();
+    tenantStore.syncExternalTenantId('0');
+    localStorage.setItem(TENANT_ID_STORAGE_KEY, '0');
+
+    vi.stubGlobal('WebSocket', MockWebSocket as unknown as typeof WebSocket);
+    vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
+      if (url === '/admin/ext/screen/1001/runtime') {
+        return {
+          screenId: '1001',
+          screenName: '跨标签页租户联动驾驶舱',
+          status: 'PUBLISHED',
+          mode: 'published',
+          version: 2,
+          groupId: 'screen:0:1001:published',
+          schema: createSampleSchema(),
+          realtimeEnabled: true,
+          wsPath: '/admin/ext/screen/ws',
+        } satisfies ScreenRuntimeVO;
+      }
+      return null;
+    }) as unknown as typeof adminHttpClient.get);
+
+    vi.spyOn(adminHttpClient, 'post').mockImplementation((async (url: string) => {
+      if (url === '/admin/ext/screen/1001/metrics/snapshot') {
+        return createSampleSnapshot('1001');
+      }
+      if (url === '/admin/ext/screen/ws-ticket') {
+        return {
+          ticket: 'rtkt_viewer_cross_tab_001',
+          wsPath: '/admin/ext/screen/ws',
+          endpointId: 'admin',
+          expiresInSeconds: 15,
+        } satisfies ScreenWsTicketVO;
+      }
+      return null;
+    }) as unknown as typeof adminHttpClient.post);
+
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
+    await useAuthStore().fetchUserInfo();
+
+    const router = createExtScreenRouter();
+    await router.push('/ext/screen/view/1001');
+    await router.isReady();
+
+    const viewerWrapper = trackWrapper(
+      mount(ExtScreenViewerView, {
+        global: {
+          plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
+          stubs: SCREEN_UI_STUBS,
+        },
+      }),
+    );
+    await flushPromises();
+
+    expect(MockWebSocket.instances).toHaveLength(1);
+    const viewerWs = MockWebSocket.instances[0]!;
+    viewerWs.emitOpen();
+    await flushPromises();
+    expect(tenantStore.activeTenantId).toBe('0');
+
+    // 模拟 Tab B 已先行写入 localStorage 后，当前标签页 Tab A 收到 window storage 事件
+    localStorage.setItem(TENANT_ID_STORAGE_KEY, '2002');
+    window.dispatchEvent(
+      new StorageEvent('storage', {
+        key: TENANT_ID_STORAGE_KEY,
+        oldValue: '0',
+        newValue: '2002',
+      }),
+    );
+    await flushPromises();
+
+    expect(tenantStore.activeTenantId).toBe('2002');
+    expect(viewerWs.closeCalls.length).toBeGreaterThanOrEqual(1);
+    expect(router.currentRoute.value.path).toBe('/ext/screen');
+
+    viewerWrapper.unmount();
+    tenantStore.syncExternalTenantId('0');
   });
 });

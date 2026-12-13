@@ -4,6 +4,21 @@ import vue from '@vitejs/plugin-vue';
 import tailwindcss from '@tailwindcss/vite';
 import { BRAND_CONFIG, THEME_MODE_STORAGE_KEY } from './src/config/brand';
 
+const LOCAL_PROXY_HOSTS = new Set(['127.0.0.1', '::1', '[::1]', 'localhost']);
+
+/**
+ * 判断代理目标是否需要覆写 Host 头。
+ * 指向本机后端时保留浏览器原始 Host，使单体/网关与 WebSocket 同源校验一致，避免本地联调触发 CORS 403。
+ */
+function shouldChangeProxyOrigin(target: string): boolean {
+  try {
+    const { hostname } = new URL(target);
+    return !LOCAL_PROXY_HOSTS.has(hostname.toLowerCase());
+  } catch {
+    return true;
+  }
+}
+
 function escapeHtmlAttribute(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -47,82 +62,83 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const webPort = Number(env.VITE_PORT || 28000);
   const proxyTarget = env.VITE_PROXY_TARGET || 'http://127.0.0.1:28100';
+  const proxyChangeOrigin = shouldChangeProxyOrigin(proxyTarget);
   const appTitle = env.VITE_APP_TITLE || BRAND_CONFIG.appTitle;
   const adminProxy = {
     '/admin/ext/notice/stream': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 1_800_000,
       proxyTimeout: 1_800_000,
     },
     // === EXT:SCREEN_PROXY:START ===
     '/admin/ext/screen/ws': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       ws: true,
       timeout: 3_600_000,
       proxyTimeout: 3_600_000,
     },
     '/public/ext/screen/ws': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       ws: true,
       timeout: 3_600_000,
       proxyTimeout: 3_600_000,
     },
     '/public/ext/screen': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 60_000,
       proxyTimeout: 60_000,
     },
     // === EXT:SCREEN_PROXY:END ===
     '/admin': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 120_000,
       proxyTimeout: 120_000,
     },
     '/storage/local/download': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 60_000,
       proxyTimeout: 60_000,
     },
     // === EXT:OPENAPI_PROXY:START ===
     '/swagger-ui': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 30_000,
       proxyTimeout: 30_000,
     },
     '/v3/api-docs': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 30_000,
       proxyTimeout: 30_000,
     },
     '/docs': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 30_000,
       proxyTimeout: 30_000,
     },
     '/doc': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 30_000,
       proxyTimeout: 30_000,
     },
     '/webjars': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 30_000,
       proxyTimeout: 30_000,
     },
     '/swagger-resources': {
       target: proxyTarget,
-      changeOrigin: true,
+      changeOrigin: proxyChangeOrigin,
       timeout: 30_000,
       proxyTimeout: 30_000,
     },

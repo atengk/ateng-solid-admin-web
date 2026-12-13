@@ -254,7 +254,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </AtengQueryForm>
       </template>
 
-      <el-table-column prop="id" label="台账 ID" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="id" label="台账 ID" width="176" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-ink-secondary">{{ asWebhookLogRow(row).id }}</span>
         </template>
@@ -268,13 +268,13 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="eventType" label="事件类型" min-width="144" show-overflow-tooltip>
+      <el-table-column prop="eventType" label="事件类型" min-width="140" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink">{{ asWebhookLogRow(row).eventType }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="eventId" label="EventId" min-width="138" show-overflow-tooltip>
+      <el-table-column prop="eventId" label="EventId" min-width="152" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink-secondary">
             {{ asWebhookLogRow(row).eventId }}
@@ -285,7 +285,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
       <el-table-column
         prop="targetUrlMasked"
         label="目标地址 (脱敏)"
-        min-width="156"
+        min-width="152"
         show-overflow-tooltip
       >
         <template #default="{ row }">
@@ -295,7 +295,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="isTest" label="类型" width="74" align="center">
+      <el-table-column prop="isTest" label="类型" width="76" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -307,7 +307,13 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="deliveryStatus" label="投递状态" width="106" align="center">
+      <el-table-column
+        prop="deliveryStatus"
+        label="投递状态"
+        width="102"
+        align="center"
+        :show-overflow-tooltip="false"
+      >
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -319,7 +325,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="retryCount" label="已重试" width="84" align="center">
+      <el-table-column prop="retryCount" label="已重试" width="80" align="center">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asWebhookLogRow(row).retryCount }} / {{ asWebhookLogRow(row).maxRetries }}
@@ -327,7 +333,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="httpStatus" label="HTTP" width="84" align="center">
+      <el-table-column prop="httpStatus" label="HTTP" width="78" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             v-if="asWebhookLogRow(row).httpStatus"
@@ -350,7 +356,7 @@ async function handleReplayLog(row: OpenWebhookLogVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column label="操作" width="128" fixed="right" align="center">
+      <el-table-column label="操作" width="140" fixed="right" align="center">
         <template #default="{ row }">
           <div
             class="ext-open-platform-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap"

@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import {
+  ElButton,
   ElForm,
   ElFormItem,
+  ElIcon,
   ElInput,
   ElMessage,
   ElOption,
@@ -12,6 +14,7 @@ import {
   type FormInstance,
   type FormRules,
 } from 'element-plus';
+import { Document, UploadFilled } from '@element-plus/icons-vue';
 import { AtengDialog } from '@atengk/element-plus';
 import FormErrorBanner from '@/components/FormErrorBanner.vue';
 import { resolveContextualErrorMessage } from '@/utils/http';
@@ -50,7 +53,12 @@ const visible = computed<boolean>({
 });
 
 const formRef = ref<FormInstance>();
+const fileInputRef = ref<HTMLInputElement | null>(null);
 const submitError = ref<string>('');
+const selectedFileName = ref<string>('');
+const selectedFileSize = ref<number>(0);
+const isDragOver = ref<boolean>(false);
+let autoFilledFromFile: { screenName?: string; screenCode?: string; description?: string } = {};
 
 interface ScreenImportFormState {
   mode: 'CREATE' | 'OVERWRITE_DRAFT';
@@ -88,13 +96,93 @@ const formRules: FormRules<ScreenImportFormState> = {
 
 function resetState(): void {
   submitError.value = '';
+  selectedFileName.value = '';
+  selectedFileSize.value = 0;
+  isDragOver.value = false;
+  autoFilledFromFile = {};
   form.mode = props.canCreate ? 'CREATE' : 'OVERWRITE_DRAFT';
   form.targetScreenId = '';
   form.screenName = '';
   form.screenCode = '';
   form.description = '';
   form.rawJson = '';
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '';
+  }
   formRef.value?.clearValidate();
+}
+
+function formatFileSize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return '0 B';
+  }
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function triggerFilePicker(): void {
+  fileInputRef.value?.click();
+}
+
+function clearSelectedFile(): void {
+  selectedFileName.value = '';
+  selectedFileSize.value = 0;
+  form.rawJson = '';
+  if (autoFilledFromFile.screenName && form.screenName === autoFilledFromFile.screenName) {
+    form.screenName = '';
+  }
+  if (autoFilledFromFile.screenCode && form.screenCode === autoFilledFromFile.screenCode) {
+    form.screenCode = '';
+  }
+  if (autoFilledFromFile.description && form.description === autoFilledFromFile.description) {
+    form.description = '';
+  }
+  autoFilledFromFile = {};
+  submitError.value = '';
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '';
+  }
+}
+
+function loadJsonFile(file: File): void {
+  const isJsonLike =
+    file.name.toLowerCase().endsWith('.json') || file.type === 'application/json';
+  if (!isJsonLike) {
+    submitError.value = '仅支持导入 .json 格式的大屏配置文件';
+    return;
+  }
+  selectedFileName.value = file.name;
+  selectedFileSize.value = file.size;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const content = typeof reader.result === 'string' ? reader.result : '';
+    form.rawJson = content;
+    try {
+      const parsed = parseImportedScreenJson(content);
+      autoFilledFromFile = {};
+      if (!form.screenName && parsed.screenName) {
+        form.screenName = parsed.screenName;
+        autoFilledFromFile.screenName = parsed.screenName;
+      }
+      if (!form.screenCode && parsed.screenCode) {
+        form.screenCode = parsed.screenCode;
+        autoFilledFromFile.screenCode = parsed.screenCode;
+      }
+      if (!form.description && parsed.description) {
+        form.description = parsed.description;
+        autoFilledFromFile.description = parsed.description;
+      }
+      submitError.value = '';
+    } catch (err) {
+      submitError.value = err instanceof Error ? err.message : '导入 JSON 格式不正确';
+    }
+  };
+  reader.readAsText(file, 'utf-8');
 }
 
 function handleFileSelect(event: Event): void {
@@ -103,29 +191,17 @@ function handleFileSelect(event: Event): void {
   if (!file) {
     return;
   }
-  const reader = new FileReader();
-  reader.onload = () => {
-    const content = typeof reader.result === 'string' ? reader.result : '';
-    form.rawJson = content;
-    try {
-      const parsed = parseImportedScreenJson(content);
-      if (!form.screenName && parsed.screenName) {
-        form.screenName = parsed.screenName;
-      }
-      if (!form.screenCode && parsed.screenCode) {
-        form.screenCode = parsed.screenCode;
-      }
-      if (!form.description && parsed.description) {
-        form.description = parsed.description;
-      }
-      submitError.value = '';
-    } catch (err) {
-      submitError.value = err instanceof Error ? err.message : '导入 JSON 格式不正确';
-    }
-  };
-  reader.readAsText(file, 'utf-8');
+  loadJsonFile(file);
   if (input) {
     input.value = '';
+  }
+}
+
+function handleFileDrop(event: DragEvent): void {
+  isDragOver.value = false;
+  const file = event.dataTransfer?.files?.[0];
+  if (file) {
+    loadJsonFile(file);
   }
 }
 
@@ -247,12 +323,75 @@ watch(
 
         <el-form-item label="选择文件">
           <input
+            ref="fileInputRef"
             data-testid="screen-import-file-input"
             type="file"
             accept=".json,application/json"
-            class="text-xs text-ink-secondary"
+            class="sr-only"
             @change="handleFileSelect"
           />
+
+          <div
+            role="button"
+            tabindex="0"
+            data-testid="screen-import-dropzone"
+            class="box-border flex w-full cursor-pointer flex-col justify-center rounded-[var(--solid-radius-md)] border border-dashed px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--solid-primary)]"
+            :class="
+              isDragOver
+                ? 'border-[var(--solid-primary)] bg-[var(--solid-primary-soft)]'
+                : 'border-border bg-surface-subtle hover:border-[var(--solid-primary)]'
+            "
+            @click="triggerFilePicker"
+            @keydown.enter.prevent="triggerFilePicker"
+            @keydown.space.prevent="triggerFilePicker"
+            @dragover.prevent="isDragOver = true"
+            @dragleave.prevent="isDragOver = false"
+            @drop.prevent="handleFileDrop"
+          >
+            <div
+              v-if="selectedFileName"
+              class="flex items-center justify-between gap-3"
+              @click.stop
+            >
+              <div class="flex min-w-0 items-center gap-2.5">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--solid-radius-sm)] bg-[var(--solid-primary-soft)] text-brand">
+                  <el-icon :size="16"><Document /></el-icon>
+                </span>
+                <div class="min-w-0">
+                  <div class="truncate font-mono-data text-xs font-medium text-ink">
+                    {{ selectedFileName }}
+                  </div>
+                  <div class="text-[11px] text-ink-muted">
+                    {{ formatFileSize(selectedFileSize) }} · 已载入下方 JSON 编辑区
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex shrink-0 items-center gap-1.5">
+                <el-button size="small" link type="primary" @click="triggerFilePicker">
+                  重新选择
+                </el-button>
+                <el-button size="small" link type="info" @click="clearSelectedFile">
+                  清空
+                </el-button>
+              </div>
+            </div>
+
+            <div v-else class="flex items-center gap-3">
+              <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--solid-radius-md)] bg-[var(--solid-primary-soft)] text-brand">
+                <el-icon :size="18"><UploadFilled /></el-icon>
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-medium text-ink">
+                  点击选择或拖拽 <span class="font-mono-data text-brand">.json</span> 文件到此处
+                </div>
+                <div class="text-[11px] text-ink-muted">
+                  支持导入导出的脱敏大屏 JSON，也可直接在下方粘贴文本
+                </div>
+              </div>
+              <el-button size="small" plain @click.stop="triggerFilePicker">浏览文件</el-button>
+            </div>
+          </div>
         </el-form-item>
 
         <el-form-item label="画布 JSON" prop="rawJson">
