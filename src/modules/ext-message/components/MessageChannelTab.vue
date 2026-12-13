@@ -266,7 +266,7 @@ async function handleDeleteChannel(row: MessageChannelPageItemVO): Promise<void>
       <el-table-column
         prop="channelType"
         label="通道类型"
-        width="106"
+        width="112"
         align="center"
         :show-overflow-tooltip="false"
       >

@@ -284,7 +284,7 @@ async function handleDeleteTemplate(row: MessageTemplatePageItemVO): Promise<voi
       <el-table-column
         prop="channelType"
         label="适用通道"
-        width="104"
+        width="112"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -302,7 +302,7 @@ async function handleDeleteTemplate(row: MessageTemplatePageItemVO): Promise<voi
       <el-table-column
         prop="contentType"
         label="正文体裁"
-        width="96"
+        width="104"
         align="center"
         :show-overflow-tooltip="false"
       >

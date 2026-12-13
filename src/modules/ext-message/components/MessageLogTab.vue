@@ -294,7 +294,7 @@ defineExpose({
       <el-table-column
         prop="channelType"
         label="通道"
-        width="96"
+        width="112"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -317,7 +317,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="templateCode" label="模板编码" min-width="132" show-overflow-tooltip>
+      <el-table-column prop="templateCode" label="模板编码" min-width="128" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink">
             {{ asLogRow(row).templateCode || '--' }}
@@ -328,7 +328,7 @@ defineExpose({
       <el-table-column
         prop="receiverMasked"
         label="收件目标(脱敏)"
-        min-width="144"
+        min-width="140"
         show-overflow-tooltip
       >
         <template #default="{ row }">
@@ -339,7 +339,7 @@ defineExpose({
       <el-table-column
         prop="renderedSubject"
         label="主题 / 标题"
-        min-width="144"
+        min-width="140"
         show-overflow-tooltip
       >
         <template #default="{ row }">
@@ -350,7 +350,7 @@ defineExpose({
       <el-table-column
         prop="status"
         label="状态"
-        width="88"
+        width="98"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -377,7 +377,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="retryCount" label="重发次数" width="78" align="right">
+      <el-table-column prop="retryCount" label="重发次数" width="92" align="right">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asLogRow(row).retryCount }}/{{ MAX_RESEND_ATTEMPTS }}
