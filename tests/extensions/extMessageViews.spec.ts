@@ -428,7 +428,7 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
     expect(invalidDraft.unsafeSyntaxTokens).toContain('$!{raw}');
   });
 
-  it('renders 3-tab console with lazy loading and 5-permission matrix visibility', async () => {
+  it('renders 3-tab console with lazy loading across channels, templates and logs', async () => {
     const getSpy = vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
       if (url === '/admin/ext/message/channels/options') {
         return createSampleChannelOptions();
@@ -457,10 +457,14 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
 
     const wrapper = trackWrapper(
       mount(ExtMessageView, {
-        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue] },
+        global: {
+          plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
       }),
     );
     await flushPromises();
+    await nextTick();
 
     expect(wrapper.find('[data-testid="message-tabs"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="message-tab-channels"]').exists()).toBe(true);
@@ -483,7 +487,31 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
     await wrapper.find('[data-testid="message-tab-logs"]').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="message-log-table"]').exists()).toBe(true);
-    wrapper.unmount();
+  });
+
+  it('enforces 5-permission matrix visibility for list-only and log-only roles', async () => {
+    const getSpy = vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
+      if (url === '/admin/ext/message/channels/options') {
+        return createSampleChannelOptions();
+      }
+      if (url === '/admin/ext/message/templates/options') {
+        return createSampleTemplateOptions();
+      }
+      if (url === '/admin/ext/message/channels/page') {
+        return createPageResult([createSampleChannelItem()], 1);
+      }
+      if (url === '/admin/ext/message/templates/page') {
+        return createPageResult([createSampleTemplateItem()], 1);
+      }
+      if (url === '/admin/ext/message/logs/page') {
+        return createPageResult([createSampleLogItem()], 1);
+      }
+      return null;
+    }) as unknown as typeof adminHttpClient.get);
+
+    const router = createExtMessageRouter();
+    await router.push('/ext/message');
+    await router.isReady();
 
     // 仅 ext:message:list：隐藏日志 Tab 与写操作按钮
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(
@@ -496,10 +524,14 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
 
     const listOnlyWrapper = trackWrapper(
       mount(ExtMessageView, {
-        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue] },
+        global: {
+          plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
       }),
     );
     await flushPromises();
+    await nextTick();
 
     expect(listOnlyWrapper.find('[data-testid="message-tab-channels"]').exists()).toBe(true);
     expect(listOnlyWrapper.find('[data-testid="message-tab-templates"]').exists()).toBe(true);
@@ -522,10 +554,14 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
 
     const logOnlyWrapper = trackWrapper(
       mount(ExtMessageView, {
-        global: { plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue] },
+        global: {
+          plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
       }),
     );
     await flushPromises();
+    await nextTick();
 
     expect(logOnlyWrapper.find('[data-testid="message-tab-channels"]').exists()).toBe(false);
     expect(logOnlyWrapper.find('[data-testid="message-tab-logs"]').exists()).toBe(true);
@@ -611,6 +647,7 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
       }),
     );
     await flushPromises();
+    await nextTick();
 
     // 新建抽屉：验证 WECOM 不显示平台共享开关，切换至 SMS 后平台租户显示平台共享开关
     await tabWrapper.find('[data-testid="message-channel-create-btn"]').trigger('click');
@@ -682,12 +719,12 @@ describe('ext-message self-contained 3-tab console, U29 template editor, sandbox
 
     const drawerText = editDrawer.find('[data-testid="message-channel-drawer"]').text();
     expect(drawerText).toContain('***9988');
-    expect(
-      (
-        editDrawer.find('[data-testid="message-channel-webhook-url-input"] input')
-          .element as HTMLInputElement
-      ).value,
-    ).toBe('');
+    const webhookUrlWrapper = editDrawer.find('[data-testid="message-channel-webhook-url-input"]');
+    const webhookUrlInput =
+      webhookUrlWrapper.element.tagName.toLowerCase() === 'input'
+        ? (webhookUrlWrapper.element as HTMLInputElement)
+        : (webhookUrlWrapper.find('input').element as HTMLInputElement);
+    expect(webhookUrlInput.value).toBe('');
 
     await editDrawer.find('[data-testid="message-channel-test-btn"]').trigger('click');
     await flushPromises();
