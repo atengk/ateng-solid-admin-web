@@ -426,4 +426,71 @@ describe('usePermissionStore', () => {
     expect(router.hasRoute('ExtSsoConsentZeroTest')).toBe(false);
     expect(store.hasMenuPath('/sso/consent-zero-test')).toBe(false);
   });
+
+  it('converges parent directory redirect to first visible authorized child menu to prevent 403 (#266)', async () => {
+    const startOnlyMenus: RouteMenuVO[] = [
+      {
+        id: '59000',
+        parentId: '0',
+        menuType: 'M',
+        title: '审批中心',
+        path: '/ext/workflow',
+        redirect: '/ext/workflow/workbench',
+        sort: 5,
+        visible: 0,
+        children: [
+          {
+            id: '59100',
+            parentId: '59000',
+            menuType: 'C',
+            title: '发起申请',
+            name: 'ExtWorkflowStartTest',
+            path: '/ext/workflow/start',
+            component: 'ext/workflow/start/index',
+            sort: 1,
+            visible: 0,
+            children: [],
+          },
+        ],
+      },
+    ];
+
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce(startOnlyMenus);
+    const store = usePermissionStore();
+    const router = createTestRouter();
+
+    await store.buildRoutes(router);
+    expect(router.hasRoute('DynamicDir_59000')).toBe(true);
+    await router.push('/ext/workflow');
+    expect(router.currentRoute.value.path).toBe('/ext/workflow/start');
+
+    const withWorkbenchMenus: RouteMenuVO[] = [
+      {
+        ...startOnlyMenus[0]!,
+        children: [
+          ...startOnlyMenus[0]!.children,
+          {
+            id: '59200',
+            parentId: '59000',
+            menuType: 'C',
+            title: '我的审批',
+            name: 'ExtWorkflowWorkbenchTest',
+            path: '/ext/workflow/workbench',
+            component: 'ext/workflow/workbench/index',
+            sort: 2,
+            visible: 0,
+            children: [],
+          },
+        ],
+      },
+    ];
+
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce(withWorkbenchMenus);
+    await store.buildRoutes(router);
+    await router.push('/ext/workflow');
+    expect(router.currentRoute.value.path).toBe('/ext/workflow/workbench');
+
+    store.resetRoutes(router);
+    expect(router.hasRoute('DynamicDir_59000')).toBe(false);
+  });
 });

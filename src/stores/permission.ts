@@ -72,6 +72,12 @@ interface DynamicRouteNode {
   groupTitle?: string;
 }
 
+interface DirectoryRedirectNode {
+  id: string;
+  path: string;
+  redirect: string;
+}
+
 function collectRoutableMenus(nodes: RouteMenuVO[], groupTitle?: string): DynamicRouteNode[] {
   const collected: DynamicRouteNode[] = [];
   for (const node of sortByOrder(nodes)) {
@@ -84,6 +90,40 @@ function collectRoutableMenus(nodes: RouteMenuVO[], groupTitle?: string): Dynami
     }
   }
   return collected;
+}
+
+function collectDirectoryRedirects(nodes: RouteMenuVO[]): DirectoryRedirectNode[] {
+  const redirects: DirectoryRedirectNode[] = [];
+  for (const node of sortByOrder(nodes)) {
+    if (node.menuType !== 'M') {
+      continue;
+    }
+    const descendantNodes = collectRoutableMenus(node.children);
+    const dirPath = normalizeInternalPath(node.path);
+    if (dirPath !== '/' && descendantNodes.length > 0) {
+      const routablePaths = new Set(
+        descendantNodes.map(({ menu }) => normalizeInternalPath(menu.path)),
+      );
+      const declaredRedirect = node.redirect?.trim()
+        ? normalizeInternalPath(node.redirect)
+        : undefined;
+      const firstVisible = descendantNodes.find(({ menu }) => menu.visible === 0);
+      const fallbackPath = normalizeInternalPath(
+        (firstVisible ?? descendantNodes[0])?.menu.path,
+      );
+      const targetRedirect =
+        declaredRedirect && routablePaths.has(declaredRedirect) ? declaredRedirect : fallbackPath;
+      redirects.push({
+        id: node.id,
+        path: dirPath,
+        redirect: targetRedirect,
+      });
+    }
+    if (node.children.length > 0) {
+      redirects.push(...collectDirectoryRedirects(node.children));
+    }
+  }
+  return redirects;
 }
 
 /**
@@ -226,11 +266,13 @@ export const usePermissionStore = defineStore('permission', () => {
 
     if (router) {
       const parentName = router.hasRoute('RootLayout') ? 'RootLayout' : undefined;
+      const registeredPagePaths = new Set<string>();
       for (const { menu, groupTitle } of routableNodes) {
         const routeName = menu.name?.trim() || `DynamicMenu_${menu.id}`;
+        const normalizedPath = normalizeInternalPath(menu.path);
         const routeRecord: RouteRecordRaw = {
           name: routeName,
-          path: normalizeInternalPath(menu.path),
+          path: normalizedPath,
           component: resolveDynamicViewComponent(menu.component),
           meta: {
             title: menu.title,
@@ -249,7 +291,36 @@ export const usePermissionStore = defineStore('permission', () => {
         } else {
           router.addRoute(routeRecord);
         }
+        registeredPagePaths.add(normalizedPath);
         addedNames.push(routeName);
+      }
+
+      // 为存在可路由子菜单的目录注册首跳重定向，防止仅持局部权限点击父目录误落 403/404
+      for (const dir of collectDirectoryRedirects(menus)) {
+        if (registeredPagePaths.has(dir.path)) {
+          continue;
+        }
+        const dirRouteName = `DynamicDir_${dir.id}`;
+        if (router.hasRoute(dirRouteName)) {
+          continue;
+        }
+        const dirRecord: RouteRecordRaw = {
+          name: dirRouteName,
+          path: dir.path,
+          redirect: dir.redirect,
+          meta: {
+            hidden: true,
+            requiresAuth: true,
+            menuId: dir.id,
+          },
+        };
+        if (parentName) {
+          router.addRoute(parentName, dirRecord);
+        } else {
+          router.addRoute(dirRecord);
+        }
+        registeredPagePaths.add(dir.path);
+        addedNames.push(dirRouteName);
       }
     }
 

@@ -197,6 +197,16 @@ export default defineConfig(({ mode }) => {
               return undefined;
             }
             // === EXT:SCREEN_PROXY:END ===
+            // === EXT:WORKFLOW_CHUNK:START ===
+            if (
+              id.includes('/node_modules/@atengk/flow-vue/') ||
+              id.includes('/node_modules/@atengk/form-designer-vue/') ||
+              id.includes('/node_modules/@logicflow/') ||
+              id.includes('/node_modules/sortablejs/')
+            ) {
+              return undefined;
+            }
+            // === EXT:WORKFLOW_CHUNK:END ===
             if (id.includes('/node_modules/@atengk/')) {
               return 'vendor-ateng-ui';
             }

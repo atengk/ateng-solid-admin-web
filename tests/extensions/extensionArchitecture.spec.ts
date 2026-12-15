@@ -301,4 +301,47 @@ describe('extension architecture & slot registry invariants', () => {
       }
     }
   });
+
+  it('isolates flow-vue and form-designer-vue inside ext-workflow and restricts runtime views to ./viewer and ./renderer subpaths', () => {
+    const files = walkSourceFiles(SRC_ROOT);
+    const workflowPkgPattern = /@atengk\/(?:flow-vue|form-designer-vue)(?:\/|['"`])/;
+    const flowRootImportPattern = /@atengk\/flow-vue(['"`])/;
+    const formRootImportPattern = /@atengk\/form-designer-vue(['"`])/;
+
+    const runtimeOnlyPrefixes = [
+      'src/modules/ext-workflow/views/start/',
+      'src/modules/ext-workflow/views/workbench/',
+      'src/modules/ext-workflow/views/definition/',
+      'src/modules/ext-workflow/views/instance/',
+      'src/modules/ext-workflow/form/',
+      'src/modules/ext-workflow/workflowHelper.ts',
+    ];
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+
+      if (!rel.startsWith('src/modules/ext-workflow/')) {
+        expect(
+          content,
+          `${rel} 不得在核心或无关扩展中耦合 @atengk/flow-vue 或 @atengk/form-designer-vue`,
+        ).not.toMatch(workflowPkgPattern);
+        continue;
+      }
+
+      const isRuntimeOnly =
+        runtimeOnlyPrefixes.some(prefix => rel.startsWith(prefix)) ||
+        (rel.startsWith('src/modules/ext-workflow/components/') &&
+          !rel.startsWith('src/modules/ext-workflow/components/designer/'));
+
+      if (isRuntimeOnly) {
+        expect(content, `${rel} 严禁从 @atengk/flow-vue 根入口全量导入`).not.toMatch(
+          flowRootImportPattern,
+        );
+        expect(content, `${rel} 严禁从 @atengk/form-designer-vue 根入口全量导入`).not.toMatch(
+          formRootImportPattern,
+        );
+      }
+    }
+  });
 });
