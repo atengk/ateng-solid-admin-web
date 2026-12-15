@@ -3,14 +3,18 @@ import { computed, onActivated, onMounted, ref } from 'vue';
 import {
   ElAvatar,
   ElButton,
+  ElDropdown,
+  ElDropdownItem,
+  ElDropdownMenu,
   ElFormItem,
   ElInput,
+  ElMessage,
   ElSwitch,
   ElTableColumn,
   ElTag,
   ElTooltip,
 } from 'element-plus';
-import { Delete, Plus, Upload } from '@element-plus/icons-vue';
+import { Delete, Download, Plus, Upload } from '@element-plus/icons-vue';
 import { formatMaskEmail, formatMaskPhone } from '@atengk/core';
 import {
   AtengDateRange,
@@ -19,6 +23,8 @@ import {
   AtengQueryForm,
   AtengSplitLayout,
   AtengTable,
+  type AsyncExportReceipt,
+  type AtengExcelExportInstance,
   type AtengTableInstance,
 } from '@atengk/element-plus';
 import { usePagination } from '@atengk/vue';
@@ -34,6 +40,10 @@ import {
 import type { CommonStatus } from '@/api/types';
 import { runConfirmedAction } from '@/composables/useConfirmAction';
 import { QUERY_FORM_LOADING_DELAY, useListTableLayout } from '@/composables/useListTableLayout';
+import {
+  notifyAsyncTaskAttached,
+  submitAsyncTaskViaBridge,
+} from '@/extensions/asyncTaskBridge';
 import { useAuthStore } from '@/stores/auth';
 import { useTenantStore } from '@/stores/tenant';
 import UserDeptSidebar from '@/views/system/user/components/UserDeptSidebar.vue';
@@ -49,6 +59,7 @@ import {
   formatUserAvatarInitial,
   PHONE_QUERY_PLACEHOLDER,
   resolveUserRowProtection,
+  USER_ASYNC_EXPORT_TASK_CODE,
   USER_TIME_SHORTCUTS,
 } from '@/views/system/user/userHelper';
 
@@ -70,6 +81,7 @@ const DEFAULT_HIDDEN_COLUMNS = ['id', 'email', 'createTime'] as const;
 const authStore = useAuthStore();
 const tenantStore = useTenantStore();
 const tableRef = ref<AtengTableInstance<UserVO>>();
+const excelExportRef = ref<AtengExcelExportInstance>();
 const deptSidebarRef = ref<InstanceType<typeof UserDeptSidebar>>();
 
 const {
@@ -104,6 +116,9 @@ const allowPlatformSuperEdit = computed<boolean>(
   () => tenantStore.activeTenantId === '0' && authStore.hasRole('super_admin'),
 );
 const selectedUserIds = computed<string[]>(() => selectedRows.value.map(item => item.id));
+const hasTaskCenter = computed<boolean>(() => authStore.hasExtension('task-center'));
+const exportLoading = computed<boolean>(() => Boolean(excelExportRef.value?.isLoading));
+const pendingExportChannel = ref<'sync' | 'async'>('sync');
 
 const asUserRow = (row: unknown): UserVO => row as UserVO;
 const isRowSelectable = (row: unknown): boolean =>
@@ -270,8 +285,44 @@ function handleBatchDelete(): void {
   );
 }
 
-async function handleExportExcel(params: Record<string, unknown>): Promise<Blob> {
-  return exportUsers(buildUserExportPayload(params, pagination.query));
+async function handleExportExcel(
+  params: Record<string, unknown>,
+): Promise<Blob | AsyncExportReceipt> {
+  const payload = buildUserExportPayload(params, pagination.query);
+  const channel = pendingExportChannel.value;
+  pendingExportChannel.value = 'sync';
+  if (channel === 'async' && hasTaskCenter.value) {
+    const receipt = await submitAsyncTaskViaBridge({
+      taskCode: USER_ASYNC_EXPORT_TASK_CODE,
+      taskName: '用户数据异步导出',
+      params: payload as Record<string, unknown>,
+    });
+    return {
+      ...receipt,
+      async: true,
+    };
+  }
+  return exportUsers(payload);
+}
+
+async function handleAsyncExportQueued(receipt: AsyncExportReceipt): Promise<void> {
+  const taskId = String(receipt.taskId ?? '').trim();
+  if (taskId) {
+    await notifyAsyncTaskAttached(taskId);
+  }
+  ElMessage.success(receipt.message?.trim() || '已加入后台异步导出任务，请在右上角任务中心查看进度');
+}
+
+async function handleUserExportCommand(
+  command: string | number | Record<string, unknown>,
+): Promise<void> {
+  if (typeof command !== 'string') {
+    return;
+  }
+  pendingExportChannel.value =
+    command === 'async-selected' || command === 'async-all' ? 'async' : 'sync';
+  const exportType = command === 'sync-selected' || command === 'async-selected' ? 'selected' : 'all';
+  await excelExportRef.value?.triggerExport(exportType);
 }
 
 async function handleTableReload(): Promise<void> {
@@ -409,16 +460,57 @@ async function handleTableReload(): Promise<void> {
                 >
                   导入
                 </el-button>
-                <AtengExcelExport
-                  v-permission="'system:user:export'"
-                  data-testid="user-export-btn"
-                  mode="dropdown"
-                  type="default"
-                  plain
-                  text="导出"
-                  :selected-ids="selectedUserIds"
-                  :action="handleExportExcel"
-                />
+                <span v-permission="'system:user:export'" class="inline-flex items-center">
+                  <el-dropdown
+                    v-if="hasTaskCenter"
+                    trigger="click"
+                    :disabled="exportLoading"
+                    @command="handleUserExportCommand"
+                  >
+                    <el-button
+                      data-testid="user-export-btn"
+                      plain
+                      :icon="Download"
+                      :loading="exportLoading"
+                    >
+                      导出
+                    </el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item
+                          command="sync-selected"
+                          :disabled="selectedUserIds.length === 0"
+                        >
+                          导出选中数据 ({{ selectedUserIds.length }} 条)
+                        </el-dropdown-item>
+                        <el-dropdown-item command="sync-all"> 导出全部数据 </el-dropdown-item>
+                        <el-dropdown-item
+                          divided
+                          command="async-selected"
+                          data-testid="user-export-async-selected"
+                          :disabled="selectedUserIds.length === 0"
+                        >
+                          后台异步导出勾选 ({{ selectedUserIds.length }} 条)
+                        </el-dropdown-item>
+                        <el-dropdown-item command="async-all" data-testid="user-export-async-all">
+                          后台异步导出全部（≤ 10 万行）
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                  <AtengExcelExport
+                    v-show="!hasTaskCenter"
+                    ref="excelExportRef"
+                    :data-testid="hasTaskCenter ? 'user-export-engine' : 'user-export-btn'"
+                    mode="dropdown"
+                    type="default"
+                    plain
+                    text="导出"
+                    :selected-ids="selectedUserIds"
+                    :action="handleExportExcel"
+                    @async-queued="handleAsyncExportQueued"
+                  />
+                </span>
                 <el-tag
                   v-if="activeDeptFilter"
                   data-testid="user-active-dept-capsule"

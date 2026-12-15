@@ -9,6 +9,7 @@ import {
   createDateTimeRangeBinding,
   DEFAULT_RANGE_PICKER_TIME,
 } from '@/utils/dateRange';
+import { resolveErrorMessage } from '@/utils/http';
 import { evaluatePasswordPolicy, PASSWORD_POLICY_SHORT_MESSAGE } from '@/utils/password';
 
 /**
@@ -21,6 +22,24 @@ import { evaluatePasswordPolicy, PASSWORD_POLICY_SHORT_MESSAGE } from '@/utils/p
 export const PHONE_QUERY_PLACEHOLDER = '请输入完整手机号（精确查询）';
 export const IMPORT_MAX_BYTES = 2 * 1024 * 1024;
 export const IMPORT_MAX_ROWS = 500;
+export const ASYNC_IMPORT_MAX_BYTES = 50 * 1024 * 1024;
+export const ASYNC_IMPORT_MAX_ROWS = 100_000;
+export const USER_ASYNC_IMPORT_TASK_CODE = 'sys_user_import';
+export const USER_ASYNC_EXPORT_TASK_CODE = 'sys_user_export';
+
+const SYNC_IMPORT_ROW_LIMIT_PATTERN =
+  /单次同步导入上限为|超过\s*500\s*行|同步导入.*上限.*行/;
+
+/**
+ * 判断同步导入报错是否由超出 500 行同步上限触发（用于引导切换为大批量异步导入）。
+ *
+ * @param error 捕获到的同步导入异常
+ * @returns 命中行数超限报错时返回 `true`
+ */
+export function isSyncImportRowLimitError(error: unknown): boolean {
+  const message = resolveErrorMessage(error, '');
+  return Boolean(message) && SYNC_IMPORT_ROW_LIMIT_PATTERN.test(message);
+}
 export const USER_PROTECTED_SELF_TIP = '当前登录账号不可停用或删除';
 export const USER_PROTECTED_SUPER_TIP = '平台内置超级管理员账号不可停用或删除';
 export const USER_EDIT_SUPER_FORBIDDEN_TIP = '非平台超级管理员禁止编辑内置超级管理员账号';
