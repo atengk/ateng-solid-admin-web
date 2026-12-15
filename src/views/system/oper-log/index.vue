@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { ElButton, ElFormItem, ElInput, ElTableColumn } from 'element-plus';
 import { View } from '@element-plus/icons-vue';
 import {
@@ -19,6 +20,7 @@ import {
   buildAuditTimeShortcuts,
   createTimeRangeBinding,
   DEFAULT_AUDIT_PICKER_TIME,
+  extractRouteTraceId,
   formatAuditClientEnv,
   resetAuditDateRange,
 } from '@/views/system/log/logHelper';
@@ -36,16 +38,31 @@ const STORAGE_KEY = 'solid:table:sys-oper-log';
 const DEFAULT_HIDDEN_COLUMNS = ['id', 'traceId', 'browser'] as const;
 const QUERY_FORM_COLS = { xs: 1, sm: 2, md: 3, lg: 5, xl: 5 } as const;
 const { pageContainerClass, tableAutoHeight, tableAutoHeightMode } = useListTableLayout();
+const route = useRoute();
 
 const pagination = usePagination<OperLogVO, OperLogQuery>(
   params => withDictPreload(['operateType', 'logStatus'], () => getOperLogPage(params)),
   {
+    manual: true,
     defaultSize: 10,
     defaultParams: {
+      traceId: undefined,
       beginTime: undefined,
       endTime: undefined,
     },
   },
+);
+
+watch(
+  () => extractRouteTraceId(route.query.traceId),
+  (nextTraceId, prevTraceId) => {
+    if (prevTraceId !== undefined && nextTraceId === prevTraceId) {
+      return;
+    }
+    pagination.query.traceId = nextTraceId;
+    void pagination.search({ traceId: nextTraceId });
+  },
+  { immediate: true },
 );
 
 const timeRange = createTimeRangeBinding(pagination.query);

@@ -110,3 +110,18 @@ export async function copyAuditText(text?: string | null, label = '内容'): Pro
   }
   ElMessage.warning('当前环境不支持自动写入剪贴板，请手动复制');
 }
+
+/**
+ * 从 Vue Router 查询参数中提取并清洗单值追踪号 `traceId`（多值时仅取首项，空白串视为未提供）。
+ *
+ * @param raw `route.query.traceId` 原始值
+ * @returns 去首尾空白后的非空追踪号；无效或为空时返回 undefined
+ */
+export function extractRouteTraceId(raw: unknown): string | undefined {
+  const candidate = Array.isArray(raw) ? raw[0] : raw;
+  if (typeof candidate !== 'string') {
+    return undefined;
+  }
+  const trimmed = candidate.trim();
+  return trimmed || undefined;
+}

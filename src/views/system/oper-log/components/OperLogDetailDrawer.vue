@@ -6,6 +6,8 @@ import { AtengDescriptions, AtengDrawer, type DescriptionsItemConfig } from '@at
 import { getOperLogDetail, type OperLogDetailVO } from '@/api/system/log';
 import FormErrorBanner from '@/components/FormErrorBanner.vue';
 import { useDetailDialogState } from '@/composables/useDetailDialogState';
+import SolidSlotOutlet from '@/extensions/SolidSlotOutlet.vue';
+import type { SolidOperLogDetailSlotProps } from '@/extensions/types';
 import { withDictPreload } from '@/utils/dict';
 import {
   copyAuditText,
@@ -53,6 +55,15 @@ const expandedPanels = reactive<Record<'requestParams' | 'responseResult' | 'ext
 });
 
 const hasLoadedDetail = computed<boolean>(() => Boolean(detail.id));
+
+const operLogSlotProps = computed<Record<string, unknown>>(() => {
+  const payload: SolidOperLogDetailSlotProps = {
+    traceId: detail.traceId ?? null,
+    operLogId: detail.id,
+    module: detail.module ?? null,
+  };
+  return { ...payload };
+});
 
 const detailItems: DescriptionsItemConfig<Partial<OperLogDetailVO>>[] = [
   { prop: 'id', label: '日志ID', className: 'font-mono-data' },
@@ -197,6 +208,8 @@ watch(
             <span>{{ formatAuditClientEnv(data.browser, data.os) }}</span>
           </template>
         </AtengDescriptions>
+
+        <SolidSlotOutlet target="oper-log-detail" :slot-props="operLogSlotProps" />
 
         <div
           v-for="panel in payloadPanels"

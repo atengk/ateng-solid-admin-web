@@ -215,17 +215,19 @@ describe('extension architecture & slot registry invariants', () => {
     expect(emailLoader).not.toHaveBeenCalled();
   });
 
-  it('registers login-challenge as 5th slot target with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa', () => {
+  it('registers login-challenge and oper-log-detail slot targets with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa', () => {
     expect(SOLID_SLOT_TARGETS).toEqual([
       'login-tab',
       'login-extra',
       'login-challenge',
       'header-right',
       'profile-tab',
+      'oper-log-detail',
     ]);
 
     const registry = createSolidSlotRegistry();
     const challengeLoader = vi.fn(async () => ({ default: defineComponent({ template: '<div />' }) }));
+    const auditDiffLoader = vi.fn(async () => ({ default: defineComponent({ template: '<div />' }) }));
     expect(
       registry.registerModule({
         id: 'auth-mfa',
@@ -241,6 +243,21 @@ describe('extension architecture & slot registry invariants', () => {
         ],
       }),
     ).toBe(true);
+    expect(
+      registry.registerModule({
+        id: 'audit-diff',
+        slots: [
+          {
+            target: 'oper-log-detail',
+            key: 'oper-log-audit-diff',
+            label: '数据变更明细',
+            order: 10,
+            isAvailable: ctx => ctx.hasExtension('audit-diff') && ctx.hasPermission('ext:audit-diff:list'),
+            loader: auditDiffLoader,
+          },
+        ],
+      }),
+    ).toBe(true);
 
     expect(registry.resolveSlots('login-challenge', createContext([]))).toEqual([]);
     const resolved = registry.resolveSlots('login-challenge', createContext(['auth-mfa']));
@@ -248,6 +265,24 @@ describe('extension architecture & slot registry invariants', () => {
       'auth-mfa:mfa:10',
     ]);
     expect(challengeLoader).not.toHaveBeenCalled();
+
+    // oper-log-detail 须同时启用 audit-diff 且具备 ext:audit-diff:list 权限才可解析，始终禁止预加载 loader
+    expect(registry.resolveSlots('oper-log-detail', createContext([]))).toEqual([]);
+    expect(registry.resolveSlots('oper-log-detail', createContext(['audit-diff']))).toEqual([]);
+    const permittedCtx: SolidSlotContext = {
+      ...createContext(['audit-diff']),
+      permissions: ['ext:audit-diff:list'],
+      hasPermission: code =>
+        Array.isArray(code)
+          ? code.includes('ext:audit-diff:list')
+          : code === 'ext:audit-diff:list',
+    };
+    expect(
+      registry
+        .resolveSlots('oper-log-detail', permittedCtx)
+        .map(item => `${item.moduleId}:${item.key}:${item.order}`),
+    ).toEqual(['audit-diff:oper-log-audit-diff:10']);
+    expect(auditDiffLoader).not.toHaveBeenCalled();
 
     const files = walkSourceFiles(SRC_ROOT);
     const barcodeRootImportPattern = /@atengk\/barcode-vue(['"`])/;
