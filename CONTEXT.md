@@ -45,7 +45,7 @@ _Avoid_: 同义异名动作后缀（如 `add`/`del`/`edit` 与 `create`/`delete`
 _Avoid_: 全局无条件缓存全部路由
 
 **扩展插槽注册表 (Extension Slot Registry)**:
-仅在登录方式页签（`login-tab`，无多模式扩展时零渲染）、登录页扩展区（`login-extra`）、登录认证挑战（`login-challenge`，仅当后端登录响应触发二阶段挑战时按需懒加载原地接管登录表单区）、顶栏右侧（`header-right`）与个人中心页签（`profile-tab`）五处核心壳位按需异步挂载扩展组件的轻量注册边界，显隐受后端已启用扩展能力驱动且严禁核心源码静态导入具体扩展。
+仅在登录方式页签（`login-tab`，无多模式扩展时零渲染）、登录页扩展区（`login-extra`）、登录认证挑战（`login-challenge`，仅当后端登录响应触发二阶段挑战时按需懒加载原地接管登录表单区）、顶栏右侧（`header-right`）、个人中心页签（`profile-tab`）与操作审计详情抽屉（`oper-log-detail`，仅当扩展启用且具备对应只读权限、`traceId` 非空时按需静默加载）六处核心壳位按需异步挂载扩展组件的轻量注册边界，显隐受后端已启用扩展能力驱动且严禁核心源码静态导入具体扩展。
 _Avoid_: 在公共导出桶静态引入扩展模块，或在页面模板中堆砌业务分支代码
 
 **登录扩展覆盖层 (Login Extension Overlay)**:
