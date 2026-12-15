@@ -82,8 +82,12 @@ describe('router & guards', () => {
 
   it('validates redirect targets strictly to block open redirects', () => {
     expect(sanitizeRedirectTarget('/system/user?page=2')).toBe('/system/user?page=2');
+    expect(sanitizeRedirectTarget('/sso/consent?auth_req_id=req1')).toBe(
+      '/sso/consent?auth_req_id=req1',
+    );
     expect(sanitizeRedirectTarget('/profile#pwd')).toBe('/profile#pwd');
     expect(sanitizeRedirectTarget('https://evil.com')).toBeUndefined();
+    expect(sanitizeRedirectTarget('javascript:alert(1)')).toBeUndefined();
     expect(sanitizeRedirectTarget('//evil.com')).toBeUndefined();
     expect(sanitizeRedirectTarget('/\\evil.com')).toBeUndefined();
     expect(sanitizeRedirectTarget('/%2f%2fevil.com')).toBeUndefined();
@@ -694,5 +698,44 @@ describe('router & guards', () => {
     routesSpy.mockResolvedValueOnce(createSampleRoutes());
     await router.push('/login');
     expect(router.currentRoute.value.path).toBe('/dashboard');
+  });
+
+  it('exempts allowZeroMenuAuth routes (/sso/consent and /profile) for zero-menu SSO employees while preserving /403 isolation and preserving redirect query params (#258)', async () => {
+    const pinia = createPinia();
+    const router = createAppRouter(createMemoryHistory());
+    setupRouterGuards(router, pinia);
+
+    adminAuthManager.setToken('zero-menu-sso-token');
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(
+      createProfile({ roles: ['empty_role'], permissions: [], enabledExtensions: ['sso-server'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue([]);
+
+    // 1. 已登录零菜单员工访问 /login?redirect=/sso/consent?auth_req_id=req1 时完整保留查询参数
+    await router.push('/login?redirect=/sso/consent?auth_req_id=req1');
+    await router.isReady();
+    expect(router.currentRoute.value.path).toBe('/sso/consent');
+    expect(router.currentRoute.value.fullPath).toBe('/sso/consent?auth_req_id=req1');
+
+    // 2. 零菜单员工允许访问 /profile 个人中心自助管理已授权应用
+    await router.push('/profile');
+    expect(router.currentRoute.value.path).toBe('/profile');
+
+    // 3. 零菜单员工访问业务菜单路由或未豁免扩展路由仍拦截至 /403
+    await router.push('/system/user');
+    expect(router.currentRoute.value.path).toBe('/403');
+
+    // 4. 后端未启用 sso-server 时，零菜单访问 /sso/consent 仍拦截至 /403
+    const disabledPinia = createPinia();
+    const disabledRouter = createAppRouter(createMemoryHistory());
+    setupRouterGuards(disabledRouter, disabledPinia);
+    adminAuthManager.setToken('zero-menu-disabled-sso');
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createProfile({ roles: ['empty_role'], permissions: [], enabledExtensions: [] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce([]);
+    await disabledRouter.push('/sso/consent?auth_req_id=req1');
+    await disabledRouter.isReady();
+    expect(disabledRouter.currentRoute.value.path).toBe('/403');
   });
 });

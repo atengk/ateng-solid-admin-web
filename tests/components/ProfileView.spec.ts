@@ -757,4 +757,69 @@ describe('ProfileView (/profile)', () => {
     await flushPromises();
     expect(deepWrapper.find('[data-testid="ext-profile-social-panel"]').exists()).toBe(true);
   });
+
+  it('allows allowZeroMenuAuth profile-tab slot for zero-menu users while blocking standard extension profile tabs (#258)', async () => {
+    const zeroAllowedLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'ZeroMenuSsoGrantsStub',
+        template: '<div data-testid="ext-profile-sso-zero-stub">zero-menu-grants</div>',
+      }),
+    }));
+    const normalSlotLoader = vi.fn(async () => ({
+      default: defineComponent({
+        name: 'NormalProfileStub',
+        template: '<div data-testid="ext-profile-normal-stub">normal</div>',
+      }),
+    }));
+
+    solidSlotRegistry.registerModule({
+      id: 'sso-zero-slot',
+      slots: [
+        {
+          target: 'profile-tab',
+          key: 'sso-grants-zero',
+          label: '已授权应用',
+          order: 30,
+          allowZeroMenuAuth: true,
+          isAvailable: ctx => ctx.hasExtension('sso-zero-slot'),
+          loader: zeroAllowedLoader,
+        },
+        {
+          target: 'profile-tab',
+          key: 'normal-only',
+          label: '仅菜单用户可见',
+          order: 40,
+          isAvailable: ctx => ctx.hasExtension('sso-zero-slot'),
+          loader: normalSlotLoader,
+        },
+      ],
+    });
+
+    const router = createProfileRouter();
+    await router.push('/profile');
+    await router.isReady();
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValueOnce(
+      createAuthProfile({ roles: ['empty_role'], permissions: [], enabledExtensions: ['sso-zero-slot'] }),
+    );
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValueOnce([]);
+    vi.spyOn(authApi, 'getPersonalProfile').mockResolvedValueOnce(createPersonalProfile());
+    await useAuthStore().fetchUserInfo();
+    await usePermissionStore().buildRoutes(router);
+
+    const wrapper = trackWrapper(
+      mount(ProfileView, {
+        global: { plugins: [pinia, router, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    expect(wrapper.find('#tab-sso-grants-zero').exists()).toBe(true);
+    expect(wrapper.find('#tab-normal-only').exists()).toBe(false);
+    expect(normalSlotLoader).not.toHaveBeenCalled();
+
+    await wrapper.find('#tab-sso-grants-zero').trigger('click');
+    await flushPromises();
+    expect(zeroAllowedLoader).toHaveBeenCalledTimes(1);
+    expect(wrapper.find('[data-testid="ext-profile-sso-zero-stub"]').exists()).toBe(true);
+  });
 });

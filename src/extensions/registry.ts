@@ -71,6 +71,7 @@ function normalizeSlots(rawSlots: unknown): SolidExtensionSlot[] {
           : DEFAULT_SLOT_ORDER,
       loader: slot.loader,
       isAvailable: typeof slot.isAvailable === 'function' ? slot.isAvailable : undefined,
+      allowZeroMenuAuth: slot.allowZeroMenuAuth === true ? true : undefined,
     });
   }
 
@@ -232,6 +233,12 @@ export function createSolidSlotRegistry(initialDescriptors: readonly SolidModule
         if (slot.target !== target) {
           continue;
         }
+        if (
+          context.zeroMenuRestricted &&
+          !(target === 'profile-tab' && slot.allowZeroMenuAuth === true)
+        ) {
+          continue;
+        }
         if (!safeEvaluateAvailability(mod.id, slot.key, slot.isAvailable, context)) {
           continue;
         }
@@ -243,6 +250,7 @@ export function createSolidSlotRegistry(initialDescriptors: readonly SolidModule
           order: slot.order ?? DEFAULT_SLOT_ORDER,
           loader: slot.loader,
           isAvailable: slot.isAvailable,
+          allowZeroMenuAuth: slot.allowZeroMenuAuth,
         });
       }
     }

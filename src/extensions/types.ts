@@ -83,6 +83,10 @@ export interface SolidSlotContext {
    */
   permissions: readonly string[];
   /**
+   * 当前是否处于已登录但未分配任何后台菜单的零菜单受限态
+   */
+  zeroMenuRestricted?: boolean;
+  /**
    * 判断指定扩展是否在当前上下文启用
    */
   hasExtension: (extensionId: string) => boolean;
@@ -121,9 +125,13 @@ export interface SolidExtensionSlot {
    */
   loader: SolidSlotLoader;
   /**
-   * 可选二级可见性裁决回调（在后端启用基础上补充角色/权限等约束）
+   * 可选二级可用性裁决回调（在后端启用基础上补充角色/权限等约束）
    */
   isAvailable?: (context: SolidSlotContext) => boolean;
+  /**
+   * 是否允许零菜单受限账号在 `/profile` 的 `profile-tab` 壳位渲染（缺省 false）
+   */
+  allowZeroMenuAuth?: boolean;
 }
 
 /**
@@ -184,6 +192,10 @@ export interface ResolvedExtensionSlot {
    * 可选二级可用性判定回调
    */
   isAvailable?: (context: SolidSlotContext) => boolean;
+  /**
+   * 是否允许零菜单受限账号在 `profile-tab` 壳位渲染
+   */
+  allowZeroMenuAuth?: boolean;
 }
 
 /**

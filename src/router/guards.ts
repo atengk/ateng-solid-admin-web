@@ -1,5 +1,6 @@
 import type { Pinia } from 'pinia';
 import type { RouteLocationRaw, Router } from 'vue-router';
+import { sanitizeRedirectTarget as sanitizeCoreRedirectTarget } from '@atengk/core';
 import { AtengLoadingBar } from '@atengk/element-plus';
 import { ANONYMOUS_WHITELIST_PATHS, STATIC_BUSINESS_PATHS } from '@/router/routes';
 import { useAuthStore } from '@/stores/auth';
@@ -9,6 +10,7 @@ import { awaitAllSettledRequests, isInvalidTenantSwitchError } from '@/utils/htt
 
 const REJECTED_REDIRECT_PREFIXES = ['/login', '/403', '/404'];
 const SAFE_HOST_BASE = 'http://localhost';
+const INVALID_REDIRECT_SENTINEL = '__SOLID_INVALID_REDIRECT__';
 
 function tryDecodeRecursively(raw: string, maxRounds = 2): string | undefined {
   let current = raw;
@@ -26,18 +28,8 @@ function tryDecodeRecursively(raw: string, maxRounds = 2): string | undefined {
   return current;
 }
 
-function hasUnsafeControlOrSlash(candidate: string): boolean {
-  if (!candidate.startsWith('/')) {
-    return true;
-  }
-  if (candidate.startsWith('//') || candidate.startsWith('/\\') || candidate.includes('\\')) {
-    return true;
-  }
-  return /[\r\n\t\0]/.test(candidate);
-}
-
 /**
- * 校验登录或会话回跳的 redirect 参数，严格限制为站内单斜杠相对路径，阻断 Open Redirect 漏洞。
+ * 校验登录或会话回跳的 redirect 参数，统一委托 `@atengk/core` `sanitizeRedirectTarget` 并叠加二次解码路径守卫，阻断 Open Redirect 漏洞。
  *
  * @param rawRedirect 路由 Query 中的原始 redirect 值
  * @returns 校验合法的站内相对路径（保留查询串与哈希）；非法、外链或命中登录/错误页时返回 undefined
@@ -46,26 +38,29 @@ function hasUnsafeControlOrSlash(candidate: string): boolean {
  */
 export function sanitizeRedirectTarget(rawRedirect: unknown): string | undefined {
   const candidate = Array.isArray(rawRedirect) ? rawRedirect[0] : rawRedirect;
-  if (typeof candidate !== 'string') {
-    return undefined;
-  }
-  const trimmed = candidate.trim();
-  if (!trimmed || hasUnsafeControlOrSlash(trimmed)) {
+  if (typeof candidate !== 'string' || !candidate.trim()) {
     return undefined;
   }
 
-  const decoded = tryDecodeRecursively(trimmed);
-  if (!decoded || hasUnsafeControlOrSlash(decoded)) {
+  const sanitized = sanitizeCoreRedirectTarget(candidate, INVALID_REDIRECT_SENTINEL);
+  if (sanitized === INVALID_REDIRECT_SENTINEL || !sanitized.startsWith('/')) {
     return undefined;
   }
 
   try {
-    const parsed = new URL(trimmed, SAFE_HOST_BASE);
+    const parsed = new URL(sanitized, SAFE_HOST_BASE);
     if (parsed.origin !== SAFE_HOST_BASE) {
       return undefined;
     }
     const decodedPathname = tryDecodeRecursively(parsed.pathname);
-    if (!decodedPathname || hasUnsafeControlOrSlash(decodedPathname)) {
+    if (!decodedPathname) {
+      return undefined;
+    }
+    const recheckedPathname = sanitizeCoreRedirectTarget(
+      decodedPathname,
+      INVALID_REDIRECT_SENTINEL,
+    );
+    if (recheckedPathname === INVALID_REDIRECT_SENTINEL || !recheckedPathname.startsWith('/')) {
       return undefined;
     }
     if (/^\/[a-z][a-z0-9+.-]*:/i.test(decodedPathname)) {
@@ -77,7 +72,7 @@ export function sanitizeRedirectTarget(rawRedirect: unknown): string | undefined
     if (isRejectedPage) {
       return undefined;
     }
-    return trimmed;
+    return sanitized;
   } catch {
     return undefined;
   }
@@ -233,9 +228,11 @@ export function setupRouterGuards(router: Router, pinia: Pinia): () => void {
       return resolveAuthenticatedRedirectTarget(to.query.redirect, permissionStore);
     }
 
-    // 5. 零菜单保护：无任何可用动态菜单时访问未命中路径或非公开扩展路由统一引导至 /403（附退出出口）
+    // 5. 零菜单保护：仅豁免显式声明 allowZeroMenuAuth 或 /profile，其余未命中路径或未豁免扩展路由统一引导至 /403（附双安全出口）
+    const isZeroMenuAllowed = to.meta.allowZeroMenuAuth === true || to.path === '/profile';
     if (
       !permissionStore.hasAccessibleMenus &&
+      !isZeroMenuAllowed &&
       (to.name === 'NotFound' || (Boolean(to.meta.extensionId) && !to.meta.extensionPublic))
     ) {
       return '/403';

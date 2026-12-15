@@ -105,6 +105,20 @@ export default defineConfig(({ mode }) => {
       timeout: 60_000,
       proxyTimeout: 60_000,
     },
+    // === EXT:SSO_SERVER_PROXY:START ===
+    '/.well-known': {
+      target: proxyTarget,
+      changeOrigin: proxyChangeOrigin,
+      timeout: 30_000,
+      proxyTimeout: 30_000,
+    },
+    '/oauth2': {
+      target: proxyTarget,
+      changeOrigin: proxyChangeOrigin,
+      timeout: 30_000,
+      proxyTimeout: 30_000,
+    },
+    // === EXT:SSO_SERVER_PROXY:END ===
     // === EXT:OPENAPI_PROXY:START ===
     '/swagger-ui': {
       target: proxyTarget,

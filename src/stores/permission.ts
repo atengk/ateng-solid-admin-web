@@ -169,7 +169,7 @@ export const usePermissionStore = defineStore('permission', () => {
   }
 
   /**
-   * 按后端已启用扩展清单同步挂载或卸载扩展受保护静态路由（严格服从零菜单账户隔离）。
+   * 按后端已启用扩展清单同步挂载或卸载扩展受保护静态路由（零菜单账号仅放行显式声明 allowZeroMenuAuth 的极简自管理路由）。
    *
    * @param router Vue Router 实例
    * @param enabledExtensions 后端返回的已启用扩展唯一标识列表
@@ -179,13 +179,15 @@ export const usePermissionStore = defineStore('permission', () => {
     enabledExtensions?: readonly string[],
   ): void {
     unregisterExtensionRoutes(router);
-    // 零菜单受限账号严禁越权挂载任何后台扩展静态路由
-    if (!router || !hasAccessibleMenus.value) {
+    if (!router) {
       return;
     }
 
     const parentName = router.hasRoute('RootLayout') ? 'RootLayout' : undefined;
-    const routes = solidSlotRegistry.getProtectedRoutes(enabledExtensions);
+    const candidateRoutes = solidSlotRegistry.getProtectedRoutes(enabledExtensions);
+    const routes = hasAccessibleMenus.value
+      ? candidateRoutes
+      : candidateRoutes.filter(route => route.meta?.allowZeroMenuAuth === true);
     const addedNames: string[] = [];
     const addedPaths: string[] = [];
 

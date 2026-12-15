@@ -30,13 +30,17 @@ const description = computed<string>(() => {
     return '当前访问受限或登录状态未建立，请登录后再试。';
   }
   if (isZeroMenuAuthenticated.value) {
-    return '当前账号尚未分配任何可用功能菜单，请联系管理员授权或退出切换其他账号。';
+    return '当前账号尚未分配任何后台管理菜单，您可以前往个人中心管理个人资料与已授权应用，或退出切换其他账号。';
   }
   return '抱歉，您暂无访问该页面或资源的权限，如需开通请联系系统管理员。';
 });
 
 async function handleBackHome(): Promise<void> {
   await router.replace(ADMIN_HOME_PATH);
+}
+
+async function handleGoProfile(): Promise<void> {
+  await router.replace('/profile');
 }
 
 function handleGoBack(): void {
@@ -64,7 +68,7 @@ async function handleLogout(): Promise<void> {
         <el-button type="primary" data-testid="forbidden-logout-btn" @click="handleLogout">
           退出登录
         </el-button>
-        <el-button data-testid="forbidden-home-btn" @click="handleBackHome"> 返回工作台 </el-button>
+        <el-button data-testid="forbidden-profile-btn" @click="handleGoProfile"> 个人中心 </el-button>
       </template>
 
       <template v-else-if="authStore.isAuthenticated">

@@ -391,4 +391,39 @@ describe('usePermissionStore', () => {
 
     store.resetRoutes(router);
   });
+
+  it('mounts only allowZeroMenuAuth extension protectedRoutes when user has zero menus (#258)', async () => {
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue([]);
+    solidSlotRegistry.registerModule({
+      id: 'sso-zero-test',
+      protectedRoutes: [
+        {
+          path: '/sso/consent-zero-test',
+          name: 'ExtSsoConsentZeroTest',
+          component: defineComponent({ name: 'ExtSsoConsentZeroTest', template: '<div>consent</div>' }),
+          meta: { hidden: true, noLayout: true, requiresAuth: true, allowZeroMenuAuth: true },
+        },
+        {
+          path: '/ext/sso/admin-only-test',
+          name: 'ExtSsoAdminOnlyTest',
+          component: defineComponent({ name: 'ExtSsoAdminOnlyTest', template: '<div>admin</div>' }),
+        },
+      ],
+    });
+
+    const store = usePermissionStore();
+    const router = createTestRouter();
+    await store.buildRoutes(router);
+    store.syncExtensionProtectedRoutes(router, ['sso-zero-test']);
+
+    expect(store.hasAccessibleMenus).toBe(false);
+    expect(router.hasRoute('ExtSsoConsentZeroTest')).toBe(true);
+    expect(router.hasRoute('ExtSsoAdminOnlyTest')).toBe(false);
+    expect(store.hasMenuPath('/sso/consent-zero-test')).toBe(true);
+    expect(store.hasMenuPath('/ext/sso/admin-only-test')).toBe(false);
+
+    store.resetRoutes(router);
+    expect(router.hasRoute('ExtSsoConsentZeroTest')).toBe(false);
+    expect(store.hasMenuPath('/sso/consent-zero-test')).toBe(false);
+  });
 });

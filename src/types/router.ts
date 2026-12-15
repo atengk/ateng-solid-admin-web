@@ -162,5 +162,9 @@ declare module 'vue-router' {
      * 允许访问该路由的角色编码集合（缺省不限制；命中任一即可放行）
      */
     roles?: readonly string[];
+    /**
+     * 是否允许已登录的零菜单受限账号访问（严格仅用于 `/sso/consent` 与 `/profile`）
+     */
+    allowZeroMenuAuth?: boolean;
   }
 }

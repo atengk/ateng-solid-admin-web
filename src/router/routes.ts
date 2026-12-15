@@ -57,6 +57,7 @@ export const staticRoutes: RouteRecordRaw[] = [
           hidden: true,
           keepAlive: true,
           requiresAuth: true,
+          allowZeroMenuAuth: true,
         },
       },
     ],

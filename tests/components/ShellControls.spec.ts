@@ -324,7 +324,13 @@ describe('Shell Controls & Error Views', () => {
     await flushPromises();
 
     const logoutBtn = forbiddenWrapper.find('[data-testid="forbidden-logout-btn"]');
+    const profileBtn = forbiddenWrapper.find('[data-testid="forbidden-profile-btn"]');
     expect(logoutBtn.exists()).toBe(true);
+    expect(profileBtn.exists()).toBe(true);
+    await profileBtn.trigger('click');
+    await flushPromises();
+    expect(router.currentRoute.value.path).toBe('/profile');
+    await router.push('/403');
     await logoutBtn.trigger('click');
     expect(logoutSpy).toHaveBeenCalledTimes(1);
 

@@ -47,14 +47,13 @@ export function useExtensionSlotContext(
       };
     }
 
-    const restrictedZeroMenu =
+    const hydrationPending =
       !authStore.isAuthenticated ||
       !authStore.isInitialized ||
       tenantStore.switching ||
-      !permissionStore.routesLoaded ||
-      !permissionStore.hasAccessibleMenus;
+      !permissionStore.routesLoaded;
 
-    if (restrictedZeroMenu) {
+    if (hydrationPending) {
       return {
         enabledExtensions: [],
         loginExtensionMetadata: {},
@@ -62,7 +61,23 @@ export function useExtensionSlotContext(
         tenantEnabled: authStore.tenantEnabled,
         roles: [],
         permissions: [],
+        zeroMenuRestricted: true,
         hasExtension: () => false,
+        hasRole: () => false,
+        hasPermission: () => false,
+      };
+    }
+
+    if (!permissionStore.hasAccessibleMenus) {
+      return {
+        enabledExtensions: authStore.enabledExtensions,
+        loginExtensionMetadata: {},
+        enabledGrantTypes: authStore.enabledGrantTypes,
+        tenantEnabled: authStore.tenantEnabled,
+        roles: [],
+        permissions: [],
+        zeroMenuRestricted: true,
+        hasExtension: extensionId => authStore.hasExtension(extensionId),
         hasRole: () => false,
         hasPermission: () => false,
       };
@@ -75,6 +90,7 @@ export function useExtensionSlotContext(
       tenantEnabled: authStore.tenantEnabled,
       roles: authStore.roles,
       permissions: authStore.permissions,
+      zeroMenuRestricted: false,
       hasExtension: extensionId => authStore.hasExtension(extensionId),
       hasRole: (role, matchMode) => authStore.hasRole(role, matchMode),
       hasPermission: (code, matchMode) => authStore.hasPermission(code, matchMode),
