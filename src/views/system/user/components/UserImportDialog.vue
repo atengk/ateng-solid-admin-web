@@ -516,13 +516,13 @@ function handleFeedbackDownloadError(error: unknown): void {
 }
 
 .import-native-progress::-webkit-progress-value {
-  background-color: var(--solid-brand);
+  background-color: var(--solid-primary);
   border-radius: 9999px;
   transition: inline-size 0.2s ease;
 }
 
 .import-native-progress::-moz-progress-bar {
-  background-color: var(--solid-brand);
+  background-color: var(--solid-primary);
   border-radius: 9999px;
   transition: inline-size 0.2s ease;
 }

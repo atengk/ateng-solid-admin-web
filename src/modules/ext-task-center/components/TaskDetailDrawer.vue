@@ -347,6 +347,7 @@ watch(
           </div>
           <progress
             class="task-native-progress"
+            :data-status="detail.status"
             max="100"
             :value="detail.status === 'PENDING' ? undefined : clampTaskProgress(detail.progress)"
             :aria-label="`${detail.taskName} 执行进度 ${clampTaskProgress(detail.progress)}%`"
@@ -501,6 +502,10 @@ watch(
 
 <style scoped>
 .task-native-progress {
+  --task-progress-fill: var(--solid-primary);
+  --task-indeterminate-size: 32%;
+  --task-indeterminate-duration: 1.5s;
+  --task-progress-animation: revert-rule;
   appearance: none;
   border: 0 solid;
   border-radius: 9999px;
@@ -508,9 +513,32 @@ watch(
   block-size: 6px;
   overflow: clip;
   background-color: var(--solid-border);
+  box-shadow: inset 0 1px 1px rgb(15 23 42 / 0.06);
   container-type: inline-size;
-  --task-indeterminate-size: 32%;
-  --task-indeterminate-duration: 1.5s;
+}
+
+.task-native-progress[data-status='SUCCESS'] {
+  --task-progress-fill: var(--solid-success);
+}
+
+.task-native-progress[data-status='PARTIAL_SUCCESS'] {
+  --task-progress-fill: var(--solid-warning);
+}
+
+.task-native-progress[data-status='FAILED'] {
+  --task-progress-fill: var(--solid-danger);
+}
+
+.task-native-progress[data-status='CANCELLED'] {
+  --task-progress-fill: var(--solid-info);
+}
+
+.task-native-progress:indeterminate {
+  --task-progress-animation: task-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
+}
+
+.task-native-progress:indeterminate:dir(rtl) {
+  --task-progress-animation: task-progress-indeterminate var(--task-indeterminate-duration) infinite linear reverse;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -524,23 +552,17 @@ watch(
 }
 
 .task-native-progress::-webkit-progress-value {
-  background-color: var(--solid-brand);
+  background-color: var(--task-progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.25s ease;
+  animation: var(--task-progress-animation, revert-rule);
 }
 
 .task-native-progress::-moz-progress-bar {
-  background-color: var(--solid-brand);
+  background-color: var(--task-progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.25s ease;
-}
-
-.task-native-progress:indeterminate::-webkit-progress-value {
-  animation: task-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
-}
-
-.task-native-progress:indeterminate::-moz-progress-bar {
-  animation: task-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
+  animation: var(--task-progress-animation, revert-rule);
 }
 
 @keyframes task-progress-indeterminate {

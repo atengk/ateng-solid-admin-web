@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElBadge, ElButton, ElDrawer, ElEmpty, ElIcon, ElMessage, ElSkeleton, ElTag } from 'element-plus';
-import { Download, List, Refresh, RefreshRight, Right } from '@element-plus/icons-vue';
+import { Download, Refresh, RefreshRight, Right, TakeawayBox } from '@element-plus/icons-vue';
 import type { SolidSlotContext } from '@/extensions/types';
 import { runConfirmedAction } from '@/composables/useConfirmAction';
 import { useAuthStore } from '@/stores/auth';
@@ -154,7 +154,7 @@ watch(drawerVisible, opened => {
         :max="99"
         :hidden="runningCount <= 0"
       >
-        <el-icon :size="16"><List /></el-icon>
+        <el-icon :size="17"><TakeawayBox /></el-icon>
       </el-badge>
     </button>
 
@@ -240,6 +240,7 @@ watch(drawerVisible, opened => {
             </div>
             <progress
               class="drawer-task-progress"
+              :data-status="item.status"
               max="100"
               :value="item.status === 'PENDING' ? undefined : clampTaskProgress(item.progress)"
               :aria-label="`${item.taskName} 进度 ${clampTaskProgress(item.progress)}%`"
@@ -341,16 +342,43 @@ watch(drawerVisible, opened => {
 }
 
 .drawer-task-progress {
+  --task-progress-fill: var(--solid-primary);
+  --task-indeterminate-size: 32%;
+  --task-indeterminate-duration: 1.5s;
+  --task-progress-animation: revert-rule;
   appearance: none;
   border: 0 solid;
   border-radius: 9999px;
   inline-size: 100%;
-  block-size: 5px;
+  block-size: 6px;
   overflow: clip;
   background-color: var(--solid-border);
+  box-shadow: inset 0 1px 1px rgb(15 23 42 / 0.06);
   container-type: inline-size;
-  --task-indeterminate-size: 32%;
-  --task-indeterminate-duration: 1.5s;
+}
+
+.drawer-task-progress[data-status='SUCCESS'] {
+  --task-progress-fill: var(--solid-success);
+}
+
+.drawer-task-progress[data-status='PARTIAL_SUCCESS'] {
+  --task-progress-fill: var(--solid-warning);
+}
+
+.drawer-task-progress[data-status='FAILED'] {
+  --task-progress-fill: var(--solid-danger);
+}
+
+.drawer-task-progress[data-status='CANCELLED'] {
+  --task-progress-fill: var(--solid-info);
+}
+
+.drawer-task-progress:indeterminate {
+  --task-progress-animation: drawer-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
+}
+
+.drawer-task-progress:indeterminate:dir(rtl) {
+  --task-progress-animation: drawer-progress-indeterminate var(--task-indeterminate-duration) infinite linear reverse;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -364,23 +392,17 @@ watch(drawerVisible, opened => {
 }
 
 .drawer-task-progress::-webkit-progress-value {
-  background-color: var(--solid-brand);
+  background-color: var(--task-progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.25s ease;
+  animation: var(--task-progress-animation, revert-rule);
 }
 
 .drawer-task-progress::-moz-progress-bar {
-  background-color: var(--solid-brand);
+  background-color: var(--task-progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.25s ease;
-}
-
-.drawer-task-progress:indeterminate::-webkit-progress-value {
-  animation: drawer-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
-}
-
-.drawer-task-progress:indeterminate::-moz-progress-bar {
-  animation: drawer-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
+  animation: var(--task-progress-animation, revert-rule);
 }
 
 @keyframes drawer-progress-indeterminate {

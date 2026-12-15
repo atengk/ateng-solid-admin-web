@@ -273,7 +273,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="taskType" label="类型" width="92" align="center">
+      <el-table-column prop="taskType" label="类型" width="120" align="center">
         <template #default="{ row }">
           <el-tag size="small" :type="resolveTaskTypeMeta(asTaskRow(row).taskType).tagType">
             {{ resolveTaskTypeMeta(asTaskRow(row).taskType).label }}
@@ -286,6 +286,7 @@ defineExpose({
           <div class="flex items-center gap-2">
             <progress
               class="table-task-progress"
+              :data-status="asTaskRow(row).status"
               max="100"
               :value="
                 asTaskRow(row).status === 'PENDING'
@@ -313,7 +314,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="status" label="状态" width="96" align="center">
+      <el-table-column prop="status" label="状态" width="104" align="center">
         <template #default="{ row }">
           <el-tag size="small" :type="resolveTaskStatusMeta(asTaskRow(row).status).tagType">
             {{ resolveTaskStatusMeta(asTaskRow(row).status).label }}
@@ -404,17 +405,45 @@ defineExpose({
 }
 
 .table-task-progress {
+  --task-progress-fill: var(--solid-primary);
+  --task-indeterminate-size: 32%;
+  --task-indeterminate-duration: 1.5s;
+  --task-progress-animation: revert-rule;
   appearance: none;
   border: 0 solid;
   border-radius: 9999px;
-  flex: 1 1 auto;
+  flex: 1 1 0%;
+  min-inline-size: 0;
   inline-size: 100%;
-  block-size: 5px;
+  block-size: 6px;
   overflow: clip;
   background-color: var(--solid-border);
+  box-shadow: inset 0 1px 1px rgb(15 23 42 / 0.06);
   container-type: inline-size;
-  --task-indeterminate-size: 32%;
-  --task-indeterminate-duration: 1.5s;
+}
+
+.table-task-progress[data-status='SUCCESS'] {
+  --task-progress-fill: var(--solid-success);
+}
+
+.table-task-progress[data-status='PARTIAL_SUCCESS'] {
+  --task-progress-fill: var(--solid-warning);
+}
+
+.table-task-progress[data-status='FAILED'] {
+  --task-progress-fill: var(--solid-danger);
+}
+
+.table-task-progress[data-status='CANCELLED'] {
+  --task-progress-fill: var(--solid-info);
+}
+
+.table-task-progress:indeterminate {
+  --task-progress-animation: table-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
+}
+
+.table-task-progress:indeterminate:dir(rtl) {
+  --task-progress-animation: table-progress-indeterminate var(--task-indeterminate-duration) infinite linear reverse;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -428,23 +457,17 @@ defineExpose({
 }
 
 .table-task-progress::-webkit-progress-value {
-  background-color: var(--solid-brand);
+  background-color: var(--task-progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.25s ease;
+  animation: var(--task-progress-animation, revert-rule);
 }
 
 .table-task-progress::-moz-progress-bar {
-  background-color: var(--solid-brand);
+  background-color: var(--task-progress-fill);
   border-radius: 9999px;
   transition: inline-size 0.25s ease;
-}
-
-.table-task-progress:indeterminate::-webkit-progress-value {
-  animation: table-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
-}
-
-.table-task-progress:indeterminate::-moz-progress-bar {
-  animation: table-progress-indeterminate var(--task-indeterminate-duration) infinite linear;
+  animation: var(--task-progress-animation, revert-rule);
 }
 
 @keyframes table-progress-indeterminate {
