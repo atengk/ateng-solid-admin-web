@@ -5,6 +5,42 @@ import { getDictDataByType, type DictDataVO } from '@/api/system/dict';
 
 const VALID_TAG_TYPES = new Set(['primary', 'success', 'warning', 'danger', 'info']);
 
+type SemanticTagType = 'primary' | 'success' | 'warning' | 'danger' | 'info';
+
+const STATIC_ENUM_TAG_TYPE_FALLBACKS: Readonly<
+  Record<string, Readonly<Record<string, SemanticTagType>>>
+> = {
+  commonStatus: {
+    '0': 'success',
+    '1': 'danger',
+  },
+  configType: {
+    Y: 'primary',
+    N: 'info',
+  },
+  logStatus: {
+    '0': 'success',
+    '1': 'danger',
+  },
+  visibleStatus: {
+    '0': 'success',
+    '1': 'info',
+  },
+  operateType: {
+    '0': 'info',
+    '1': 'success',
+    '2': 'warning',
+    '3': 'danger',
+    '4': 'info',
+    '5': 'primary',
+    '6': 'primary',
+    '7': 'success',
+    '8': 'info',
+    '9': 'success',
+    '10': 'danger',
+  },
+};
+
 /**
  * 归一化后端或字典明细的 Tag 语义色彩，剔除 `'default'`、空白及非法值。
  *
@@ -35,8 +71,11 @@ function readExtraString(
   return typeof val === 'string' && val.trim() ? val.trim() : undefined;
 }
 
-function mapOptionItemToDictItem(item: OptionItem): DictItem {
-  const rawTag = readExtraString(item.extra, 'tagType') ?? readExtraString(item.extra, 'listClass');
+function mapOptionItemToDictItem(item: OptionItem, enumCode: string): DictItem {
+  const rawTag =
+    readExtraString(item.extra, 'tagType') ??
+    readExtraString(item.extra, 'listClass') ??
+    STATIC_ENUM_TAG_TYPE_FALLBACKS[enumCode]?.[String(item.code)];
   const cssClass = readExtraString(item.extra, 'cssClass');
   return {
     label: item.label,
@@ -67,7 +106,7 @@ async function loadSingleDictOrEnum(code: string): Promise<DictItem[]> {
   }
   if (isStaticEnumCode(trimmed)) {
     const options = await getEnumByName(trimmed);
-    return options.map(mapOptionItemToDictItem);
+    return options.map(item => mapOptionItemToDictItem(item, trimmed));
   }
   const dictItems = await getDictDataByType(trimmed);
   return dictItems.map(mapDictDataToDictItem);
@@ -98,7 +137,7 @@ async function loadBatchDictOrEnum(codes: string[]): Promise<Record<string, Dict
       const batchMap = await getEnumsBatch(enumCodes);
       for (const enumCode of enumCodes) {
         const rawList = batchMap[enumCode] ?? [];
-        result[enumCode] = rawList.map(mapOptionItemToDictItem);
+        result[enumCode] = rawList.map(item => mapOptionItemToDictItem(item, enumCode));
       }
     })(),
     ...dictCodes.map(async dictCode => {

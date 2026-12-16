@@ -11,7 +11,7 @@ import {
   ElTableColumn,
   ElTag,
 } from 'element-plus';
-import { Plus, Promotion, Refresh } from '@element-plus/icons-vue';
+import { Plus, Promotion } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengTable,
@@ -258,7 +258,6 @@ async function handleDeleteTemplate(row: MessageTemplatePageItemVO): Promise<voi
         >
           新建模板
         </el-button>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="模板 ID" width="176" show-overflow-tooltip>

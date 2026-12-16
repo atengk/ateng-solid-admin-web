@@ -311,14 +311,14 @@ onMounted(() => {
         </AtengQueryForm>
       </template>
 
-      <el-table-column prop="title" label="流程标题" min-width="240" show-overflow-tooltip />
-      <el-table-column prop="processKey" label="流程编码" width="160" show-overflow-tooltip>
+      <el-table-column prop="title" label="流程标题" min-width="220" show-overflow-tooltip />
+      <el-table-column prop="processKey" label="流程编码" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono text-xs">{{ asTaskRow(row).processKey }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="nodeName" label="当前节点" width="150" show-overflow-tooltip />
-      <el-table-column prop="starterName" label="发起人" width="120" />
+      <el-table-column prop="starterName" label="发起人" width="136" show-overflow-tooltip />
       <el-table-column prop="createTime" label="到达时间" width="170">
         <template #default="{ row }">
           <span class="tabular-nums text-xs">{{ asTaskRow(row).createTime || '-' }}</span>
@@ -364,14 +364,14 @@ onMounted(() => {
 
       <el-table-column prop="title" label="流程标题" min-width="220" show-overflow-tooltip />
       <el-table-column prop="nodeName" label="办理节点" width="150" show-overflow-tooltip />
-      <el-table-column prop="status" label="结果" width="100">
+      <el-table-column prop="status" label="结果" width="104" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag :type="resolveTaskStatusMeta(asTaskRow(row).status).tagType" size="small">
             {{ asTaskRow(row).statusLabel || resolveTaskStatusMeta(asTaskRow(row).status).label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="starterName" label="发起人" width="120" />
+      <el-table-column prop="starterName" label="发起人" width="136" show-overflow-tooltip />
       <el-table-column prop="finishTime" label="办结时间" width="170">
         <template #default="{ row }">
           <span class="tabular-nums text-xs">{{ asTaskRow(row).finishTime || '-' }}</span>
@@ -434,8 +434,8 @@ onMounted(() => {
 
       <el-table-column type="selection" width="48" />
       <el-table-column prop="title" label="流程标题" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="senderName" label="抄送人" width="120" />
-      <el-table-column prop="readStatus" label="状态" width="90">
+      <el-table-column prop="senderName" label="抄送人" width="136" show-overflow-tooltip />
+      <el-table-column prop="readStatus" label="状态" width="96" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             :type="asCcRow(row).readStatus === 'UNREAD' ? 'warning' : 'info'"
@@ -497,7 +497,7 @@ onMounted(() => {
 
       <el-table-column prop="title" label="申请标题" min-width="220" show-overflow-tooltip />
       <el-table-column prop="processName" label="流程名称" width="160" show-overflow-tooltip />
-      <el-table-column prop="status" label="状态" width="100">
+      <el-table-column prop="status" label="状态" width="124" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag :type="resolveInstanceStatusMeta(asInstanceRow(row).status).tagType" size="small">
             {{

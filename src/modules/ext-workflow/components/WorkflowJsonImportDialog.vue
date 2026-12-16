@@ -6,9 +6,11 @@ import {
   ElDialog,
   ElForm,
   ElFormItem,
+  ElIcon,
   ElInput,
   ElMessage,
 } from 'element-plus';
+import { Document, UploadFilled } from '@element-plus/icons-vue';
 import { resolveContextualErrorMessage } from '@/utils/http';
 import { saveDefinitionDraft, validateDefinition } from '../api/workflow';
 import type { WorkflowValidationIssueVO } from '../api/types';
@@ -39,6 +41,35 @@ const saving = ref(false);
 const parseError = ref('');
 const validationIssues = ref<WorkflowValidationIssueVO[]>([]);
 const validatedOk = ref(false);
+const fileInputRef = ref<HTMLInputElement | null>(null);
+const selectedFileName = ref('');
+const selectedFileSize = ref(0);
+const isDragOver = ref(false);
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) {
+    return `${bytes} B`;
+  }
+  if (bytes < 1024 * 1024) {
+    return `${(bytes / 1024).toFixed(1)} KB`;
+  }
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function resetFileSelection(clearText = false): void {
+  selectedFileName.value = '';
+  selectedFileSize.value = 0;
+  isDragOver.value = false;
+  if (fileInputRef.value) {
+    fileInputRef.value.value = '';
+  }
+  if (clearText) {
+    rawJson.value = '';
+    parseError.value = '';
+    validationIssues.value = [];
+    validatedOk.value = false;
+  }
+}
 
 watch(
   () => props.modelValue,
@@ -50,16 +81,24 @@ watch(
       parseError.value = '';
       validationIssues.value = [];
       validatedOk.value = false;
+      resetFileSelection(false);
     }
   },
 );
 
-function handleFilePick(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) {
+function triggerFilePicker(): void {
+  fileInputRef.value?.click();
+}
+
+function loadJsonFile(file: File): void {
+  const isJsonLike =
+    file.name.toLowerCase().endsWith('.json') || file.type === 'application/json';
+  if (!isJsonLike) {
+    parseError.value = '仅支持导入 .json 格式的流程定义文件';
     return;
   }
+  selectedFileName.value = file.name;
+  selectedFileSize.value = file.size;
   const reader = new FileReader();
   reader.onload = () => {
     rawJson.value = String(reader.result ?? '');
@@ -79,7 +118,26 @@ function handleFilePick(event: Event): void {
     }
   };
   reader.readAsText(file, 'utf-8');
-  input.value = '';
+}
+
+function handleFilePick(event: Event): void {
+  const input = event.target as HTMLInputElement | null;
+  const file = input?.files?.[0];
+  if (!file) {
+    return;
+  }
+  loadJsonFile(file);
+  if (input) {
+    input.value = '';
+  }
+}
+
+function handleFileDrop(event: DragEvent): void {
+  isDragOver.value = false;
+  const file = event.dataTransfer?.files?.[0];
+  if (file) {
+    loadJsonFile(file);
+  }
 }
 
 async function runDryValidation(): Promise<boolean> {
@@ -168,17 +226,76 @@ async function handleImportSave(): Promise<void> {
     @update:model-value="val => emit('update:modelValue', val)"
   >
     <div class="space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <label class="text-xs text-ink-secondary" for="wf-json-import-file">
-          选择 .json 文件或直接粘贴定义 JSON（导入前自动执行服务端强校验）
-        </label>
-        <input
-          id="wf-json-import-file"
-          type="file"
-          accept=".json,application/json"
-          class="text-xs"
-          @change="handleFilePick"
-        />
+      <input
+        id="wf-json-import-file"
+        ref="fileInputRef"
+        data-testid="wf-json-import-file-input"
+        type="file"
+        accept=".json,application/json"
+        class="sr-only"
+        @change="handleFilePick"
+      />
+
+      <div
+        role="button"
+        tabindex="0"
+        data-testid="wf-json-import-dropzone"
+        class="box-border flex w-full cursor-pointer flex-col justify-center rounded-[var(--solid-radius-md)] border border-dashed px-4 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--solid-primary)]"
+        :class="
+          isDragOver
+            ? 'border-[var(--solid-primary)] bg-[var(--solid-primary-soft)]'
+            : 'border-border bg-surface-subtle hover:border-[var(--solid-primary)]'
+        "
+        @click="triggerFilePicker"
+        @keydown.enter.prevent="triggerFilePicker"
+        @keydown.space.prevent="triggerFilePicker"
+        @dragover.prevent="isDragOver = true"
+        @dragleave.prevent="isDragOver = false"
+        @drop.prevent="handleFileDrop"
+      >
+        <div
+          v-if="selectedFileName"
+          class="flex items-center justify-between gap-3"
+          @click.stop
+        >
+          <div class="flex min-w-0 items-center gap-2.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-[var(--solid-radius-sm)] bg-[var(--solid-primary-soft)] text-brand">
+              <el-icon :size="16"><Document /></el-icon>
+            </span>
+            <div class="min-w-0">
+              <div class="truncate font-mono-data text-xs font-medium text-ink">
+                {{ selectedFileName }}
+              </div>
+              <div class="text-[11px] text-ink-muted">
+                {{ formatFileSize(selectedFileSize) }} · 已载入下方 JSON 编辑区
+              </div>
+            </div>
+          </div>
+
+          <div class="flex shrink-0 items-center gap-1.5">
+            <el-button size="small" link type="primary" @click="triggerFilePicker">
+              重新选择
+            </el-button>
+            <el-button size="small" link type="info" @click="resetFileSelection(true)">
+              清空
+            </el-button>
+          </div>
+        </div>
+
+        <div v-else class="flex items-center gap-3">
+          <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--solid-radius-md)] bg-[var(--solid-primary-soft)] text-brand">
+            <el-icon :size="18"><UploadFilled /></el-icon>
+          </span>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium text-ink">
+              点击选择或拖拽 <span class="font-mono-data text-brand">.json</span> 文件到此处
+            </div>
+            <div class="text-[11px] text-ink-muted">
+              也可直接在下方粘贴标准定义 JSON（导入前自动执行服务端强校验）
+            </div>
+          </div>
+          <el-button size="small" plain @click.stop="triggerFilePicker">选择文件</el-button>
+        </div>
       </div>
 
       <el-form label-position="top">

@@ -196,4 +196,60 @@ describe('dual-track DictManager & tagType normalizer', () => {
     expect(DictManager.hasCache('visibleStatus')).toBe(true);
     expect(DictManager.getCache('visibleStatus')?.[0]?.label).toBe('显示');
   });
+
+  it('applies fallback semantic tagType for operateType and respects explicit backend overrides', async () => {
+    setupDictManager();
+    DictManager.clearCache('operateType');
+
+    const getSpy = vi.spyOn(adminHttpClient, 'get').mockImplementation(async (url: string) => {
+      if (url === '/admin/system/enums/operateType') {
+        return [
+          { code: 0, label: '其他', disabled: false },
+          { code: 1, label: '新增', disabled: false },
+          { code: 2, label: '修改', disabled: false },
+          { code: 3, label: '删除', disabled: false },
+          { code: 5, label: '导出', disabled: false },
+        ];
+      }
+      return [];
+    });
+    const postSpy = vi
+      .spyOn(adminHttpClient, 'post')
+      .mockImplementation(async (url: string, data?: unknown) => {
+        if (url === '/admin/system/enums/batch') {
+          expect(data).toEqual(['operateType']);
+          return {
+            operateType: [
+              { code: 1, label: '新增', disabled: false, extra: { tagType: 'primary' } },
+              { code: 2, label: '修改', disabled: false, extra: { listClass: 'default' } },
+              { code: 3, label: '删除', disabled: false },
+            ],
+          };
+        }
+        return {};
+      });
+
+    try {
+      const singleItems = await DictManager.loadDict('operateType');
+      expect(singleItems.map(item => ({ value: item.value, tagType: item.tagType }))).toEqual([
+        { value: 0, tagType: 'info' },
+        { value: 1, tagType: 'success' },
+        { value: 2, tagType: 'warning' },
+        { value: 3, tagType: 'danger' },
+        { value: 5, tagType: 'primary' },
+      ]);
+
+      DictManager.clearCache('operateType');
+      const batchMap = await DictManager.preload(['operateType']);
+      expect(batchMap.operateType?.map(item => ({ value: item.value, tagType: item.tagType }))).toEqual([
+        { value: 1, tagType: 'primary' },
+        { value: 2, tagType: undefined },
+        { value: 3, tagType: 'danger' },
+      ]);
+    } finally {
+      DictManager.clearCache('operateType');
+      getSpy.mockRestore();
+      postSpy.mockRestore();
+    }
+  });
 });

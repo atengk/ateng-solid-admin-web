@@ -629,7 +629,7 @@ async function handleBeforeConfirm(): Promise<boolean> {
           size="small"
           max-height="200"
         >
-          <el-table-column prop="receiverMasked" label="收件目标(脱敏)" min-width="130">
+          <el-table-column prop="receiverMasked" label="收件目标(脱敏)" min-width="130" show-overflow-tooltip>
             <template #default="{ row }">
               <span class="font-mono-data text-xs">{{ row.receiverMasked }}</span>
             </template>

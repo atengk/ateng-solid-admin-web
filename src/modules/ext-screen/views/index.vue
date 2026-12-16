@@ -15,7 +15,7 @@ import {
   ElTableColumn,
   ElTag,
 } from 'element-plus';
-import { ArrowDown, Plus, Refresh, Upload } from '@element-plus/icons-vue';
+import { ArrowDown, Plus, Upload } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengTable,
@@ -324,7 +324,6 @@ function handleMutated(): void {
         >
           导入 JSON
         </el-button>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="大屏 ID" min-width="168" show-overflow-tooltip>

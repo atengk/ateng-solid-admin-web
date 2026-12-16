@@ -103,12 +103,12 @@ watch(
             表单字段清单（共 {{ fieldEntries.length }} 项）
           </div>
           <el-table :data="fieldEntries" size="small" border>
-            <el-table-column prop="path" label="字段路径" min-width="180">
+            <el-table-column prop="path" label="字段路径" min-width="180" show-overflow-tooltip>
               <template #default="{ row }">
                 <span class="font-mono text-xs">{{ row.path }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="label" label="字段名称" min-width="160" />
+            <el-table-column prop="label" label="字段名称" min-width="160" show-overflow-tooltip />
             <el-table-column prop="type" label="控件类型" width="130">
               <template #default="{ row }">
                 <el-tag size="small" effect="plain">{{ row.type }}</el-tag>

@@ -274,14 +274,14 @@ watch(
         </div>
       </template>
 
-      <el-table-column prop="name" label="流程名称" min-width="180" show-overflow-tooltip />
-      <el-table-column prop="processKey" label="流程编码" width="160" show-overflow-tooltip>
+      <el-table-column prop="name" label="流程名称" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="processKey" label="流程编码" min-width="220" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono text-xs">{{ asDefRow(row).processKey }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="categoryLabel" label="分类" width="100" />
-      <el-table-column prop="status" label="状态" width="90">
+      <el-table-column prop="categoryLabel" label="分类" width="92" align="center" />
+      <el-table-column prop="status" label="状态" width="100" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag :type="resolveDefinitionStatusMeta(asDefRow(row).status).tagType" size="small">
             {{
@@ -291,14 +291,14 @@ watch(
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="publishedVersion" label="生效版本" width="95">
+      <el-table-column prop="publishedVersion" label="生效版本" width="88" align="center">
         <template #default="{ row }">
           <span class="font-mono text-xs tabular-nums">
             {{ asDefRow(row).publishedVersion ? `v${asDefRow(row).publishedVersion}` : '-' }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column prop="updateTime" label="更新时间" width="165">
+      <el-table-column prop="updateTime" label="更新时间" width="164">
         <template #default="{ row }">
           <span class="tabular-nums text-xs">{{ asDefRow(row).updateTime || '-' }}</span>
         </template>

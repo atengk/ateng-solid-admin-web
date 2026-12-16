@@ -11,7 +11,7 @@ import {
   ElTag,
   ElTooltip,
 } from 'element-plus';
-import { Plus, Refresh } from '@element-plus/icons-vue';
+import { Plus } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengTable,
@@ -341,7 +341,6 @@ async function handleDeleteWebhook(row: OpenWebhookVO): Promise<void> {
         >
           新建订阅
         </el-button>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="订阅 ID" width="176" show-overflow-tooltip>

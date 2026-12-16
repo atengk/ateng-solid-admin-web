@@ -39,6 +39,16 @@ import {
  */
 defineOptions({ name: 'SsoKeyTab' });
 
+const props = withDefaults(
+  defineProps<{
+    /** 是否处于窄屏堆叠布局（堆叠态交由外层页面主容器整页滚动，桌面态由当前页签内滚动）。 */
+    stacked?: boolean;
+  }>(),
+  {
+    stacked: false,
+  },
+);
+
 const appStore = useAppStore();
 const loading = ref<boolean>(false);
 const errorMessage = ref<string>('');
@@ -114,7 +124,12 @@ onMounted(() => {
 </script>
 
 <template>
-  <div data-testid="sso-key-tab" class="flex flex-col gap-3 pb-2">
+  <div
+    data-testid="sso-key-tab"
+    class="sso-key-tab"
+    :class="{ 'sso-key-tab--scrollable': !props.stacked }"
+  >
+    <div class="flex flex-col gap-3 pb-2">
     <!-- 顶部操作栏 -->
     <div
       class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--solid-radius-lg)] border border-border bg-surface px-4 py-3"
@@ -240,10 +255,10 @@ onMounted(() => {
 
       <!-- Discovery 端点清单与接入规范摘要 -->
       <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        <section class="flex flex-col gap-2.5 rounded-[var(--solid-radius-lg)] border border-border bg-surface p-4">
-          <div class="flex items-center justify-between gap-2">
+        <section class="flex min-w-0 flex-col gap-2.5 rounded-[var(--solid-radius-lg)] border border-border bg-surface p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <h2 class="m-0 text-sm font-semibold text-ink">OIDC Discovery 标准端点</h2>
-            <code v-if="overview.issuer" class="font-mono-data text-xs text-ink-secondary">
+            <code v-if="overview.issuer" class="font-mono-data min-w-0 break-all text-xs text-ink-secondary">
               {{ overview.issuer }}
             </code>
           </div>
@@ -286,7 +301,7 @@ onMounted(() => {
 
         <section
           data-testid="sso-key-jwks-preview"
-          class="flex flex-col gap-2 rounded-[var(--solid-radius-lg)] border border-border bg-surface p-4"
+          class="flex min-w-0 flex-col gap-2 rounded-[var(--solid-radius-lg)] border border-border bg-surface p-4"
         >
           <AtengCodeView
             :code="jwksDocument"
@@ -299,7 +314,17 @@ onMounted(() => {
         </section>
       </div>
     </template>
+    </div>
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.sso-key-tab--scrollable {
+  block-size: 100%;
+  min-block-size: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline-end: 4px;
+}
+</style>

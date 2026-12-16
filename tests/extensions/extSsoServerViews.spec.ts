@@ -26,6 +26,7 @@ import ProfileSsoGrantsTab from '@/modules/ext-sso-server/components/ProfileSsoG
 import SsoClientFormDrawer from '@/modules/ext-sso-server/components/SsoClientFormDrawer.vue';
 import SsoClientTab from '@/modules/ext-sso-server/components/SsoClientTab.vue';
 import SsoGrantTab from '@/modules/ext-sso-server/components/SsoGrantTab.vue';
+import SsoKeyTab from '@/modules/ext-sso-server/components/SsoKeyTab.vue';
 import {
   browserNavigation,
   buildClientIntegrationSnippet,
@@ -544,6 +545,9 @@ describe('ext-sso-server module, consent flow, 3-tab console & personal grants (
     await flushPromises();
 
     expect(fullWrapper.find('[data-testid="sso-key-tab"]').exists()).toBe(true);
+    expect(fullWrapper.find('[data-testid="sso-key-tab"]').classes()).toContain(
+      'sso-key-tab--scrollable',
+    );
     expect(fullWrapper.findComponent({ name: 'AtengCodeView' }).exists()).toBe(true);
     expect(fullWrapper.text()).toContain('kid-active-2026');
 
@@ -554,6 +558,17 @@ describe('ext-sso-server module, consent flow, 3-tab console & personal grants (
     await fullWrapper.find('[data-testid="sso-key-expire-btn-630002"]').trigger('click');
     await flushPromises();
     expect(postSpy).toHaveBeenCalledWith('/admin/ext/sso-server/keys/630002/expire');
+
+    const stackedKeyWrapper = trackWrapper(
+      mount(SsoKeyTab, {
+        props: { stacked: true },
+        global: { plugins: [pinia, ElementPlus, AtengElementPlus, atengVue] },
+      }),
+    );
+    await flushPromises();
+    expect(stackedKeyWrapper.find('[data-testid="sso-key-tab"]').classes()).not.toContain(
+      'sso-key-tab--scrollable',
+    );
   });
 
   it('enforces CONFIDENTIAL/PUBLIC constraints, shows AtengSecretOnceDialog & clears memory, integrates AtengCodeView without PKCE debugger, and manages grants', async () => {

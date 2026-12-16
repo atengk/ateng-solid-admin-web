@@ -15,6 +15,7 @@ import type { ProcessGraph, WorkflowInstanceDetailVO } from '@/modules/ext-workf
 import WorkflowEdgeFieldsPanel from '@/modules/ext-workflow/components/designer/WorkflowEdgeFieldsPanel.vue';
 import WorkflowFormStencil from '@/modules/ext-workflow/components/designer/WorkflowFormStencil.vue';
 import WorkflowInstanceDrawer from '@/modules/ext-workflow/components/WorkflowInstanceDrawer.vue';
+import WorkflowJsonImportDialog from '@/modules/ext-workflow/components/WorkflowJsonImportDialog.vue';
 import { uploadWorkflowAttachment } from '@/modules/ext-workflow/composables/useWorkflowAttachmentUpload';
 import { resetWorkflowRecipientsCache } from '@/modules/ext-workflow/composables/useWorkflowRecipients';
 import {
@@ -404,5 +405,29 @@ describe('ext-workflow adapters, designer guards & runtime views (#266)', () => 
     );
     expect(wrapper.find('[data-testid="reassign-task-btn-40001"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="terminate-instance-btn"]').exists()).toBe(true);
+  });
+
+  it('renders styled file dropzone in WorkflowJsonImportDialog instead of raw visible file input', async () => {
+    const dialogWrapper = trackWrapper(
+      mount(WorkflowJsonImportDialog, {
+        props: {
+          modelValue: true,
+        },
+        global: {
+          plugins: [pinia, ElementPlus, atengVue, AtengElementPlus],
+          stubs: {
+            ElDialog: { template: '<div><slot /><slot name="footer" /></div>' },
+          },
+        },
+      }),
+    );
+    await flushPromises();
+
+    const fileInput = dialogWrapper.find('[data-testid="wf-json-import-file-input"]');
+    const dropzone = dialogWrapper.find('[data-testid="wf-json-import-dropzone"]');
+    expect(fileInput.exists()).toBe(true);
+    expect(fileInput.classes()).toContain('sr-only');
+    expect(dropzone.exists()).toBe(true);
+    expect(dropzone.text()).toContain('选择文件');
   });
 });

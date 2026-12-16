@@ -13,7 +13,7 @@ import {
   ElTableColumn,
   ElTag,
 } from 'element-plus';
-import { Promotion, Refresh, RefreshRight, View } from '@element-plus/icons-vue';
+import { Promotion, RefreshRight, View } from '@element-plus/icons-vue';
 import {
   AtengDateRange,
   AtengDrawer,
@@ -268,7 +268,6 @@ defineExpose({
         >
           手动发信 / 试发
         </el-button>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="台账 ID" width="176" show-overflow-tooltip>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { ElButton, ElFormItem, ElInput, ElTableColumn, ElTag } from 'element-plus';
-import { Refresh } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengTable,
@@ -122,10 +121,6 @@ async function handleForceRevoke(row: SsoGrantVO): Promise<void> {
             />
           </el-form-item>
         </AtengQueryForm>
-      </template>
-
-      <template #toolbar-left>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="记录 ID" width="176" show-overflow-tooltip>

@@ -9,7 +9,7 @@ import {
   ElTag,
   ElTooltip,
 } from 'element-plus';
-import { Lock, Refresh, RefreshRight } from '@element-plus/icons-vue';
+import { Lock, RefreshRight } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengTable,
@@ -100,10 +100,6 @@ async function loadPolicy(): Promise<void> {
   }
 }
 
-async function handleManualRefresh(): Promise<void> {
-  await Promise.all([loadPolicy(), pagination.refresh()]);
-}
-
 async function handleResetUserMfa(row: MfaAdminRecordVO): Promise<void> {
   if (!canResetMfa.value || isSelfRow(row) || resettingUserId.value === row.userId) {
     return;
@@ -179,6 +175,7 @@ onMounted(() => {
       :auto-height-mode="tableAutoHeightMode"
       empty-description="当前工作租户暂无已启用多因素认证的用户"
       search-empty-description="未检索到匹配的用户 MFA 绑定记录"
+      @refresh="loadPolicy"
     >
       <template #query>
         <AtengQueryForm
@@ -197,10 +194,6 @@ onMounted(() => {
             />
           </el-form-item>
         </AtengQueryForm>
-      </template>
-
-      <template #toolbar-left>
-        <el-button :icon="Refresh" @click="handleManualRefresh">刷新</el-button>
       </template>
 
       <el-table-column prop="username" label="登录账号" min-width="140" show-overflow-tooltip>

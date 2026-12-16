@@ -10,7 +10,6 @@ import {
   ElTableColumn,
   ElTag,
 } from 'element-plus';
-import { Refresh } from '@element-plus/icons-vue';
 import {
   AtengDateRange,
   AtengQueryForm,
@@ -247,10 +246,6 @@ defineExpose({
             />
           </el-form-item>
         </AtengQueryForm>
-      </template>
-
-      <template #toolbar-left>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="任务 ID" width="176" show-overflow-tooltip>

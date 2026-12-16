@@ -122,7 +122,7 @@ onMounted(() => {
         <template #label>
           <span data-testid="sso-server-tab-keys">密钥管理</span>
         </template>
-        <SsoKeyTab v-if="visitedTabs.has('keys')" />
+        <SsoKeyTab v-if="visitedTabs.has('keys')" :stacked="isStacked" />
       </el-tab-pane>
     </el-tabs>
   </section>

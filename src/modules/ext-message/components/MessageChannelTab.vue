@@ -12,7 +12,7 @@ import {
   ElTag,
   ElTooltip,
 } from 'element-plus';
-import { Connection, Plus, Refresh } from '@element-plus/icons-vue';
+import { Connection, Plus } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengTable,
@@ -240,7 +240,6 @@ async function handleDeleteChannel(row: MessageChannelPageItemVO): Promise<void>
         >
           新建渠道
         </el-button>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="渠道 ID" width="176" show-overflow-tooltip>

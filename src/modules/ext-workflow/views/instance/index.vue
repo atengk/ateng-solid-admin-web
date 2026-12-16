@@ -100,18 +100,18 @@ watch(
       </template>
 
       <el-table-column prop="title" label="申请标题" min-width="220" show-overflow-tooltip />
-      <el-table-column prop="processKey" label="流程编码" width="150" show-overflow-tooltip>
+      <el-table-column prop="processKey" label="流程编码" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono text-xs">{{ asInstanceRow(row).processKey }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="versionNo" label="版本" width="75">
+      <el-table-column prop="versionNo" label="版本" width="68" align="center">
         <template #default="{ row }">
           <span class="font-mono text-xs tabular-nums">v{{ asInstanceRow(row).versionNo }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="starterName" label="发起人" width="120" />
-      <el-table-column prop="status" label="状态" width="95">
+      <el-table-column prop="starterName" label="发起人" width="124" show-overflow-tooltip />
+      <el-table-column prop="status" label="状态" width="124" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag :type="resolveInstanceStatusMeta(asInstanceRow(row).status).tagType" size="small">
             {{
@@ -121,17 +121,17 @@ watch(
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="startTime" label="发起时间" width="170">
+      <el-table-column prop="startTime" label="发起时间" width="164">
         <template #default="{ row }">
           <span class="tabular-nums text-xs">{{ asInstanceRow(row).startTime || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="endTime" label="结束时间" width="170">
+      <el-table-column prop="endTime" label="结束时间" width="164">
         <template #default="{ row }">
           <span class="tabular-nums text-xs">{{ asInstanceRow(row).endTime || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="110" fixed="right">
+      <el-table-column label="操作" width="100" fixed="right" align="center">
         <template #default="{ row }">
           <el-button
             type="primary"

@@ -12,7 +12,7 @@ import {
   ElTag,
   ElTooltip,
 } from 'element-plus';
-import { CopyDocument, Key, Plus, Refresh } from '@element-plus/icons-vue';
+import { CopyDocument, Key, Plus } from '@element-plus/icons-vue';
 import {
   AtengQueryForm,
   AtengSecretOnceDialog,
@@ -374,7 +374,6 @@ onBeforeUnmount(() => {
         >
           Discovery 与 JWKS
         </el-button>
-        <el-button :icon="Refresh" @click="pagination.refresh">刷新</el-button>
       </template>
 
       <el-table-column prop="id" label="主键 ID" width="176" show-overflow-tooltip>
@@ -476,7 +475,7 @@ onBeforeUnmount(() => {
         </template>
       </el-table-column>
 
-      <el-table-column prop="allowedScopes" label="允许 Scope" min-width="148">
+      <el-table-column prop="allowedScopes" label="允许 Scope" min-width="148" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs text-ink-secondary">
             {{ asClientRow(row).allowedScopes.join(', ') }}
