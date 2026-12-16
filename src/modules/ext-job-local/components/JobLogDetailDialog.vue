@@ -65,7 +65,7 @@ const hasCopyableOutput = computed<boolean>(() => {
 
 function buildCopyableText(record: JobLogDetailVO): string {
   const sections: string[] = [
-    `[任务] ${record.jobName}  [终态] ${record.status}  [TraceId] ${record.traceId}`,
+    `[任务] ${record.jobName}  [终态] ${record.status}  [TraceId] ${record.traceId}  [节点] ${record.nodeId || '--'}  [执行租户] ${record.executionTenantId || '--'}`,
   ];
   if (record.logs.length > 0) {
     sections.push(`--- 执行日志 ---\n${record.logs.join('\n')}`);
@@ -148,6 +148,14 @@ watch(
           </el-descriptions-item>
           <el-descriptions-item label="链路 TraceId">
             <span class="font-mono text-xs text-ink-secondary">{{ detail.traceId || '--' }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="执行节点">
+            <span class="font-mono text-xs text-ink-secondary">{{ detail.nodeId || '--' }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="执行租户">
+            <span class="font-mono text-xs text-ink-secondary">
+              {{ detail.executionTenantId || '--' }}
+            </span>
           </el-descriptions-item>
           <el-descriptions-item label="触发时刻">
             <span class="tabular-nums">{{ detail.fireTime || '--' }}</span>

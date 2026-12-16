@@ -24,14 +24,14 @@ export type JobRuntimeState = 'REGISTERED' | 'UNREGISTERED' | 'MISSING_HANDLER';
 export type LocalJobStatus = 'RUNNING' | 'PAUSED';
 
 /**
- * 可配置的调度触发类型。
+ * 可配置的调度触发类型（包含纯手动触发 MANUAL）。
  */
-export type EditableJobTriggerType = 'CRON' | 'FIXED_RATE' | 'FIXED_DELAY';
+export type EditableJobTriggerType = 'CRON' | 'FIXED_RATE' | 'FIXED_DELAY' | 'MANUAL';
 
 /**
- * 执行日志触发来源类型（包含手动异步触发 MANUAL）。
+ * 执行日志触发来源类型。
  */
-export type LocalJobTriggerType = EditableJobTriggerType | 'MANUAL';
+export type LocalJobTriggerType = EditableJobTriggerType;
 
 /**
  * 并发重叠防卫策略。
@@ -48,6 +48,7 @@ export type LocalJobTenantMode = 'IGNORE' | 'PARAM' | 'ITERATE';
  */
 export type JobLogStatus =
   | 'SUCCESS'
+  | 'PARTIAL_SUCCESS'
   | 'FAILED'
   | 'TIMEOUT'
   | 'DISCARDED'
@@ -80,6 +81,10 @@ export interface JobInfoVO {
   status: LocalJobStatus;
   runtimeState: JobRuntimeState;
   clusterLock: boolean;
+  zone?: string | null;
+  effectiveZone?: string | null;
+  clusterLockAutoRenew?: boolean | null;
+  effectiveClusterLockAutoRenew?: boolean | null;
   tenantMode: LocalJobTenantMode;
   description?: string | null;
   nextExecutionTime?: string | null;
@@ -132,6 +137,8 @@ export interface JobCreateRequest {
   clusterLock?: boolean;
   clusterLockLeaseMs?: number;
   clusterLockMinHoldMs?: number;
+  zone?: string | null;
+  clusterLockAutoRenew?: boolean | null;
   tenantMode?: LocalJobTenantMode;
   tenantConcurrency?: number;
   status?: LocalJobStatus;
@@ -158,6 +165,9 @@ export interface JobUpdateRequest {
   clusterLock?: boolean;
   clusterLockLeaseMs?: number;
   clusterLockMinHoldMs?: number;
+  zone?: string | null;
+  clusterLockAutoRenew?: boolean | null;
+  clearClusterLockAutoRenew?: boolean;
   tenantMode?: LocalJobTenantMode;
   tenantConcurrency?: number;
   status?: LocalJobStatus;
@@ -206,18 +216,26 @@ export interface JobHandlerOptionVO {
  */
 export interface CronPreviewVO {
   valid: boolean;
+  zone?: string;
   nextExecutionTimes: string[];
 }
 
 /**
- * 调度节点集群锁、同步驱动与异步日志队列监控指标视图对象。
+ * 调度节点运行态自省、集群锁、同步驱动与异步日志队列监控指标视图对象。
  */
 export interface JobClusterStatusVO {
   nodeId: string;
+  namespace?: string;
+  zone?: string;
+  clusterLockEnabled?: boolean;
   clusterLockType: string;
+  clusterLockAutoRenew?: boolean;
   clusterSyncEnabled: boolean;
   clusterSyncProvider: string;
   clusterSyncTopic: string;
+  workerMode?: string;
+  activeExecutionCount?: number;
+  registeredJobCount?: number;
   asyncLogQueueSize: number;
   asyncLogQueueCapacity: number;
   asyncLogDroppedCount: number;
@@ -231,6 +249,8 @@ export interface JobLogPageQuery extends PageQuery {
   status?: JobLogStatus;
   triggerType?: LocalJobTriggerType;
   traceId?: string;
+  nodeId?: string;
+  executionTenantId?: string;
   fireTimeStart?: string;
   fireTimeEnd?: string;
 }
@@ -242,6 +262,8 @@ export interface JobLogVO {
   id: string;
   jobName: string;
   traceId: string;
+  nodeId?: string | null;
+  executionTenantId?: string | null;
   triggerType: LocalJobTriggerType;
   fireTime: string;
   finishTime?: string | null;
@@ -290,6 +312,10 @@ function normalizeJobInfoVO(item: JobInfoVO): JobInfoVO {
     fixedDelayMs: toOptionalNumber(item.fixedDelayMs),
     lastDurationMs: toOptionalNumber(item.lastDurationMs),
     clusterLock: Boolean(item.clusterLock),
+    zone: item.zone ?? null,
+    effectiveZone: item.effectiveZone ?? null,
+    clusterLockAutoRenew: item.clusterLockAutoRenew ?? null,
+    effectiveClusterLockAutoRenew: item.effectiveClusterLockAutoRenew ?? null,
     executing: Boolean(item.executing),
     clusterLocked: Boolean(item.clusterLocked),
   };
@@ -442,25 +468,33 @@ export async function getJobHandlers(): Promise<JobHandlerOptionVO[]> {
  * @param cron   标准 Spring 6 位 Cron 表达式
  * @param count  预演条数（默认 5）
  * @param signal 可选取消信号
+ * @param zone   可选调度时区标识（为空沿用引擎默认时区）
  * @returns Cron 预演结果视图
  */
 export async function previewJobCron(
   cron: string,
   count = 5,
   signal?: AbortSignal,
+  zone?: string,
 ): Promise<CronPreviewVO> {
+  const trimmedZone = zone?.trim();
+  const params: { cron: string; count: number; zone?: string } = { cron, count };
+  if (trimmedZone) {
+    params.zone = trimmedZone;
+  }
   const res = await adminHttpClient.get<CronPreviewVO>('/admin/ext/job-local/cron-preview', {
-    params: { cron, count },
+    params,
     signal,
   });
   return {
     valid: Boolean(res?.valid),
+    zone: res?.zone ?? trimmedZone,
     nextExecutionTimes: Array.isArray(res?.nextExecutionTimes) ? res.nextExecutionTimes : [],
   };
 }
 
 /**
- * 查询当前节点的集群锁、同步驱动及异步微批日志队列监控指标。
+ * 查询当前节点运行态自省快照、集群锁、同步驱动及异步微批日志队列监控指标。
  *
  * @returns 集群运行态指标视图
  */
@@ -470,10 +504,17 @@ export async function getJobClusterStatus(): Promise<JobClusterStatusVO> {
   );
   return {
     nodeId: status?.nodeId ?? '',
+    namespace: status?.namespace ?? '',
+    zone: status?.zone ?? '',
+    clusterLockEnabled: Boolean(status?.clusterLockEnabled),
     clusterLockType: status?.clusterLockType ?? '',
+    clusterLockAutoRenew: Boolean(status?.clusterLockAutoRenew),
     clusterSyncEnabled: Boolean(status?.clusterSyncEnabled),
     clusterSyncProvider: status?.clusterSyncProvider ?? '',
     clusterSyncTopic: status?.clusterSyncTopic ?? '',
+    workerMode: status?.workerMode ?? '',
+    activeExecutionCount: toSafeNumber(status?.activeExecutionCount, 0),
+    registeredJobCount: toSafeNumber(status?.registeredJobCount, 0),
     asyncLogQueueSize: toSafeNumber(status?.asyncLogQueueSize, 0),
     asyncLogQueueCapacity: toSafeNumber(status?.asyncLogQueueCapacity, 0),
     asyncLogDroppedCount: toSafeNumber(status?.asyncLogDroppedCount, 0),

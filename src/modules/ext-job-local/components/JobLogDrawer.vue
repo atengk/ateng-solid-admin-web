@@ -11,7 +11,7 @@ import {
   ElTag,
   type FormInstance,
 } from 'element-plus';
-import { Delete, Refresh } from '@element-plus/icons-vue';
+import { Delete } from '@element-plus/icons-vue';
 import {
   AtengDateRange,
   AtengDialog,
@@ -24,6 +24,7 @@ import {
 import { usePagination } from '@atengk/vue';
 import FormErrorBanner from '@/components/FormErrorBanner.vue';
 import { QUERY_FORM_LOADING_DELAY } from '@/composables/useListTableLayout';
+import { useAuthStore } from '@/stores/auth';
 import { withDictPreload } from '@/utils/dict';
 import { isGlobalHandledHttpError, resolveContextualErrorMessage } from '@/utils/http';
 import {
@@ -72,6 +73,8 @@ const visible = computed<boolean>({
 
 const STORAGE_KEY = 'ext:table:ext-job-local-log';
 const QUERY_COLS = { xs: 1, sm: 2, md: 3, lg: 3, xl: 3 } as const;
+const authStore = useAuthStore();
+const showTenantFilter = computed<boolean>(() => Boolean(authStore.tenantEnabled));
 const tableRef = ref<AtengTableInstance<JobLogVO>>();
 
 const pagination = usePagination<JobLogVO, JobLogPageQuery>(
@@ -84,6 +87,8 @@ const pagination = usePagination<JobLogVO, JobLogPageQuery>(
       status: undefined,
       triggerType: undefined,
       traceId: undefined,
+      nodeId: undefined,
+      executionTenantId: undefined,
       fireTimeStart: undefined,
       fireTimeEnd: undefined,
     },
@@ -163,6 +168,8 @@ watch(
     pagination.query.status = undefined;
     pagination.query.triggerType = undefined;
     pagination.query.traceId = undefined;
+    pagination.query.nodeId = undefined;
+    pagination.query.executionTenantId = undefined;
     resetLogDateRange(pagination.query);
     void pagination.refresh();
   },
@@ -248,6 +255,24 @@ watch(
               />
             </el-form-item>
 
+            <el-form-item label="执行节点" prop="nodeId">
+              <el-input
+                v-model="pagination.query.nodeId"
+                data-testid="job-local-log-query-node-id"
+                clearable
+                placeholder="执行节点标识关键字"
+              />
+            </el-form-item>
+
+            <el-form-item v-if="showTenantFilter" label="执行租户" prop="executionTenantId">
+              <el-input
+                v-model="pagination.query.executionTenantId"
+                data-testid="job-local-log-query-tenant-id"
+                clearable
+                placeholder="精确目标租户 ID"
+              />
+            </el-form-item>
+
             <el-form-item label="触发时间" prop="fireTimeStart">
               <AtengDateRange
                 v-model="timeRange"
@@ -278,7 +303,6 @@ watch(
           >
             清理过期日志
           </el-button>
-          <el-button :icon="Refresh" @click="() => pagination.refresh()">刷新</el-button>
         </template>
 
         <el-table-column prop="jobName" label="任务名称" min-width="160" show-overflow-tooltip>
@@ -322,6 +346,26 @@ watch(
         <el-table-column prop="traceId" label="TraceId" min-width="140" show-overflow-tooltip>
           <template #default="{ row }">
             <span class="font-mono text-xs text-ink-secondary">{{ asLogRow(row).traceId }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column prop="nodeId" label="执行节点" min-width="120" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span class="font-mono text-xs text-ink-secondary">{{ asLogRow(row).nodeId || '--' }}</span>
+          </template>
+        </el-table-column>
+
+        <el-table-column
+          v-if="showTenantFilter"
+          prop="executionTenantId"
+          label="执行租户"
+          width="96"
+          align="center"
+        >
+          <template #default="{ row }">
+            <span class="font-mono text-xs text-ink-secondary">
+              {{ asLogRow(row).executionTenantId || '--' }}
+            </span>
           </template>
         </el-table-column>
 

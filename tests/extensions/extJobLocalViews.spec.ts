@@ -36,6 +36,8 @@ import {
   combineDurationFromUnit,
   formatDurationMs,
   formatTriggerRule,
+  resolveClusterLockTypeLabel,
+  resolveJobLogStatusMeta,
   splitDurationToUnit,
   validateJsonObjectString,
 } from '@/modules/ext-job-local/jobLocalHelper';
@@ -120,6 +122,7 @@ function createDictMap(): Record<string, DictItem[]> {
     ],
     jobLogStatus: [
       { label: '成功', value: 'SUCCESS', tagType: 'success' },
+      { label: '部分成功', value: 'PARTIAL_SUCCESS', tagType: 'warning' },
       { label: '失败', value: 'FAILED', tagType: 'danger' },
       { label: '超时', value: 'TIMEOUT', tagType: 'danger' },
       { label: '并发丢弃', value: 'DISCARDED', tagType: 'warning' },
@@ -134,10 +137,17 @@ function createSampleClusterStatus(
 ): JobClusterStatusVO {
   return {
     nodeId: 'node-solid-01',
+    namespace: 'ateng-solid-bootstrap',
+    zone: 'Asia/Shanghai',
+    clusterLockEnabled: true,
     clusterLockType: 'REDIS',
+    clusterLockAutoRenew: true,
     clusterSyncEnabled: true,
     clusterSyncProvider: 'REDIS',
     clusterSyncTopic: 'ateng:job:sync',
+    workerMode: 'VIRTUAL',
+    activeExecutionCount: 2,
+    registeredJobCount: 5,
     asyncLogQueueSize: 12,
     asyncLogQueueCapacity: 2048,
     asyncLogDroppedCount: 0,
@@ -159,6 +169,10 @@ function createSampleJob(overrides: Partial<JobInfoVO> = {}): JobInfoVO {
     status: 'RUNNING',
     runtimeState: 'REGISTERED',
     clusterLock: true,
+    zone: null,
+    effectiveZone: 'Asia/Shanghai',
+    clusterLockAutoRenew: null,
+    effectiveClusterLockAutoRenew: true,
     tenantMode: 'PARAM',
     description: '演示动态任务',
     nextExecutionTime: '2026-12-08 09:05:00',
@@ -201,6 +215,8 @@ function createSampleLog(overrides: Partial<JobLogVO> = {}): JobLogVO {
     id: '9001',
     jobName: 'demoEchoDynamic',
     traceId: 'trace-log-9001',
+    nodeId: 'node-solid-01',
+    executionTenantId: '100',
     triggerType: 'MANUAL',
     fireTime: '2026-12-08 09:01:00',
     finishTime: '2026-12-08 09:01:01',
@@ -311,6 +327,9 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     expect(formatTriggerRule(createSampleJob({ triggerType: 'FIXED_RATE', fixedRateMs: 60000 }))).toBe(
       '固定频率 · 每 1 分钟',
     );
+    expect(formatTriggerRule(createSampleJob({ triggerType: 'MANUAL' }))).toBe('仅手动触发');
+    expect(resolveJobLogStatusMeta('PARTIAL_SUCCESS').label).toBe('部分成功');
+    expect(resolveClusterLockTypeLabel('JDBC')).toBe('JDBC 数据库锁');
     expect(splitDurationToUnit(300_000)).toEqual({ value: 5, unit: 'm' });
     expect(combineDurationFromUnit(2, 'h')).toBe(7_200_000);
     expect(
@@ -320,6 +339,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
       canDeleteJob({ jobSource: 'STATIC', runtimeState: 'UNREGISTERED' }),
     ).toBe(true);
     expect(canToggleJobStatus({ runtimeState: 'MISSING_HANDLER' })).toBe(false);
+    expect(canToggleJobStatus({ runtimeState: 'REGISTERED', triggerType: 'MANUAL' })).toBe(false);
   });
 
   it('renders cluster bar warning, enforces static delete lock & permissions, and rolls back status switch on failure', async () => {
@@ -339,6 +359,17 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         jobSource: 'DYNAMIC',
         runtimeState: 'MISSING_HANDLER',
         status: 'PAUSED',
+      }),
+      createSampleJob({
+        id: '1003',
+        jobName: 'manualOnlyJob',
+        jobSource: 'DYNAMIC',
+        triggerType: 'MANUAL',
+        cronExpression: null,
+        runtimeState: 'REGISTERED',
+        status: 'RUNNING',
+        zone: 'UTC',
+        effectiveZone: 'UTC',
       }),
     ];
 
@@ -375,8 +406,12 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     const clusterBar = wrapper.find('[data-testid="job-local-cluster-bar"]');
     expect(clusterBar.exists()).toBe(true);
     expect(clusterBar.text()).toContain('node-solid-01');
+    expect(clusterBar.text()).toContain('虚拟线程');
+    expect(clusterBar.text()).toContain('Asia/Shanghai');
     expect(clusterBar.text()).toContain('12 / 2048');
     expect(wrapper.find('[data-testid="job-local-cluster-dropped-warning"]').text()).toContain('7');
+    expect(wrapper.find('[data-testid="job-local-manual-status-manualOnlyJob"]').text()).toBe('仅手动');
+    expect(wrapper.find('[data-testid="job-local-status-switch-manualOnlyJob"]').exists()).toBe(false);
 
     // 行标记、活跃静态禁用删除、缺失处理器禁用触发/状态开关
     expect(wrapper.find('[data-testid="job-local-row-extJobLocalLogCleanupJob"]').exists()).toBe(true);
@@ -456,9 +491,13 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
       jobName: 'dynamicEchoTask',
       jobSource: 'DYNAMIC',
       handlerCode: 'solidDemoEchoHandler',
+      zone: 'Asia/Tokyo',
+      effectiveZone: 'Asia/Tokyo',
+      clusterLockAutoRenew: false,
+      effectiveClusterLockAutoRenew: false,
     });
 
-    const previewCalls: string[] = [];
+    const previewCalls: Array<{ cron: string; zone?: unknown }> = [];
     const getSpy = vi.spyOn(adminHttpClient, 'get').mockImplementation((async (
       url: string,
       config?: { params?: Record<string, unknown> },
@@ -468,9 +507,11 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
       }
       if (url === '/admin/ext/job-local/cron-preview') {
         const cron = String(config?.params?.cron ?? '');
-        previewCalls.push(cron);
+        const zone = config?.params?.zone;
+        previewCalls.push({ cron, zone });
         return {
           valid: true,
+          zone: typeof zone === 'string' && zone ? zone : 'Asia/Shanghai',
           nextExecutionTimes: [
             '2026-12-08 09:05:00',
             '2026-12-08 09:10:00',
@@ -510,7 +551,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     // Advance 300ms debounce for initial cron
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
-    expect(previewCalls).toContain('0 0/5 * * * ?');
+    expect(previewCalls.some(c => c.cron === '0 0/5 * * * ?')).toBe(true);
     expect(createWrapper.find('[data-testid="job-local-cron-preview-list"]').text()).toContain(
       '2026-12-08 09:05:00',
     );
@@ -522,6 +563,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
         handlerCode: string;
         defaultParams: string;
         cronExpression: string;
+        zone: string;
       };
       handleHandlerChange: (code: string) => void;
     };
@@ -531,11 +573,13 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     await nextTick();
     expect(createVm.form.defaultParams).toBe('{"message":"demo","sleepMs":0}');
 
-    // Clicking preset schedules debounced preview
+    // Clicking preset & changing zone passes zone to preview
+    createVm.form.zone = 'UTC';
     await createWrapper.find('[data-testid="job-local-cron-preset-每分钟"]').trigger('click');
     await vi.advanceTimersByTimeAsync(300);
     await flushPromises();
-    expect(previewCalls.at(-1)).toBe('0 * * * * ?');
+    expect(previewCalls.at(-1)).toEqual({ cron: '0 * * * * ?', zone: 'UTC' });
+    expect(createWrapper.find('[data-testid="job-local-cron-preview-list"]').text()).toContain('UTC');
 
     // Toggle advanced panel visibility
     const advancedPanel = createWrapper.find('[data-testid="job-local-advanced-panel"]');
@@ -588,7 +632,7 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     });
     staticEditWrapper.unmount();
 
-    // 3. Edit DYNAMIC mode: locks jobName input
+    // 3. Edit DYNAMIC mode: locks jobName input and supports clearing zone & autoRenew back to inherit
     const dynamicEditWrapper = trackWrapper(
       mount(JobFormDrawer, {
         props: { modelValue: false, mode: 'edit', jobId: '2002' },
@@ -604,6 +648,25 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     expect(getSpy).toHaveBeenCalledWith('/admin/ext/job-local/2002');
     expect(dynamicEditWrapper.find('[data-testid="job-local-name-input"]').attributes('disabled')).toBeDefined();
     expect(dynamicEditWrapper.find('[data-testid="job-local-handler-select"]').exists()).toBe(true);
+
+    const dynamicVm = dynamicEditWrapper.vm as unknown as {
+      form: { zone: string; clusterLockAutoRenewChoice: 'INHERIT' | 'ENABLE' | 'DISABLE' };
+    };
+    expect(dynamicVm.form.zone).toBe('Asia/Tokyo');
+    expect(dynamicVm.form.clusterLockAutoRenewChoice).toBe('DISABLE');
+
+    dynamicVm.form.zone = '';
+    dynamicVm.form.clusterLockAutoRenewChoice = 'INHERIT';
+    await nextTick();
+    await dynamicEditWrapper.find('[data-testid="job-local-form-submit"]').trigger('click');
+    await flushPromises();
+    expect(putSpy).toHaveBeenLastCalledWith(
+      '/admin/ext/job-local/2002',
+      expect.objectContaining({
+        zone: '',
+        clearClusterLockAutoRenew: true,
+      }),
+    );
   });
 
   it('displays reserved key warning, toggles PARAM tenant selector, and submits trigger payload in JobTriggerDialog', async () => {
@@ -737,6 +800,8 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
 
     expect(pageParamsCapture[0]?.jobName).toBe('demoEchoDynamic');
     expect(drawerWrapper.find('[data-testid="job-local-log-scope-banner"]').exists()).toBe(true);
+    expect(drawerWrapper.find('[data-testid="job-local-log-query-node-id"]').exists()).toBe(true);
+    expect(drawerWrapper.find('[data-testid="job-local-log-query-tenant-id"]').exists()).toBe(true);
     expect(drawerWrapper.find('[data-testid="job-local-log-clean-btn"]').exists()).toBe(true);
     expect(drawerWrapper.find('[data-testid="job-local-log-detail-btn-9001"]').exists()).toBe(true);
 
@@ -780,9 +845,12 @@ describe('ext-job-local self-contained module, views, drawers and dialogs (#179)
     expect(logsPre.element.querySelector('img')).toBeNull();
     expect(stackPre.text()).toContain('<script>alert(1)</script>');
     expect(stackPre.element.querySelector('script')).toBeNull();
+    expect(detailWrapper.find('[data-testid="job-local-log-detail-dialog"]').text()).toContain('node-solid-01');
+    expect(detailWrapper.find('[data-testid="job-local-log-detail-dialog"]').text()).toContain('100');
 
     await detailWrapper.find('[data-testid="job-local-log-detail-copy-btn"]').trigger('click');
     await flushPromises();
+    expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('node-solid-01'));
     expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('line-1'));
     expect(writeTextMock).toHaveBeenCalledWith(expect.stringContaining('IllegalStateException'));
   });

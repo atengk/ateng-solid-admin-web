@@ -40,6 +40,8 @@ import {
   type LocalJobTenantMode,
 } from '../api/jobLocal';
 import {
+  CLUSTER_LOCK_AUTO_RENEW_OPTIONS,
+  COMMON_TIME_ZONE_OPTIONS,
   CRON_PRESETS,
   CRON_PREVIEW_DEBOUNCE_MS,
   DURATION_UNIT_OPTIONS,
@@ -53,6 +55,7 @@ import {
   combineDurationFromUnit,
   splitDurationToUnit,
   validateJsonObjectString,
+  type ClusterLockAutoRenewChoice,
   type DurationUnit,
 } from '../jobLocalHelper';
 
@@ -100,10 +103,14 @@ const {
 const handlers = ref<JobHandlerOptionVO[]>([]);
 const handlersLoading = ref<boolean>(false);
 const loadedJobSource = ref<JobSource>('DYNAMIC');
+const initialTriggerType = ref<EditableJobTriggerType>('CRON');
+const initialZone = ref<string>('');
+const initialAutoRenewChoice = ref<ClusterLockAutoRenewChoice>('INHERIT');
 const lastAppliedExample = ref<string>('');
 const advancedExpanded = ref<boolean>(false);
 
 const cronPreviewTimes = ref<string[]>([]);
+const cronPreviewZone = ref<string>('');
 const cronPreviewError = ref<string>('');
 const cronPreviewLoading = ref<boolean>(false);
 
@@ -119,6 +126,7 @@ interface JobDrawerFormState {
   cronExpression: string;
   periodValue: number;
   periodUnit: DurationUnit;
+  zone: string;
   status: LocalJobStatus;
   description: string;
   defaultParams: string;
@@ -128,6 +136,7 @@ interface JobDrawerFormState {
   maxRetries: number;
   retryIntervalMs: number;
   clusterLock: boolean;
+  clusterLockAutoRenewChoice: ClusterLockAutoRenewChoice;
   clusterLockLeaseMs: number;
   clusterLockMinHoldMs: number | undefined;
   tenantMode: LocalJobTenantMode;
@@ -143,6 +152,7 @@ const form = reactive<JobDrawerFormState>({
   cronExpression: '0 0/5 * * * ?',
   periodValue: 60,
   periodUnit: 's',
+  zone: '',
   status: 'RUNNING',
   description: '',
   defaultParams: '',
@@ -152,6 +162,7 @@ const form = reactive<JobDrawerFormState>({
   maxRetries: 0,
   retryIntervalMs: 1000,
   clusterLock: false,
+  clusterLockAutoRenewChoice: 'INHERIT',
   clusterLockLeaseMs: 300000,
   clusterLockMinHoldMs: undefined,
   tenantMode: 'IGNORE',
@@ -232,7 +243,7 @@ const formRules: FormRules = {
   periodValue: [
     {
       validator: (_rule, value: number | undefined, callback) => {
-        if (form.triggerType === 'CRON') {
+        if (form.triggerType === 'CRON' || form.triggerType === 'MANUAL') {
           callback();
           return;
         }
@@ -285,6 +296,7 @@ function resetCronPreviewState(): void {
   clearCronPreviewTasks();
   cronPreviewSeq += 1;
   cronPreviewTimes.value = [];
+  cronPreviewZone.value = '';
   cronPreviewError.value = '';
 }
 
@@ -293,6 +305,7 @@ function scheduleCronPreview(rawCron: string): void {
   const trimmed = rawCron.trim();
   if (!trimmed) {
     cronPreviewTimes.value = [];
+    cronPreviewZone.value = '';
     cronPreviewError.value = '';
     return;
   }
@@ -308,15 +321,18 @@ async function executeCronPreview(cron: string, seq: number): Promise<void> {
   cronPreviewLoading.value = true;
   cronPreviewError.value = '';
   try {
-    const preview = await previewJobCron(cron, 5, cronPreviewAbort.signal);
+    const zoneArg = form.zone.trim() || undefined;
+    const preview = await previewJobCron(cron, 5, cronPreviewAbort.signal, zoneArg);
     if (seq !== cronPreviewSeq) {
       return;
     }
     if (preview.valid) {
       cronPreviewTimes.value = preview.nextExecutionTimes;
+      cronPreviewZone.value = preview.zone ?? zoneArg ?? '';
       cronPreviewError.value = '';
     } else {
       cronPreviewTimes.value = [];
+      cronPreviewZone.value = '';
       cronPreviewError.value = 'Cron 表达式不合法';
     }
   } catch (error) {
@@ -324,6 +340,7 @@ async function executeCronPreview(cron: string, seq: number): Promise<void> {
       return;
     }
     cronPreviewTimes.value = [];
+    cronPreviewZone.value = '';
     cronPreviewError.value = resolveContextualErrorMessage(error, 'Cron 表达式校验失败');
   } finally {
     if (seq === cronPreviewSeq) {
@@ -341,6 +358,9 @@ function applyCronPreset(cron: string): void {
 
 function resetFormFields(): void {
   loadedJobSource.value = 'DYNAMIC';
+  initialTriggerType.value = 'CRON';
+  initialZone.value = '';
+  initialAutoRenewChoice.value = 'INHERIT';
   lastAppliedExample.value = '';
   advancedExpanded.value = false;
   form.id = undefined;
@@ -350,6 +370,7 @@ function resetFormFields(): void {
   form.cronExpression = '0 0/5 * * * ?';
   form.periodValue = 60;
   form.periodUnit = 's';
+  form.zone = '';
   form.status = 'RUNNING';
   form.description = '';
   form.defaultParams = '';
@@ -359,6 +380,7 @@ function resetFormFields(): void {
   form.maxRetries = 0;
   form.retryIntervalMs = 1000;
   form.clusterLock = false;
+  form.clusterLockAutoRenewChoice = 'INHERIT';
   form.clusterLockLeaseMs = 300000;
   form.clusterLockMinHoldMs = undefined;
   form.tenantMode = 'IGNORE';
@@ -371,6 +393,7 @@ function resetFormFields(): void {
 
 function applyDetailToForm(detail: Awaited<ReturnType<typeof getJobDetail>>): void {
   loadedJobSource.value = detail.jobSource;
+  initialTriggerType.value = detail.triggerType;
   form.id = detail.id;
   form.jobName = detail.jobName;
   form.handlerCode = detail.handlerCode ?? '';
@@ -387,7 +410,9 @@ function applyDetailToForm(detail: Awaited<ReturnType<typeof getJobDetail>>): vo
   form.periodValue = split.value;
   form.periodUnit = split.unit;
 
-  form.status = detail.status;
+  form.zone = detail.zone ?? '';
+  initialZone.value = form.zone;
+  form.status = detail.triggerType === 'MANUAL' ? 'RUNNING' : detail.status;
   form.description = detail.description ?? '';
   form.defaultParams = detail.defaultParams ?? '';
   lastAppliedExample.value = form.defaultParams;
@@ -397,6 +422,14 @@ function applyDetailToForm(detail: Awaited<ReturnType<typeof getJobDetail>>): vo
   form.maxRetries = detail.maxRetries ?? 0;
   form.retryIntervalMs = detail.retryIntervalMs ?? 1000;
   form.clusterLock = Boolean(detail.clusterLock);
+  const autoRenewChoice: ClusterLockAutoRenewChoice =
+    detail.clusterLockAutoRenew === true
+      ? 'ENABLE'
+      : detail.clusterLockAutoRenew === false
+        ? 'DISABLE'
+        : 'INHERIT';
+  form.clusterLockAutoRenewChoice = autoRenewChoice;
+  initialAutoRenewChoice.value = autoRenewChoice;
   form.clusterLockLeaseMs = detail.clusterLockLeaseMs ?? 300000;
   form.clusterLockMinHoldMs = detail.clusterLockMinHoldMs ?? undefined;
   form.tenantMode = detail.tenantMode ?? 'IGNORE';
@@ -459,6 +492,11 @@ function buildTriggerPayload(): Pick<
   JobUpdateRequest,
   'triggerType' | 'cronExpression' | 'fixedRateMs' | 'fixedDelayMs'
 > {
+  if (form.triggerType === 'MANUAL') {
+    return {
+      triggerType: 'MANUAL',
+    };
+  }
   if (form.triggerType === 'CRON') {
     return {
       triggerType: 'CRON',
@@ -481,6 +519,7 @@ function buildTriggerPayload(): Pick<
 function buildCreatePayload(): JobCreateRequest {
   const triggerPayload = buildTriggerPayload();
   const trimmedParams = form.defaultParams.trim();
+  const trimmedZone = form.zone.trim();
   return {
     jobName: form.jobName.trim(),
     handlerCode: form.handlerCode.trim(),
@@ -494,11 +533,15 @@ function buildCreatePayload(): JobCreateRequest {
     maxRetries: form.maxRetries,
     retryIntervalMs: form.retryIntervalMs,
     clusterLock: form.clusterLock,
+    ...(form.clusterLockAutoRenewChoice !== 'INHERIT'
+      ? { clusterLockAutoRenew: form.clusterLockAutoRenewChoice === 'ENABLE' }
+      : {}),
     clusterLockLeaseMs: form.clusterLockLeaseMs,
     clusterLockMinHoldMs: form.clusterLockMinHoldMs,
+    ...(trimmedZone ? { zone: trimmedZone } : {}),
     tenantMode: form.tenantMode,
     tenantConcurrency: form.tenantConcurrency,
-    status: form.status,
+    status: form.triggerType === 'MANUAL' ? 'RUNNING' : form.status,
     description: form.description.trim() || undefined,
     defaultParams: trimmedParams || undefined,
     remark: form.remark.trim() || undefined,
@@ -510,11 +553,26 @@ function buildUpdatePayload(): JobUpdateRequest {
   if (isStaticEdit.value) {
     return {
       ...triggerPayload,
-      status: form.status,
+      status: form.triggerType === 'MANUAL' ? 'RUNNING' : form.status,
       description: form.description.trim(),
       remark: form.remark.trim(),
     };
   }
+  const trimmedZone = form.zone.trim();
+  const zoneUpdate: Pick<JobUpdateRequest, 'zone'> = trimmedZone
+    ? { zone: trimmedZone }
+    : initialZone.value
+      ? { zone: '' }
+      : {};
+  const autoRenewUpdate: Pick<
+    JobUpdateRequest,
+    'clusterLockAutoRenew' | 'clearClusterLockAutoRenew'
+  > =
+    form.clusterLockAutoRenewChoice === 'INHERIT'
+      ? initialAutoRenewChoice.value !== 'INHERIT'
+        ? { clearClusterLockAutoRenew: true }
+        : {}
+      : { clusterLockAutoRenew: form.clusterLockAutoRenewChoice === 'ENABLE' };
   return {
     handlerCode: form.handlerCode.trim(),
     ...triggerPayload,
@@ -526,9 +584,11 @@ function buildUpdatePayload(): JobUpdateRequest {
     clusterLock: form.clusterLock,
     clusterLockLeaseMs: form.clusterLockLeaseMs,
     clusterLockMinHoldMs: form.clusterLockMinHoldMs,
+    ...zoneUpdate,
+    ...autoRenewUpdate,
     tenantMode: form.tenantMode,
     tenantConcurrency: form.tenantConcurrency,
-    status: form.status,
+    status: form.triggerType === 'MANUAL' ? 'RUNNING' : form.status,
     description: form.description.trim(),
     defaultParams: form.defaultParams.trim(),
     remark: form.remark.trim(),
@@ -570,7 +630,7 @@ watch(
 );
 
 watch(
-  () => [form.triggerType, form.cronExpression] as const,
+  () => [form.triggerType, form.cronExpression, form.zone] as const,
   ([triggerType, cron]) => {
     if (!props.modelValue || !detailReady.value) {
       return;
@@ -661,6 +721,10 @@ onBeforeUnmount(() => {
               v-for="opt in EDITABLE_TRIGGER_TYPE_OPTIONS"
               :key="opt.value"
               :value="opt.value"
+              :disabled="
+                isStaticEdit &&
+                (initialTriggerType === 'MANUAL' ? opt.value !== 'MANUAL' : opt.value === 'MANUAL')
+              "
             >
               {{ opt.label }}
             </el-radio-button>
@@ -693,7 +757,10 @@ onBeforeUnmount(() => {
               class="rounded-[var(--solid-radius-md)] border border-border bg-surface-subtle px-3 py-2 text-xs"
             >
               <div class="mb-1 flex items-center justify-between text-ink-secondary">
-                <span>未来 5 次执行时刻预演</span>
+                <span>
+                  未来 5 次执行时刻预演
+                  <template v-if="cronPreviewZone">({{ cronPreviewZone }})</template>
+                </span>
                 <span v-if="cronPreviewLoading">校验计算中...</span>
               </div>
               <p v-if="cronPreviewError" class="text-[var(--solid-danger)]">
@@ -707,6 +774,15 @@ onBeforeUnmount(() => {
               <span v-else class="text-ink-secondary">输入有效 Cron 表达式后自动预演</span>
             </div>
           </div>
+        </el-form-item>
+
+        <el-form-item v-else-if="form.triggerType === 'MANUAL'" label="调度说明">
+          <el-alert
+            type="info"
+            :closable="false"
+            show-icon
+            title="纯手动触发任务不参与定时轮询，状态固定为运行中，仅通过手工触发接口或管理台触发执行。"
+          />
         </el-form-item>
 
         <el-form-item
@@ -739,7 +815,28 @@ onBeforeUnmount(() => {
           </div>
         </el-form-item>
 
-        <el-form-item label="运行状态" prop="status">
+        <el-form-item label="调度时区" prop="zone">
+          <el-select
+            v-model="form.zone"
+            data-testid="job-local-zone-select"
+            :disabled="isStaticEdit"
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            class="w-full"
+            placeholder="留空沿用引擎全局默认时区，支持输入如 Asia/Shanghai"
+          >
+            <el-option
+              v-for="tz in COMMON_TIME_ZONE_OPTIONS"
+              :key="tz.value"
+              :label="tz.label"
+              :value="tz.value"
+            />
+          </el-select>
+        </el-form-item>
+
+        <el-form-item v-if="form.triggerType !== 'MANUAL'" label="运行状态" prop="status">
           <el-radio-group v-model="form.status" data-testid="job-local-status-radio">
             <el-radio-button value="RUNNING">运行中</el-radio-button>
             <el-radio-button value="PAUSED">暂停</el-radio-button>
@@ -881,6 +978,22 @@ onBeforeUnmount(() => {
 
           <el-form-item label="集群互斥锁">
             <el-switch v-model="form.clusterLock" :disabled="isStaticEdit" />
+          </el-form-item>
+
+          <el-form-item label="自动续期策略">
+            <el-select
+              v-model="form.clusterLockAutoRenewChoice"
+              data-testid="job-local-auto-renew-select"
+              :disabled="isStaticEdit"
+              class="w-full"
+            >
+              <el-option
+                v-for="item in CLUSTER_LOCK_AUTO_RENEW_OPTIONS"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
           </el-form-item>
 
           <div v-if="form.clusterLock" class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">

@@ -14,7 +14,7 @@ import {
   ElTooltip,
   type NotificationHandle,
 } from 'element-plus';
-import { Delete, Document, Plus, Refresh } from '@element-plus/icons-vue';
+import { Delete, Document, Plus } from '@element-plus/icons-vue';
 import {
   AtengDictSelect,
   AtengQueryForm,
@@ -61,6 +61,7 @@ import {
   resolveRuntimeStateMeta,
   resolveSyncProviderLabel,
   resolveTenantModeLabel,
+  resolveWorkerModeLabel,
 } from '../jobLocalHelper';
 
 /**
@@ -99,6 +100,15 @@ const logDrawerJobName = ref<string | undefined>(undefined);
 const notificationHandles: NotificationHandle[] = [];
 
 const canUpdateJob = computed<boolean>(() => authStore.hasPermission('ext:job-local:update'));
+const clusterDetailsTooltip = computed<string>(() => {
+  if (!clusterStatus.value) {
+    return '';
+  }
+  const ns = clusterStatus.value.namespace?.trim() || '默认(未隔离)';
+  const topic = clusterStatus.value.clusterSyncTopic?.trim() || '--';
+  const lockEnabled = clusterStatus.value.clusterLockEnabled ? '开启' : '关闭';
+  return `命名空间: ${ns} | 同步频道: ${topic} | 全局锁开关: ${lockEnabled}`;
+});
 const hasRowActions = computed<boolean>(() =>
   authStore.hasPermission([
     'ext:job-local:trigger',
@@ -304,32 +314,63 @@ onBeforeUnmount(() => {
       data-testid="job-local-cluster-bar"
       class="shrink-0 flex flex-wrap items-center justify-between gap-3 rounded-[var(--solid-radius-lg)] border border-border bg-surface px-4 py-2.5 text-xs text-ink-secondary"
     >
-      <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5">
-        <span class="inline-flex items-center gap-1.5">
-          <span>节点标识：</span>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <el-tooltip
+          v-if="clusterDetailsTooltip"
+          :content="clusterDetailsTooltip"
+          placement="bottom"
+        >
+          <span class="inline-flex cursor-help items-center gap-1.5">
+            <span>节点：</span>
+            <strong class="font-mono text-ink">{{ clusterStatus?.nodeId || '--' }}</strong>
+          </span>
+        </el-tooltip>
+        <span v-else class="inline-flex items-center gap-1.5">
+          <span>节点：</span>
           <strong class="font-mono text-ink">{{ clusterStatus?.nodeId || '--' }}</strong>
         </span>
+
         <span class="inline-flex items-center gap-1.5">
-          <span>集群互斥锁：</span>
+          <span>集群锁：</span>
           <strong class="text-ink">{{
             resolveClusterLockTypeLabel(clusterStatus?.clusterLockType)
           }}</strong>
+          <el-tag
+            v-if="clusterStatus?.clusterLockEnabled"
+            size="small"
+            :type="clusterStatus?.clusterLockAutoRenew ? 'success' : 'info'"
+            effect="plain"
+          >
+            {{ clusterStatus?.clusterLockAutoRenew ? '自动续期' : '固定租约' }}
+          </el-tag>
         </span>
+
         <span class="inline-flex items-center gap-1.5">
-          <span>集群同步：</span>
+          <span>同步：</span>
           <el-tag
             size="small"
             :type="clusterStatus?.clusterSyncEnabled ? 'success' : 'info'"
             effect="plain"
           >
-            {{ clusterStatus?.clusterSyncEnabled ? '已开启' : '已关闭' }}
+            {{ clusterStatus?.clusterSyncEnabled ? '开启' : '关闭' }}
           </el-tag>
           <span class="text-ink">
             {{ resolveSyncProviderLabel(clusterStatus?.clusterSyncProvider) }}
           </span>
-          <span v-if="clusterStatus?.clusterSyncTopic" class="font-mono text-ink-secondary">
-            ({{ clusterStatus.clusterSyncTopic }})
+        </span>
+
+        <span class="inline-flex items-center gap-1.5 tabular-nums">
+          <span>Worker：</span>
+          <strong class="text-ink">{{ resolveWorkerModeLabel(clusterStatus?.workerMode) }}</strong>
+          <span class="text-ink-secondary">
+            ({{ clusterStatus?.activeExecutionCount ?? 0 }} 活跃 /
+            {{ clusterStatus?.registeredJobCount ?? 0 }} 纳管)
           </span>
+        </span>
+
+        <span class="inline-flex items-center gap-1.5">
+          <span>默认时区：</span>
+          <strong class="font-mono text-ink">{{ clusterStatus?.zone || '--' }}</strong>
         </span>
       </div>
 
@@ -366,6 +407,7 @@ onBeforeUnmount(() => {
       :auto-height-mode="tableAutoHeightMode"
       empty-description="暂无轻量定时任务"
       search-empty-description="未检索到匹配的定时任务"
+      @refresh="loadClusterStatus"
     >
       <template #query>
         <AtengQueryForm
@@ -451,7 +493,6 @@ onBeforeUnmount(() => {
         >
           批量删除{{ selectedRows.length > 0 ? ` (${selectedRows.length})` : '' }}
         </el-button>
-        <el-button :icon="Refresh" @click="handleManualRefresh">刷新</el-button>
       </template>
 
       <el-table-column type="selection" width="46" align="center" />
@@ -511,7 +552,16 @@ onBeforeUnmount(() => {
 
       <el-table-column prop="triggerType" label="触发规则" min-width="160" show-overflow-tooltip>
         <template #default="{ row }">
-          <span class="font-mono text-xs text-ink">{{ formatTriggerRule(asJobRow(row)) }}</span>
+          <div class="flex flex-col text-xs leading-tight">
+            <span class="font-mono text-ink">{{ formatTriggerRule(asJobRow(row)) }}</span>
+            <span
+              v-if="asJobRow(row).effectiveZone || asJobRow(row).zone"
+              class="text-ink-secondary"
+            >
+              {{ asJobRow(row).effectiveZone || asJobRow(row).zone }}
+              <span v-if="asJobRow(row).zone" class="text-[var(--solid-primary)]"> · 覆盖</span>
+            </span>
+          </div>
         </template>
       </el-table-column>
 
@@ -525,7 +575,17 @@ onBeforeUnmount(() => {
 
       <el-table-column prop="status" label="状态" width="88" align="center">
         <template #default="{ row }">
+          <el-tag
+            v-if="asJobRow(row).triggerType === 'MANUAL'"
+            :data-testid="`job-local-manual-status-${asJobRow(row).jobName}`"
+            size="small"
+            type="info"
+            effect="plain"
+          >
+            仅手动
+          </el-tag>
           <el-switch
+            v-else
             :data-testid="`job-local-status-switch-${asJobRow(row).jobName}`"
             :model-value="asJobRow(row).status === 'RUNNING'"
             :loading="statusUpdatingId === asJobRow(row).id"

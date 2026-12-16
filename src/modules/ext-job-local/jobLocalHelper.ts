@@ -99,6 +99,30 @@ export const EDITABLE_TRIGGER_TYPE_OPTIONS: ReadonlyArray<{
   { value: 'CRON', label: 'Cron 表达式' },
   { value: 'FIXED_RATE', label: '固定频率' },
   { value: 'FIXED_DELAY', label: '固定延迟' },
+  { value: 'MANUAL', label: '纯手动' },
+];
+
+export const COMMON_TIME_ZONE_OPTIONS: ReadonlyArray<{
+  value: string;
+  label: string;
+}> = [
+  { value: 'Asia/Shanghai', label: 'Asia/Shanghai (UTC+8 中国标准时间)' },
+  { value: 'UTC', label: 'UTC (协调世界时)' },
+  { value: 'Asia/Tokyo', label: 'Asia/Tokyo (UTC+9 东京时间)' },
+  { value: 'Asia/Singapore', label: 'Asia/Singapore (UTC+8 新加坡时间)' },
+  { value: 'Europe/London', label: 'Europe/London (伦敦时间)' },
+  { value: 'America/New_York', label: 'America/New_York (美东时间)' },
+];
+
+export type ClusterLockAutoRenewChoice = 'INHERIT' | 'ENABLE' | 'DISABLE';
+
+export const CLUSTER_LOCK_AUTO_RENEW_OPTIONS: ReadonlyArray<{
+  value: ClusterLockAutoRenewChoice;
+  label: string;
+}> = [
+  { value: 'INHERIT', label: '沿用引擎全局设置' },
+  { value: 'ENABLE', label: '强制开启自动续期' },
+  { value: 'DISABLE', label: '强制关闭自动续期' },
 ];
 
 export const STRATEGY_OPTIONS: ReadonlyArray<{
@@ -135,6 +159,7 @@ const RUNTIME_STATE_META_MAP = new Map<JobRuntimeState, JobEnumMeta>([
 
 const JOB_LOG_STATUS_META_MAP = new Map<JobLogStatus, JobEnumMeta>([
   ['SUCCESS', { label: '成功', tagType: 'success', effect: 'light' }],
+  ['PARTIAL_SUCCESS', { label: '部分成功', tagType: 'warning', effect: 'light' }],
   ['FAILED', { label: '失败', tagType: 'danger', effect: 'light' }],
   ['TIMEOUT', { label: '超时', tagType: 'danger', effect: 'plain' }],
   ['DISCARDED', { label: '并发丢弃', tagType: 'warning', effect: 'plain' }],
@@ -151,9 +176,17 @@ const TRIGGER_TYPE_LABEL_MAP = new Map<LocalJobTriggerType, string>([
 
 const CLUSTER_LOCK_TYPE_LABEL_MAP = new Map<string, string>([
   ['REDIS', 'Redis 分布式锁'],
+  ['JDBC', 'JDBC 数据库锁'],
   ['LOCAL', '单机内存锁'],
+  ['NONE', '未启用集群锁'],
   ['NOOP', '无锁直跑'],
   ['CUSTOM', '自定义集群锁'],
+]);
+
+const WORKER_MODE_LABEL_MAP = new Map<string, string>([
+  ['AUTO', '自动推导'],
+  ['PLATFORM', '平台线程池'],
+  ['VIRTUAL', '虚拟线程'],
 ]);
 
 const SYNC_PROVIDER_LABEL_MAP = new Map<string, string>([
@@ -252,6 +285,17 @@ export function resolveSyncProviderLabel(provider?: string | null): string {
 }
 
 /**
+ * 解析 Worker 执行线程模式中文标签。
+ *
+ * @param mode Worker 线程模式
+ * @returns 可读展示文本
+ */
+export function resolveWorkerModeLabel(mode?: string | null): string {
+  const normalized = mode?.trim().toUpperCase() ?? '';
+  return WORKER_MODE_LABEL_MAP.get(normalized) ?? (mode || '--');
+}
+
+/**
  * 格式化执行耗时显示（毫秒/秒）。
  *
  * @param ms 耗时毫秒数
@@ -311,6 +355,9 @@ export function formatTriggerRule(
   }
   if (job.triggerType === 'FIXED_DELAY') {
     return `固定延迟 · 间隔 ${formatDurationFriendly(job.fixedDelayMs)}`;
+  }
+  if (job.triggerType === 'MANUAL') {
+    return '仅手动触发';
   }
   return '--';
 }
@@ -404,12 +451,17 @@ export function isJobRuntimeUnavailable(job: Pick<JobInfoVO, 'runtimeState'>): b
 }
 
 /**
- * 判断是否允许在线切换启停开关。
+ * 判断是否允许在线切换启停开关（纯手动与运行态不可用任务禁用启停开关）。
  *
  * @param job 任务记录
  * @returns 允许切换时返回 `true`
  */
-export function canToggleJobStatus(job: Pick<JobInfoVO, 'runtimeState'>): boolean {
+export function canToggleJobStatus(
+  job: Pick<JobInfoVO, 'runtimeState'> & { triggerType?: LocalJobTriggerType },
+): boolean {
+  if (job.triggerType === 'MANUAL') {
+    return false;
+  }
   return !isJobRuntimeUnavailable(job);
 }
 
