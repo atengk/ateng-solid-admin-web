@@ -59,7 +59,7 @@ export type EmptyAssigneePolicy = 'FAIL_FAST' | 'FALLBACK_ASSIGNEE' | 'AUTO_PASS
 /**
  * 撤回策略。
  */
-export type WithdrawPolicy = 'NEVER' | 'BEFORE_FIRST_APPROVAL' | 'ALWAYS';
+export type WithdrawPolicy = 'DISABLED' | 'BEFORE_FIRST_APPROVAL' | 'ANYTIME_RUNNING';
 
 /**
  * 退回范围策略。

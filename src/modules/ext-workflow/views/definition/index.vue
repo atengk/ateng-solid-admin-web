@@ -224,7 +224,7 @@ watch(
       :pagination="pagination"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      storage-key="solid:table:ext-workflow-definition"
+      storage-key="ext:table:ext-workflow-definition"
       row-key="id"
       border
       class="min-h-0 flex-1"

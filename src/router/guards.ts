@@ -10,7 +10,7 @@ import { awaitAllSettledRequests, isInvalidTenantSwitchError } from '@/utils/htt
 
 const REJECTED_REDIRECT_PREFIXES = ['/login', '/403', '/404'];
 const SAFE_HOST_BASE = 'http://localhost';
-const INVALID_REDIRECT_SENTINEL = '__SOLID_INVALID_REDIRECT__';
+const INVALID_REDIRECT_SENTINEL = '/__solid_invalid_redirect__';
 
 function tryDecodeRecursively(raw: string, maxRounds = 2): string | undefined {
   let current = raw;

@@ -397,8 +397,8 @@ watch(
             <el-form-item label="发起人撤回策略">
               <el-select v-model="policy.withdrawPolicy" class="w-full">
                 <el-option label="首次审批前允许撤回" value="BEFORE_FIRST_APPROVAL" />
-                <el-option label="全程允许撤回" value="ALWAYS" />
-                <el-option label="禁止撤回" value="NEVER" />
+                <el-option label="全程允许撤回" value="ANYTIME_RUNNING" />
+                <el-option label="禁止撤回" value="DISABLED" />
               </el-select>
             </el-form-item>
             <el-form-item label="防重复活跃业务键">

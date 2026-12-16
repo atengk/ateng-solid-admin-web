@@ -444,9 +444,11 @@ describe('ext-audit-diff views, U34 FieldDiffTable & oper-log-detail slot (#250)
       }),
     );
     await flushPromises();
-    expect(
-      document.body.querySelector('[data-testid="extension-slot-oper-log-detail"]'),
-    ).not.toBeNull();
+    await vi.waitFor(() => {
+      expect(
+        document.body.querySelector('[data-testid="extension-slot-oper-log-detail"]'),
+      ).not.toBeNull();
+    });
     expect(byTraceSpy).toHaveBeenCalledWith('trace-oper-001', 20, expect.any(AbortSignal));
     drawerWrapper.unmount();
 

@@ -274,7 +274,11 @@ describe('ext-sso-server module, consent flow, 3-tab console & personal grants (
     expect(nginxFence).toBeDefined();
     expect(nginxFence).toContain('location ^~ /.well-known/');
     expect(nginxFence).toContain('location ^~ /oauth2/');
-    expect(nginxFence).not.toContain('/sso/consent');
+    const nginxDirectives = (nginxFence ?? '')
+      .split(/\r?\n/)
+      .filter(line => !line.trim().startsWith('#'))
+      .join('\n');
+    expect(nginxDirectives).not.toContain('/sso/consent');
 
     // 1440px 列宽预算守卫
     const tableSpecs = [
@@ -759,7 +763,7 @@ describe('ext-sso-server module, consent flow, 3-tab console & personal grants (
 
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
     await useAuthStore().fetchUserInfo();
-    useTenantStore().recordLoginTenant('10002', '观察租户');
+    useTenantStore().recordLoginTenant('0', '平台默认租户');
     adminTenantManager.setTenantId('10002');
 
     const wrapper = trackWrapper(

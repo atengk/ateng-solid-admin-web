@@ -160,6 +160,7 @@ watch(
       void loadOperLogDetail();
     }
   },
+  { immediate: true },
 );
 </script>
 

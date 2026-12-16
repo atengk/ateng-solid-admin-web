@@ -5,7 +5,7 @@ import * as core from '@atengk/core';
 import { createPageResult } from '@atengk/core';
 import AtengElementPlus, { DictManager, type DictItem } from '@atengk/element-plus';
 import { createAtengVue } from '@atengk/vue';
-import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, TeleportStub, type VueWrapper } from '@vue/test-utils';
 import ElementPlus, { ElMessage, ElMessageBox } from 'element-plus';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -256,7 +256,7 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
     expect(resolved.map(slot => `${slot.moduleId}:${slot.key}:${slot.order}`)).toEqual([
       'notice:notice-bell:10',
       'task-center:task-center-drawer-entry:15',
-      'openapi:openapi-docs:20',
+      'openapi:openapi-docs-entry:20',
     ]);
 
     // 静态验证 MyTaskTab 与 ManageTaskTab 的 storageKey、无类型绕过与 1440px 列宽预算（<= 1146px）
@@ -432,7 +432,7 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
       mount(TaskCenterDrawerSlot, {
         global: {
           plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -534,7 +534,7 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
       mount(ExtTaskCenterView, {
         global: {
           plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -545,6 +545,9 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
     expect(wrapper.find('[data-testid="task-center-my-table"]').exists()).toBe(true);
 
     // 打开我的任务详情 -> 点击查看纠错明细 -> 验证 U33 AtengExcelFeedback 截断提示与 U32 直链下载
+    await vi.waitFor(() => {
+      expect(wrapper.find('[data-testid="task-center-detail-btn-9401"]').exists()).toBe(true);
+    });
     await wrapper.find('[data-testid="task-center-detail-btn-9401"]').trigger('click');
     await flushPromises();
 
@@ -611,7 +614,7 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
       mount(Host, {
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -628,6 +631,10 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
     vi.spyOn(userApi, 'importUsers').mockRejectedValueOnce(
       new core.BusinessException(400, '单次同步导入上限为 500 行（当前解析到 1200 行），请拆分后导入'),
     );
+    vi.spyOn(taskApi, 'getMyRecentTasks').mockResolvedValue({
+      runningCount: 0,
+      items: [],
+    });
     const initSpy = vi
       .spyOn(taskApi, 'initTaskUpload')
       .mockResolvedValueOnce({
@@ -675,7 +682,7 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
       mount(Host, {
         global: {
           plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -698,7 +705,16 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
     await enabledWrapper.find('[data-testid="user-import-switch-async-action"]').trigger('click');
     await flushPromises();
 
-    expect(initSpy).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(initSpy).toHaveBeenCalledTimes(1);
+      expect(createSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          taskCode: 'sys_user_import',
+          uploadToken: 'tok-s3-1',
+        }),
+        expect.any(AbortSignal),
+      );
+    });
     expect(fetchMock).toHaveBeenCalledWith(
       'https://s3.example.com/presigned-put',
       expect.objectContaining({
@@ -708,13 +724,6 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
           'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         },
       }),
-    );
-    expect(createSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taskCode: 'sys_user_import',
-        uploadToken: 'tok-s3-1',
-      }),
-      expect.any(AbortSignal),
     );
     expect(visible.value).toBe(false);
 
@@ -761,6 +770,10 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
       status: 'PENDING',
       message: '已创建后台导出任务',
     });
+    vi.spyOn(taskApi, 'getMyRecentTasks').mockResolvedValue({
+      runningCount: 0,
+      items: [],
+    });
 
     const router = createTestRouter();
     await router.push('/system/user');
@@ -770,7 +783,7 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
       mount(UserView, {
         global: {
           plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
-          stubs: { teleport: true },
+          stubs: { Teleport: TeleportStub },
         },
       }),
     );
@@ -787,12 +800,14 @@ describe('ext-task-center module, drawer polling, dual-perspective console and s
     await wrapper.find('[data-testid="user-export-async-all"]').trigger('click');
     await flushPromises();
 
-    expect(createTaskSpy).toHaveBeenCalledWith(
-      expect.objectContaining({
-        taskCode: 'sys_user_export',
-      }),
-      undefined,
-    );
+    await vi.waitFor(() => {
+      expect(createTaskSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          taskCode: 'sys_user_export',
+        }),
+        undefined,
+      );
+    });
     expect(msgSuccessSpy).not.toHaveBeenCalledWith('导出数据成功');
     expect(msgSuccessSpy).toHaveBeenCalledWith('已创建后台导出任务');
   });

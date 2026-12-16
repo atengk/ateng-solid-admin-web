@@ -292,7 +292,7 @@ onMounted(() => {
       :pagination="todoPagination"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      storage-key="solid:table:ext-workflow-todo"
+      storage-key="ext:table:ext-workflow-todo"
       row-key="id"
       border
       class="min-h-0 flex-1"
@@ -339,7 +339,7 @@ onMounted(() => {
       :pagination="donePagination"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      storage-key="solid:table:ext-workflow-done"
+      storage-key="ext:table:ext-workflow-done"
       row-key="id"
       border
       class="min-h-0 flex-1"
@@ -397,7 +397,7 @@ onMounted(() => {
       :pagination="ccPagination"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      storage-key="solid:table:ext-workflow-cc"
+      storage-key="ext:table:ext-workflow-cc"
       row-key="id"
       border
       class="min-h-0 flex-1"
@@ -466,7 +466,7 @@ onMounted(() => {
       :pagination="startedPagination"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      storage-key="solid:table:ext-workflow-started"
+      storage-key="ext:table:ext-workflow-started"
       row-key="id"
       border
       class="min-h-0 flex-1"
