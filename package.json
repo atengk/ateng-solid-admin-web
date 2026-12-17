@@ -25,6 +25,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@atengk/ai-chat-vue": "file:.yalc/@atengk/ai-chat-vue",
     "@atengk/barcode-vue": "file:.yalc/@atengk/barcode-vue",
     "@atengk/core": "file:.yalc/@atengk/core",
     "@atengk/echarts-vue": "file:.yalc/@atengk/echarts-vue",

@@ -93,6 +93,14 @@ export default defineConfig(({ mode }) => {
       proxyTimeout: 60_000,
     },
     // === EXT:SCREEN_PROXY:END ===
+    // === EXT:AI_PROXY:START ===
+    '/admin/ext/ai/chat/stream': {
+      target: proxyTarget,
+      changeOrigin: proxyChangeOrigin,
+      timeout: 300_000,
+      proxyTimeout: 300_000,
+    },
+    // === EXT:AI_PROXY:END ===
     '/admin': {
       target: proxyTarget,
       changeOrigin: proxyChangeOrigin,
@@ -220,6 +228,16 @@ export default defineConfig(({ mode }) => {
               return undefined;
             }
             // === EXT:DOCUMENT_CHUNK:END ===
+            // === EXT:AI_CHUNK:START ===
+            if (
+              id.includes('/node_modules/@atengk/ai-chat-vue/') ||
+              id.includes('/node_modules/markdown-it/') ||
+              id.includes('/node_modules/katex/') ||
+              id.includes('/node_modules/prismjs/')
+            ) {
+              return undefined;
+            }
+            // === EXT:AI_CHUNK:END ===
             if (id.includes('/node_modules/@atengk/')) {
               return 'vendor-ateng-ui';
             }

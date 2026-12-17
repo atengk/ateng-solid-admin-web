@@ -95,6 +95,21 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-i18n/views/index.vue')).toBe(
       'ext/i18n/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-ai/views/chat/index.vue')).toBe(
+      'ext/ai/chat/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-ai/views/kb/index.vue')).toBe(
+      'ext/ai/kb/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-ai/views/assistant/index.vue')).toBe(
+      'ext/ai/assistant/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-ai/views/model/index.vue')).toBe(
+      'ext/ai/model/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-ai/views/quota/index.vue')).toBe(
+      'ext/ai/quota/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
 
     const coreLoader = async () => ({
@@ -394,6 +409,34 @@ describe('extension architecture & slot registry invariants', () => {
           content,
           `${rel} 不得在核心或无关扩展中耦合 @atengk/file-viewer-vue 或 @atengk/print-vue`,
         ).not.toMatch(docPkgPattern);
+      }
+    }
+  });
+
+  it('isolates ai-chat-vue inside ext-ai and forbids optional mermaid dependency across package.json and src/', () => {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(ADMIN_WEB_ROOT, 'package.json'), 'utf8'),
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    expect(pkg.dependencies?.mermaid).toBeUndefined();
+    expect(pkg.devDependencies?.mermaid).toBeUndefined();
+
+    const files = walkSourceFiles(SRC_ROOT);
+    const aiChatPkgPattern = /@atengk\/ai-chat-vue(?:\/|['"`])/;
+    const mermaidPattern = /['"`]mermaid['"`]/;
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+
+      expect(content, `${rel} 首期严禁引入 mermaid 依赖`).not.toMatch(mermaidPattern);
+      if (!rel.startsWith('src/modules/ext-ai/')) {
+        expect(
+          content,
+          `${rel} 不得在核心或无关扩展中耦合 @atengk/ai-chat-vue`,
+        ).not.toMatch(aiChatPkgPattern);
       }
     }
   });
