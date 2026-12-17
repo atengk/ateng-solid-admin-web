@@ -11,6 +11,7 @@ node_modules/
 dist/
 dist-ssr/
 .cache/
+public/file-viewer/
 
 # Local & Sensitive Env
 *.local

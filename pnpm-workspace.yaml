@@ -1,6 +1,7 @@
 allowBuilds:
   '@logicflow/core': false
   '@parcel/watcher': true
+  core-js: false
   esbuild: true
 minimumReleaseAgeExclude:
   - '@atengk/core@1.1.0 || 1.1.1'

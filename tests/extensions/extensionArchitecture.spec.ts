@@ -89,6 +89,9 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-pay/views/index.vue')).toBe(
       'ext/pay/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-document/views/index.vue')).toBe(
+      'ext/document/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
 
     const coreLoader = async () => ({
@@ -347,6 +350,28 @@ describe('extension architecture & slot registry invariants', () => {
         expect(content, `${rel} 严禁从 @atengk/form-designer-vue 根入口全量导入`).not.toMatch(
           formRootImportPattern,
         );
+      }
+    }
+  });
+
+  it('isolates file-viewer-vue and print-vue inside ext-document and forbids ./pdf and ./lodop subpaths across src/', () => {
+    const files = walkSourceFiles(SRC_ROOT);
+    const docPkgPattern = /@atengk\/(?:file-viewer-vue|print-vue)(?:\/|['"`])/;
+    const forbiddenPrintSubpathPattern = /@atengk\/print-vue\/(?:pdf|lodop)/;
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+
+      expect(content, `${rel} 严禁引入重型 @atengk/print-vue/pdf 或 ./lodop 子包`).not.toMatch(
+        forbiddenPrintSubpathPattern,
+      );
+
+      if (!rel.startsWith('src/modules/ext-document/')) {
+        expect(
+          content,
+          `${rel} 不得在核心或无关扩展中耦合 @atengk/file-viewer-vue 或 @atengk/print-vue`,
+        ).not.toMatch(docPkgPattern);
       }
     }
   });

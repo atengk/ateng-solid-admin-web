@@ -207,6 +207,19 @@ export default defineConfig(({ mode }) => {
               return undefined;
             }
             // === EXT:WORKFLOW_CHUNK:END ===
+            // === EXT:DOCUMENT_CHUNK:START ===
+            if (
+              id.includes('/node_modules/@atengk/file-viewer-vue/') ||
+              id.includes('/node_modules/@atengk/print-vue/') ||
+              id.includes('/node_modules/@file-viewer/') ||
+              id.includes('/node_modules/pdfjs-dist/') ||
+              id.includes('/node_modules/html2canvas/') ||
+              id.includes('/node_modules/jspdf/') ||
+              id.includes('/node_modules/print-js/')
+            ) {
+              return undefined;
+            }
+            // === EXT:DOCUMENT_CHUNK:END ===
             if (id.includes('/node_modules/@atengk/')) {
               return 'vendor-ateng-ui';
             }

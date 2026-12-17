@@ -172,6 +172,14 @@ server {
     try_files $uri =404;
   }
 
+  # === EXT:DOCUMENT_NGINX:START ===
+  location ^~ /file-viewer/ {
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    try_files $uri =404;
+  }
+  # === EXT:DOCUMENT_NGINX:END ===
+
   location / {
     add_header Cache-Control "no-store, no-cache, must-revalidate" always;
     add_header X-Content-Type-Options "nosniff" always;

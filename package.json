@@ -10,8 +10,10 @@
     "pnpm": ">=11.0.0"
   },
   "scripts": {
+    "predev": "node node_modules/@atengk/file-viewer-vue/scripts/sync-assets.mjs",
     "dev": "vite",
     "dev:force": "vite --force",
+    "prebuild": "node node_modules/@atengk/file-viewer-vue/scripts/sync-assets.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "vue-tsc --noEmit",
@@ -27,9 +29,11 @@
     "@atengk/core": "file:.yalc/@atengk/core",
     "@atengk/echarts-vue": "file:.yalc/@atengk/echarts-vue",
     "@atengk/element-plus": "file:.yalc/@atengk/element-plus",
+    "@atengk/file-viewer-vue": "file:.yalc/@atengk/file-viewer-vue",
     "@atengk/flow-vue": "file:.yalc/@atengk/flow-vue",
     "@atengk/form-designer-vue": "file:.yalc/@atengk/form-designer-vue",
     "@atengk/grid-layout-vue": "file:.yalc/@ateng/grid-layout-vue",
+    "@atengk/print-vue": "file:.yalc/@atengk/print-vue",
     "@atengk/vue": "file:.yalc/@atengk/vue",
     "@element-plus/icons-vue": "^2.3.1",
     "@logicflow/core": "^2.2.5",
