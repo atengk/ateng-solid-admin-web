@@ -86,6 +86,9 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-auth-mfa/views/index.vue')).toBe(
       'ext/auth-mfa/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-pay/views/index.vue')).toBe(
+      'ext/pay/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
 
     const coreLoader = async () => ({
@@ -215,7 +218,7 @@ describe('extension architecture & slot registry invariants', () => {
     expect(emailLoader).not.toHaveBeenCalled();
   });
 
-  it('registers login-challenge and oper-log-detail slot targets with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa', () => {
+  it('registers login-challenge and oper-log-detail slot targets with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa and ext-pay', () => {
     expect(SOLID_SLOT_TARGETS).toEqual([
       'login-tab',
       'login-extra',
@@ -294,7 +297,10 @@ describe('extension architecture & slot registry invariants', () => {
       expect(content, `${rel} 严禁从 @atengk/barcode-vue 根入口全量导入`).not.toMatch(
         barcodeRootImportPattern,
       );
-      if (!rel.startsWith('src/modules/ext-auth-mfa/')) {
+      if (
+        !rel.startsWith('src/modules/ext-auth-mfa/') &&
+        !rel.startsWith('src/modules/ext-pay/')
+      ) {
         expect(content, `${rel} 不得在核心或无关扩展中耦合 @atengk/barcode-vue`).not.toMatch(
           barcodeSubpathPattern,
         );
