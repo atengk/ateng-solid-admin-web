@@ -92,6 +92,9 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-document/views/index.vue')).toBe(
       'ext/document/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-i18n/views/index.vue')).toBe(
+      'ext/i18n/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
 
     const coreLoader = async () => ({
@@ -221,8 +224,27 @@ describe('extension architecture & slot registry invariants', () => {
     expect(emailLoader).not.toHaveBeenCalled();
   });
 
-  it('registers login-challenge and oper-log-detail slot targets with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa and ext-pay', () => {
+  it('enforces zero vue-i18n dependency in package.json and src/', () => {
+    const pkg = JSON.parse(
+      fs.readFileSync(path.join(ADMIN_WEB_ROOT, 'package.json'), 'utf8'),
+    ) as {
+      dependencies?: Record<string, string>;
+      devDependencies?: Record<string, string>;
+    };
+    expect(pkg.dependencies?.['vue-i18n']).toBeUndefined();
+    expect(pkg.devDependencies?.['vue-i18n']).toBeUndefined();
+
+    const files = walkSourceFiles(SRC_ROOT);
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+      expect(content, `${rel} 严禁引入 vue-i18n`).not.toMatch(/['"`]vue-i18n['"`]/);
+    }
+  });
+
+  it('registers login-header-right, login-challenge and oper-log-detail slot targets with fail-closed lazy loading and restricts barcode-vue to /qrcode subpath inside ext-auth-mfa and ext-pay', () => {
     expect(SOLID_SLOT_TARGETS).toEqual([
+      'login-header-right',
       'login-tab',
       'login-extra',
       'login-challenge',

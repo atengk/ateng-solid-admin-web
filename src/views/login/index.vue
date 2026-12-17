@@ -26,6 +26,7 @@ import { BRAND_CONFIG } from '@/config/brand';
 import SolidSlotOutlet from '@/extensions/SolidSlotOutlet.vue';
 import type { ResolvedExtensionSlot } from '@/extensions/types';
 import { useResolvedExtensionSlots } from '@/extensions/useExtensionSlots';
+import { useSolidI18n } from '@/utils/locale';
 import LoginBrandPanel from './components/LoginBrandPanel.vue';
 import { useLoginAuth } from './useLoginAuth';
 
@@ -47,6 +48,7 @@ const tenantFormRef = ref<FormInstance>();
 const tenantInputRef = ref<InstanceType<typeof ElInput>>();
 const tabButtonRefs = ref<Record<string, HTMLButtonElement | null>>({});
 const capsLockActive = ref<boolean>(false);
+const { t } = useSolidI18n();
 
 function onTenantUnavailable(): void {
   tenantInputRef.value?.focus();
@@ -223,9 +225,12 @@ function handleTabKeydown(event: KeyboardEvent, currentKey: string): void {
 }
 
 const subtitleText = computed<string>(() =>
-  captcha.tenantEnabled
-    ? '请输入租户编码与账号凭据以进入控制台'
-    : '请输入账号凭据以进入控制台',
+  t(
+    'ui.login.subtitle',
+    captcha.tenantEnabled
+      ? '请输入租户编码与账号凭据以进入控制台'
+      : '请输入账号凭据以进入控制台',
+  ),
 );
 
 const rememberAccountText = computed<string>(() =>
@@ -286,7 +291,10 @@ function handleTenantEnterKey(event: Event): void {
         <div data-testid="login-mobile-brand" class="flex items-center min-[960px]:hidden">
           <BrandLogo :size="24" tone="primary" wordmark-size="md" />
         </div>
-        <ThemeToggle />
+        <div class="flex shrink-0 items-center gap-2">
+          <SolidSlotOutlet target="login-header-right" />
+          <ThemeToggle />
+        </div>
       </div>
 
       <div class="solid-login-auth-stage relative box-border flex flex-1 flex-col items-center px-5 pb-7 min-[960px]:px-6">
@@ -477,7 +485,7 @@ function handleTenantEnterKey(event: Event): void {
             <template v-else>
               <div class="flex h-7 items-center">
                 <h1 class="m-0 text-[22px] font-semibold leading-7 tracking-tight text-ink">
-                  登录管理后台
+                  {{ t('ui.login.title', '登录管理后台') }}
                 </h1>
               </div>
               <p class="mt-1.5 mb-0 truncate text-[13px] leading-5 text-ink-secondary">
@@ -565,7 +573,7 @@ function handleTenantEnterKey(event: Event): void {
                 :readonly="isTenantCodeLocked"
                 :disabled="isTenantCodeLocked"
                 maxlength="32"
-                placeholder="请输入租户编码（默认 000000）"
+                :placeholder="t('ui.login.tenantPlaceholder', '请输入租户编码（默认 000000）')"
                 :prefix-icon="OfficeBuilding"
                 @input="handleTenantInput"
                 @keydown.enter="handleTenantEnterKey"
@@ -592,7 +600,7 @@ function handleTenantEnterKey(event: Event): void {
                 clearable
                 maxlength="64"
                 autocomplete="username"
-                placeholder="请输入登录账号"
+                :placeholder="t('ui.login.usernamePlaceholder', '请输入登录账号')"
                 :prefix-icon="User"
                 @input="clearTransientFeedback"
                 @keydown.enter="handleEnterKey"
@@ -620,7 +628,7 @@ function handleTenantEnterKey(event: Event): void {
                 show-password
                 maxlength="64"
                 autocomplete="current-password"
-                placeholder="请输入登录密码"
+                :placeholder="t('ui.login.passwordPlaceholder', '请输入登录密码')"
                 :prefix-icon="Lock"
                 @input="clearTransientFeedback"
                 @keydown="detectCapsLock"
@@ -638,7 +646,7 @@ function handleTenantEnterKey(event: Event): void {
                   size="large"
                   clearable
                   maxlength="8"
-                  placeholder="请输入验证码"
+                  :placeholder="t('ui.login.captchaPlaceholder', '请输入验证码')"
                   :prefix-icon="Key"
                   @input="clearTransientFeedback"
                   @keydown.enter="handleEnterKey"

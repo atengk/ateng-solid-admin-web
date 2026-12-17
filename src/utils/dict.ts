@@ -4,6 +4,7 @@ import { getEnumByName, getEnumsBatch } from '@/api/system/enum';
 import { getDictDataByType, type DictDataVO } from '@/api/system/dict';
 
 const VALID_TAG_TYPES = new Set(['primary', 'success', 'warning', 'danger', 'info']);
+const trackedDictCodes = new Set<string>();
 
 type SemanticTagType = 'primary' | 'success' | 'warning' | 'danger' | 'info';
 
@@ -104,6 +105,7 @@ async function loadSingleDictOrEnum(code: string): Promise<DictItem[]> {
   if (!trimmed) {
     return [];
   }
+  trackedDictCodes.add(trimmed);
   if (isStaticEnumCode(trimmed)) {
     const options = await getEnumByName(trimmed);
     return options.map(item => mapOptionItemToDictItem(item, trimmed));
@@ -118,6 +120,7 @@ async function loadBatchDictOrEnum(codes: string[]): Promise<Record<string, Dict
   if (!uniqueCodes.length) {
     return result;
   }
+  uniqueCodes.forEach(code => trackedDictCodes.add(code));
 
   const enumCodes: string[] = [];
   const dictCodes: string[] = [];
@@ -178,4 +181,22 @@ export async function withDictPreload<T>(
   );
   const [result] = await Promise.all([loader(), preloadPromise]);
   return result;
+}
+
+/**
+ * 清空并并发重新预热已访问过的活跃字典与静态枚举缓存（供运行时热切换语种后立即生效）。
+ */
+export async function reloadActiveDictCache(): Promise<void> {
+  DictManager.clearCache();
+  if (trackedDictCodes.size === 0) {
+    return;
+  }
+  await DictManager.preload(Array.from(trackedDictCodes)).catch(() => ({}));
+}
+
+/**
+ * 清空活跃字典编码追踪集合（供会话注销或单元测试隔离清理）。
+ */
+export function clearTrackedDictCodes(): void {
+  trackedDictCodes.clear();
 }

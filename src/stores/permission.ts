@@ -186,6 +186,19 @@ export const usePermissionStore = defineStore('permission', () => {
 
   const hasAccessibleMenus = computed<boolean>(() => accessibleRoutePaths.value.length > 0);
 
+  const routeMetaByPath = computed<ReadonlyMap<string, { title: string; groupTitle?: string }>>(
+    () => {
+      const mapping = new Map<string, { title: string; groupTitle?: string }>();
+      for (const { menu, groupTitle } of collectRoutableMenus(rawMenus.value)) {
+        mapping.set(normalizeInternalPath(menu.path), {
+          title: menu.title,
+          groupTitle,
+        });
+      }
+      return mapping;
+    },
+  );
+
   function removeRoutesByNames(router: Router | undefined, names: readonly string[]): void {
     if (!router) {
       return;
@@ -366,6 +379,7 @@ export const usePermissionStore = defineStore('permission', () => {
     sidebarGroups,
     accessibleRoutePaths,
     hasAccessibleMenus,
+    routeMetaByPath,
     buildRoutes,
     syncExtensionProtectedRoutes,
     resetRoutes,

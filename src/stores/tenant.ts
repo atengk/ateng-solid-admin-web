@@ -15,6 +15,7 @@ import {
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
 import { usePermissionStore } from '@/stores/permission';
+import { notifyLocaleContextChanged } from '@/utils/locale';
 
 const DEFAULT_TENANT_NAME = '平台默认租户';
 const STATIC_ACCESSIBLE_PATHS = new Set([
@@ -92,6 +93,7 @@ export const useTenantStore = defineStore('tenant', () => {
       permissionStore.buildRoutes(router),
     ]);
     permissionStore.syncExtensionProtectedRoutes(router, authStore.enabledExtensions);
+    void notifyLocaleContextChanged('tenant-switch');
     return profile;
   }
 

@@ -36,6 +36,7 @@ import {
   resolveTabTargetPath,
 } from '@/layouts/layoutHelper';
 import { resolveMenuIcon, TAB_MENU_ICONS } from '@/utils/icon';
+import { localeRevision } from '@/utils/locale';
 import AdminHeader from '@/layouts/AdminHeader.vue';
 import AdminSidebar from '@/layouts/AdminSidebar.vue';
 import TenantObserveBanner from '@/layouts/TenantObserveBanner.vue';
@@ -97,8 +98,38 @@ function syncTabFromCurrentRoute(): void {
   if (!isTabSyncableRoute(route)) {
     return;
   }
-  tabsNav.openTab(resolveTabFromRoute(route));
+  const nextTab = resolveTabFromRoute(route);
+  const dynamicTitle = permissionStore.routeMetaByPath.get(route.path)?.title?.trim();
+  if (dynamicTitle) {
+    nextTab.title = dynamicTitle;
+  }
+  tabsNav.openTab(nextTab);
 }
+
+watch(
+  () => permissionStore.routeMetaByPath,
+  metaMap => {
+    if (metaMap.size === 0 || tabsNav.tabs.value.length === 0) {
+      return;
+    }
+    let changed = false;
+    const nextTabs = tabsNav.tabs.value.map(tab => {
+      const basePath = tab.key.split(/[?#]/, 1)[0] || tab.key;
+      const matchedTitle = metaMap.get(basePath)?.title?.trim();
+      if (matchedTitle && matchedTitle !== tab.title) {
+        changed = true;
+        return {
+          ...tab,
+          title: matchedTitle,
+        };
+      }
+      return tab;
+    });
+    if (changed) {
+      tabsNav.setTabs(nextTabs);
+    }
+  },
+);
 
 watch(
   () => route.fullPath,
@@ -348,7 +379,7 @@ onBeforeUnmount(() => {
                   !tenantStore.switching &&
                   tabsNav.refreshingKey.value !== resolveTabKey(currentRoute)
                 "
-                :key="`${tenantStore.activeTenantId}:${resolveTabKey(currentRoute)}`"
+                :key="`${tenantStore.activeTenantId}:${localeRevision}:${resolveTabKey(currentRoute)}`"
               />
             </KeepAlive>
           </router-view>

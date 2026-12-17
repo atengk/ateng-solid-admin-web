@@ -10,6 +10,7 @@ import {
   isAbortError,
 } from '@atengk/core';
 import { TENANT_ID_STORAGE_KEY } from '@/config/brand';
+import { getSolidLocale } from '@/utils/locale';
 import TraceErrorToast from '@/components/TraceErrorToast.vue';
 import {
   BIZ_IDEMPOTENT_DUPLICATE,
@@ -225,6 +226,7 @@ export const adminHttpClient = createHttpClient({
   timeout: resolveApiTimeoutMs(import.meta.env.VITE_API_TIMEOUT),
   authManager: adminAuthManager,
   tenantManager: adminTenantManager,
+  getLocale: getSolidLocale,
   unwrap: true,
 });
 

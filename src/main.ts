@@ -11,6 +11,12 @@ import {
   registerHttpErrorHandlers,
 } from './utils/http';
 import { setupDictManager } from './utils/dict';
+import {
+  currentAtengLocale,
+  currentLocale,
+  initSolidLocale,
+  setSolidLocale,
+} from './utils/locale';
 import { initAppTheme } from './stores/app';
 import { useAuthStore } from './stores/auth';
 import { useTenantStore } from './stores/tenant';
@@ -26,8 +32,9 @@ import App from './App.vue';
  * @since 2026-11-19
  */
 
-// 1. 初始化主题引擎（不传 themeColor，保留 Light/Dark 双主色 CSS 变量切换）
+// 1. 初始化主题引擎与界面语种（不传 themeColor，保留 Light/Dark 双主色 CSS 变量切换）
 initAppTheme();
+void initSolidLocale();
 
 // 2. 注册双轨（静态枚举 + 动态字典）分发器至 DictManager
 setupDictManager();
@@ -41,7 +48,7 @@ app.use(pinia);
 // 4. 挂载 Element Plus 及中文语言包
 app.use(ElementPlus, { locale: zhCn });
 
-// 5. 挂载 @atengk/vue（必须在 app.use(router) 与任何 Store 调用之前，覆盖 superAdminRoles）
+// 5. 挂载 @atengk/vue（必须在 app.use(router) 与任何 Store 调用之前，覆盖 superAdminRoles 并接入语种上下文）
 app.use(
   createAtengVue({
     httpClient: adminHttpClient,
@@ -49,11 +56,15 @@ app.use(
     tenantManager: adminTenantManager,
     superAdminRoles: ['super_admin'],
     defaultSize: 10,
+    locale: currentLocale,
+    onLocaleChange: locale => {
+      void setSolidLocale(locale);
+    },
   }),
 );
 
-// 6. 挂载 @atengk/element-plus 通用业务组件与指令插件
-app.use(AtengElementPlus);
+// 6. 挂载 @atengk/element-plus 通用业务组件与指令插件（接入全局响应式语言包）
+app.use(AtengElementPlus, { locale: currentAtengLocale });
 
 // 7. 接线全局 HTTP 异常会话/租户回调，装配导航守卫并挂载 Vue Router
 registerHttpErrorHandlers({

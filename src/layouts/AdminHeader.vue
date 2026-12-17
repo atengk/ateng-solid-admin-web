@@ -13,6 +13,7 @@ import {
 import { ArrowDown, Expand, Fold, Lock, Search, SwitchButton, User } from '@element-plus/icons-vue';
 import { useAppStore } from '@/stores/app';
 import { useAuthStore } from '@/stores/auth';
+import { usePermissionStore } from '@/stores/permission';
 import { ADMIN_HOME_PATH, ADMIN_PROFILE_PATH } from '@/layouts/layoutHelper';
 import SolidSlotOutlet from '@/extensions/SolidSlotOutlet.vue';
 import TenantSwitcher from '@/components/TenantSwitcher.vue';
@@ -54,6 +55,7 @@ const route = useRoute();
 const router = useRouter();
 const appStore = useAppStore();
 const authStore = useAuthStore();
+const permissionStore = usePermissionStore();
 
 const displayName = computed<string>(
   () => authStore.user?.nickname || authStore.user?.username || '管理员',
@@ -61,15 +63,25 @@ const displayName = computed<string>(
 
 const avatarInitial = computed<string>(() => displayName.value.slice(0, 1).toUpperCase() || '管');
 
+const dynamicRouteMeta = computed(() => permissionStore.routeMetaByPath.get(route.path));
+
 const domainLabel = computed<string | undefined>(() => {
   if (route.path === ADMIN_HOME_PATH) {
     return '首页';
+  }
+  const dynamicGroup = dynamicRouteMeta.value?.groupTitle?.trim();
+  if (dynamicGroup) {
+    return dynamicGroup;
   }
   const raw = route.meta.groupTitle;
   return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : undefined;
 });
 
 const currentTitle = computed<string>(() => {
+  const dynamicTitle = dynamicRouteMeta.value?.title?.trim();
+  if (dynamicTitle) {
+    return dynamicTitle;
+  }
   const raw = route.meta.title;
   return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : '';
 });

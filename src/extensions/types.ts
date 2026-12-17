@@ -10,9 +10,10 @@ import type { PermissionMatchMode } from '@atengk/vue';
  */
 
 /**
- * 唯一允许异步挂载扩展组件的六处核心壳位标识。
+ * 唯一允许异步挂载扩展组件的七处核心壳位标识。
  */
 export const SOLID_SLOT_TARGETS = [
+  'login-header-right',
   'login-tab',
   'login-extra',
   'login-challenge',
@@ -105,7 +106,7 @@ export interface SolidSlotContext {
  */
 export interface SolidExtensionSlot {
   /**
-   * 目标核心壳位（仅允许 login-tab / login-extra / login-challenge / header-right / profile-tab / oper-log-detail）
+   * 目标核心壳位（仅允许 login-header-right / login-tab / login-extra / login-challenge / header-right / profile-tab / oper-log-detail）
    */
   target: SolidSlotTarget;
   /**
@@ -155,7 +156,7 @@ export interface SolidModuleDescriptor {
    */
   protectedRoutes?: RouteRecordRaw[];
   /**
-   * 声明挂载至五处核心壳位的异步插槽列表
+   * 声明挂载至七处核心壳位的异步插槽列表
    */
   slots?: SolidExtensionSlot[];
 }

@@ -17,6 +17,7 @@ import {
   resolveContextualErrorMessage,
   resolveErrorMessage,
 } from '@/utils/http';
+import { useSolidI18n } from '@/utils/locale';
 
 /**
  * 管理端登录认证编排 Hook：
@@ -160,6 +161,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
   const router = useRouter();
   const authStore = useAuthStore();
   const permissionStore = usePermissionStore();
+  const { t } = useSolidI18n();
 
   const loginConfigLoaded = ref<boolean>(false);
   const hasAttemptedLoginConfig = ref<boolean>(false);
@@ -294,7 +296,7 @@ export function useLoginAuth(options: UseLoginAuthOptions) {
     if (isLocked.value) {
       return `已锁定 (${formatClockCountdown(lockDetail.remainSeconds)})`;
     }
-    return '登录';
+    return t('ui.login.submit', '登录');
   });
 
   function clearLockTimer(): void {

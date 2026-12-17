@@ -17,6 +17,8 @@ import {
   type LoginExtensionVO,
 } from '@/api/auth';
 import { adminAuthManager, DEFAULT_TENANT_ID, resetSessionExpiredCooldown } from '@/utils/http';
+import { clearTrackedDictCodes } from '@/utils/dict';
+import { notifyLocaleContextChanged } from '@/utils/locale';
 import { useAppStore } from '@/stores/app';
 import { usePermissionStore } from '@/stores/permission';
 import { useTenantStore } from '@/stores/tenant';
@@ -212,6 +214,9 @@ export const useAuthStore = defineStore('auth', () => {
     auth.setPermissions(permissions);
     useTenantStore().initForUser(profile);
     isInitialized.value = true;
+    if (!useTenantStore().switching) {
+      void notifyLocaleContextChanged('login');
+    }
     return profile;
   }
 
@@ -234,8 +239,10 @@ export const useAuthStore = defineStore('auth', () => {
     clearPasswordReminderDismissals();
     useTenantStore().resetLocalTenant();
     DictManager.clearCache();
+    clearTrackedDictCodes();
     useAppStore().resetNonAffixTabs();
     usePermissionStore().resetRoutes(router);
+    void notifyLocaleContextChanged('logout');
   }
 
   /**

@@ -110,6 +110,7 @@ export function useResolvedExtensionSlots(
   const resolveTarget = typeof target === 'function' ? target : () => target;
   const resolvedTarget = resolveTarget();
   const effectiveMode: 'login' | 'authenticated' =
+    resolvedTarget === 'login-header-right' ||
     resolvedTarget === 'login-tab' ||
     resolvedTarget === 'login-extra' ||
     resolvedTarget === 'login-challenge'
