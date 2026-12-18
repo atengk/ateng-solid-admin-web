@@ -17,7 +17,7 @@ import { adminHttpClient, formatBatchPathIds } from '@/utils/http';
  */
 
 /**
- * 文档套打、转换、批量打包与 PDF 治理接口局部超时（对齐网关 solid-ext-document 60000ms）。
+ * 文档套打、转换、批量打包与 PDF 治理接口局部超时（对齐网关文档服务 60000ms）。
  */
 export const DOC_HEAVY_REQUEST_TIMEOUT_MS = 60_000;
 

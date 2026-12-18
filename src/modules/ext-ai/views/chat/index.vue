@@ -161,14 +161,14 @@ const chat = useAiChat({
   },
 });
 
-const lastAssistantMessageId = computed<string>(() => {
+const lastAssistantMessageIndex = computed<number>(() => {
   for (let i = chat.messages.value.length - 1; i >= 0; i -= 1) {
     const msg = chat.messages.value[i];
     if (msg && msg.role === 'assistant') {
-      return msg.id;
+      return i;
     }
   }
-  return '';
+  return -1;
 });
 
 function isReasoningExpanded(messageId: string, reasoning: ReasoningContent): boolean {
@@ -684,10 +684,10 @@ onBeforeUnmount(() => {
 
                 <template v-else>
                   <AtengChatMessage
-                    v-for="msg in chat.messages.value"
+                    v-for="(msg, msgIdx) in chat.messages.value"
                     :key="msg.id"
                     :message="msg"
-                    :is-last="msg.id === lastAssistantMessageId"
+                    :is-last="msgIdx === lastAssistantMessageIndex"
                     :is-streaming="chat.isStreaming.value"
                     :speech-enabled="false"
                     :export-enabled="false"
@@ -755,7 +755,7 @@ onBeforeUnmount(() => {
                         <button
                           v-if="
                             msg.role === 'assistant' &&
-                            msg.id === lastAssistantMessageId &&
+                            msgIdx === lastAssistantMessageIndex &&
                             !chat.isStreaming.value &&
                             Boolean(activeSessionId)
                           "

@@ -114,6 +114,22 @@ server {
   }
   # === EXT:AI_PROXY:END ===
 
+  # === EXT:I18N_PROXY:START ===
+  # 动态多语言公开语种与 UI 语言包端点（支持匿名与携带认证头按租户协商 + 强 ETag 304）
+  location ^~ /public/ext/i18n/ {
+    proxy_pass ${API_UPSTREAM};
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $forwarded_proto;
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 30s;
+    proxy_send_timeout 30s;
+  }
+  # === EXT:I18N_PROXY:END ===
+
   # 同源反向代理后端管理接口（默认超时对齐 120s 批量导入契约；优先保留外层 HTTPS 协议头）
   location ^~ /admin/ {
     proxy_pass ${API_UPSTREAM};

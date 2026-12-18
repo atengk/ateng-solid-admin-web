@@ -101,6 +101,14 @@ export default defineConfig(({ mode }) => {
       proxyTimeout: 300_000,
     },
     // === EXT:AI_PROXY:END ===
+    // === EXT:I18N_PROXY:START ===
+    '/public/ext/i18n': {
+      target: proxyTarget,
+      changeOrigin: proxyChangeOrigin,
+      timeout: 30_000,
+      proxyTimeout: 30_000,
+    },
+    // === EXT:I18N_PROXY:END ===
     '/admin': {
       target: proxyTarget,
       changeOrigin: proxyChangeOrigin,
@@ -169,6 +177,10 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [vue(), tailwindcss(), createBrandHtmlPlugin(appTitle)],
+    optimizeDeps: {
+      // @atengk/file-viewer-vue 预构建 ESM 产物内嵌 chevrotain 动态 require("../api")，排除 esbuild 预打包以避免 Vite dev 崩溃
+      exclude: ['@atengk/file-viewer-vue'],
+    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),

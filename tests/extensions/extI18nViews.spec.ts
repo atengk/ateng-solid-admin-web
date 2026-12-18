@@ -22,7 +22,10 @@ import type {
 } from '@/modules/ext-i18n/api/i18n';
 import I18nExcelImportDialog from '@/modules/ext-i18n/components/I18nExcelImportDialog.vue';
 import I18nLocaleSwitcherSlot from '@/modules/ext-i18n/components/I18nLocaleSwitcherSlot.vue';
-import { resetI18nRuntimeForTest } from '@/modules/ext-i18n/composables/useI18nRuntime';
+import {
+  resetI18nRuntimeForTest,
+  useI18nRuntime,
+} from '@/modules/ext-i18n/composables/useI18nRuntime';
 import extI18nDescriptor from '@/modules/ext-i18n';
 import ExtI18nView from '@/modules/ext-i18n/views/index.vue';
 import { useAuthStore } from '@/stores/auth';
@@ -347,6 +350,10 @@ describe('ext-i18n module, 7th slot, in-place hot-switch & 64000 dual-tab (#304)
 
     const revBefore = localeRevision.value;
     await switcherWrapper.find('[data-testid="i18n-locale-option-en-US"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(useI18nRuntime().switching.value).toBe(false);
+      expect(bundleSpy).toHaveBeenCalledWith(expect.objectContaining({ lang: 'en-US' }));
+    });
     await flushPromises();
 
     expect(currentLocale.value).toBe('en-US');
@@ -358,14 +365,21 @@ describe('ext-i18n module, 7th slot, in-place hot-switch & 64000 dual-tab (#304)
 
     // 切到第三语种 ja-JP（验证平滑降级不报错）再切回 en-US 验证 ETag If-None-Match 304 复用
     await switcherWrapper.find('[data-testid="i18n-locale-option-ja-JP"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(useI18nRuntime().switching.value).toBe(false);
+      expect(bundleSpy).toHaveBeenCalledWith(expect.objectContaining({ lang: 'ja-JP' }));
+    });
     await flushPromises();
     expect(currentLocale.value).toBe('ja-JP');
 
     await switcherWrapper.find('[data-testid="i18n-locale-option-en-US"]').trigger('click');
+    await vi.waitFor(() => {
+      expect(useI18nRuntime().switching.value).toBe(false);
+      expect(bundleSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ lang: 'en-US', ifNoneMatch: '"v1-en-etag"' }),
+      );
+    });
     await flushPromises();
-    expect(bundleSpy).toHaveBeenLastCalledWith(
-      expect.objectContaining({ lang: 'en-US', ifNoneMatch: '"v1-en-etag"' }),
-    );
 
     // 验证切租户触发当前语种语言包重拉
     const callsBeforeSwitch = bundleSpy.mock.calls.length;
@@ -384,6 +398,7 @@ describe('ext-i18n module, 7th slot, in-place hot-switch & 64000 dual-tab (#304)
     const tenantStore = useTenantStore();
 
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
+    vi.spyOn(authApi, 'getAuthRoutes').mockResolvedValue([]);
     await authStore.fetchUserInfo();
     await usePermissionStore().buildRoutes(router);
 
@@ -515,7 +530,11 @@ describe('ext-i18n module, 7th slot, in-place hot-switch & 64000 dual-tab (#304)
     expect(wrapper.find('[data-testid="i18n-export-missing-btn"]').exists()).toBe(true);
 
     // 行内补译保存 ui.login.submit
-    const inlineInput = wrapper.find('[data-testid="i18n-inline-input-ui.login.submit"] input');
+    const inlineInputWrapper = wrapper.find('[data-testid="i18n-inline-input-ui.login.submit"]');
+    const inlineInput =
+      inlineInputWrapper.element.tagName.toLowerCase() === 'input'
+        ? inlineInputWrapper
+        : inlineInputWrapper.find('input');
     await inlineInput.setValue('Sign In Now');
     await wrapper.find('[data-testid="i18n-inline-save-ui.login.submit"]').trigger('click');
     await flushPromises();

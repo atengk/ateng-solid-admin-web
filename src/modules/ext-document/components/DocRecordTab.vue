@@ -255,7 +255,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="recordNo" label="记录编号" width="168" show-overflow-tooltip>
+      <el-table-column prop="recordNo" label="记录编号" width="160" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs font-medium text-ink">
             {{ asRecordRow(row).recordNo }}
@@ -266,7 +266,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="operationType"
         label="操作类型"
-        width="108"
+        width="100"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -284,7 +284,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="artifactFilename"
         label="产物 / 源文件名"
-        min-width="170"
+        min-width="160"
         show-overflow-tooltip
       >
         <template #default="{ row }">

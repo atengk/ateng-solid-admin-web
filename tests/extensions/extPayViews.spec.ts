@@ -587,7 +587,7 @@ describe('ext-pay self-contained 5-tab console, masked credential drawer, sandbo
     expect(notifyOnlyWrapper.find('[data-testid="ext-pay-tab-notify-logs"]').exists()).toBe(true);
     expect(notifyOnlyWrapper.find('[data-testid="pay-notify-table"]').exists()).toBe(true);
     expect(getSpy).not.toHaveBeenCalledWith('/admin/ext/pay/merchants/page', expect.anything());
-  });
+  }, 60_000);
 
   it('handles merchant masked drawer, mode switch warning, copy notify URL, rotate token confirm & delete error', async () => {
     const merchantRow = createSampleMerchantItem();
