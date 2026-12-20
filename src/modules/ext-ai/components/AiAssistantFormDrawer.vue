@@ -2,7 +2,6 @@
 import { computed, reactive, ref, watch } from 'vue';
 import {
   ElAlert,
-  ElButton,
   ElForm,
   ElFormItem,
   ElInput,
@@ -370,7 +369,7 @@ watch(
         title="系统内置通用助手（default）不可删除或修改编码。"
       />
       <FormErrorBanner :message="submitError" />
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="116px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="124px">
         <el-form-item label="助手编码" prop="assistantCode">
           <el-input
             v-model="form.assistantCode"
@@ -497,9 +496,6 @@ watch(
           <el-input v-model="form.description" type="textarea" :rows="2" maxlength="500" />
         </el-form-item>
       </el-form>
-      <div class="flex justify-end">
-        <el-button @click="visible = false">取消</el-button>
-      </div>
     </div>
   </AtengDrawer>
 </template>

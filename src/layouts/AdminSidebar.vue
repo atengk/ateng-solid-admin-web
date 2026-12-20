@@ -8,6 +8,7 @@ import { BRAND_CONFIG, SIDEBAR_COLLAPSED_GROUPS_STORAGE_KEY } from '@/config/bra
 import { usePermissionStore } from '@/stores/permission';
 import type { SidebarMenuGroup } from '@/types/router';
 import { resolveMenuIcon } from '@/utils/icon';
+import { useSolidI18n } from '@/utils/locale';
 import {
   ADMIN_HOME_PATH,
   flattenSidebarItems,
@@ -77,12 +78,20 @@ const emit = defineEmits<{
 const route = useRoute();
 const router = useRouter();
 const permissionStore = usePermissionStore();
+const { locale, t } = useSolidI18n();
 
-const ADMIN_HOME_TITLE = '工作台';
+const ADMIN_HOME_TITLE = computed<string>(() => {
+  const fallback = locale.value.toLowerCase().startsWith('zh') ? '工作台' : 'Workspace';
+  return t('ui.dashboard.title', fallback);
+});
 const appTitle = import.meta.env.VITE_APP_TITLE || BRAND_CONFIG.appTitle;
 const isCollapsed = computed<boolean>(() => !props.mobileDrawer && props.collapsed);
 const activeMenuPath = computed<string>(() => route.path || ADMIN_HOME_PATH);
-const brandTooltip = computed<string>(() => `${appTitle} · 点击返回工作台`);
+const brandTooltip = computed<string>(() =>
+  locale.value.toLowerCase().startsWith('zh')
+    ? `${appTitle} · 点击返回工作台`
+    : `${appTitle} · Back to Workspace`,
+);
 const collapsedGroupIds = ref<string[]>(readCollapsedGroupIds());
 
 function isGroupCollapsed(groupId: string): boolean {

@@ -2,7 +2,6 @@
 import { computed, reactive, ref, watch } from 'vue';
 import {
   ElAlert,
-  ElButton,
   ElForm,
   ElFormItem,
   ElInput,
@@ -220,7 +219,7 @@ watch(
         title="规则语义：留空表示不限制，填入 0 表示显式禁止调用，正整数表示硬上限；删除用户覆写即刻恢复租户默认基线。"
       />
       <FormErrorBanner :message="submitError" />
-      <el-form :model="form" label-width="148px">
+      <el-form :model="form" label-width="176px">
         <el-form-item label="策略作用域">
           <el-select v-model="form.scopeType" class="w-full" :disabled="Boolean(targetPolicy)">
             <el-option
@@ -303,9 +302,6 @@ watch(
           <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="500" />
         </el-form-item>
       </el-form>
-      <div class="flex justify-end">
-        <el-button @click="visible = false">取消</el-button>
-      </div>
     </div>
   </AtengDrawer>
 </template>

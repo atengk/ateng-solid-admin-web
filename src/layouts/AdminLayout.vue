@@ -36,7 +36,7 @@ import {
   resolveTabTargetPath,
 } from '@/layouts/layoutHelper';
 import { resolveMenuIcon, TAB_MENU_ICONS } from '@/utils/icon';
-import { localeRevision } from '@/utils/locale';
+import { localeRevision, useSolidI18n } from '@/utils/locale';
 import AdminHeader from '@/layouts/AdminHeader.vue';
 import AdminSidebar from '@/layouts/AdminSidebar.vue';
 import TenantObserveBanner from '@/layouts/TenantObserveBanner.vue';
@@ -70,7 +70,13 @@ const appStore = useAppStore();
 const authStore = useAuthStore();
 const permissionStore = usePermissionStore();
 const tenantStore = useTenantStore();
+const { locale, t } = useSolidI18n();
 authStore.syncTokenFromManager();
+
+const dashboardTitle = computed<string>(() => {
+  const fallback = locale.value.toLowerCase().startsWith('zh') ? '工作台' : 'Workspace';
+  return t('ui.dashboard.title', fallback);
+});
 
 const mobileDrawerVisible = ref<boolean>(false);
 let mediaQueryList: MediaQueryList | null = null;
@@ -105,6 +111,27 @@ function syncTabFromCurrentRoute(): void {
   }
   tabsNav.openTab(nextTab);
 }
+
+watch(
+  dashboardTitle,
+  nextTitle => {
+    if (tabsNav.tabs.value.length === 0) {
+      return;
+    }
+    let changed = false;
+    const nextTabs = tabsNav.tabs.value.map(tab => {
+      if (tab.key === ADMIN_HOME_PATH && tab.title !== nextTitle) {
+        changed = true;
+        return { ...tab, title: nextTitle };
+      }
+      return tab;
+    });
+    if (changed) {
+      tabsNav.setTabs(nextTabs);
+    }
+  },
+  { immediate: true },
+);
 
 watch(
   () => permissionStore.routeMetaByPath,

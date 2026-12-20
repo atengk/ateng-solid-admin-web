@@ -23,9 +23,11 @@ import {
 } from 'element-plus';
 import {
   ChatDotRound,
+  Check,
   CopyDocument,
   Delete,
   Edit,
+  MagicStick,
   Plus,
   RefreshRight,
   Top,
@@ -139,6 +141,7 @@ const streamClient = createAiAdminStreamClient({
 const chat = useAiChat({
   streamUrl: AI_CHAT_STREAM_URL,
   streamClient,
+  typewriterSpeed: 12,
   onSseEvent: createAiSseEventHandler({
     onMeta: meta => {
       activeStreamId.value = meta.streamId;
@@ -473,7 +476,7 @@ onBeforeUnmount(() => {
   <section
     v-if="extensionReady"
     data-testid="ext-ai-chat-page"
-    class="flex h-full min-h-0 flex-col gap-3"
+    class="ai-chat-shell flex h-full min-h-0 flex-col gap-3"
   >
     <el-alert
       v-if="isObserving"
@@ -484,19 +487,24 @@ onBeforeUnmount(() => {
     />
 
     <div
-      class="flex min-h-0 flex-1 overflow-hidden rounded-[var(--solid-radius-lg)] border border-border bg-surface"
+      class="flex min-h-0 flex-1 overflow-hidden rounded-[var(--solid-radius-lg)] border border-border bg-surface shadow-sm"
     >
       <!-- 左侧本人个人会话列表 -->
       <aside
         aria-label="个人对话会话"
-        class="flex w-64 shrink-0 flex-col border-r border-border bg-canvas/40"
+        class="flex w-64 shrink-0 flex-col border-r border-border bg-canvas/60"
       >
-        <div class="flex items-center justify-between border-b border-border p-3">
-          <span class="text-sm font-medium text-ink">个人会话</span>
+        <div class="flex flex-col gap-2.5 p-3">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-semibold tracking-wide text-ink-secondary">个人会话</span>
+            <span v-if="sessions.length > 0" class="tabular-nums text-[11px] text-ink-muted">
+              {{ sessions.length }} 条
+            </span>
+          </div>
           <el-button
             data-testid="ai-chat-new-session-btn"
             type="primary"
-            size="small"
+            class="w-full"
             :icon="Plus"
             :disabled="!canChat"
             @click="handleCreateNewSession"
@@ -508,20 +516,25 @@ onBeforeUnmount(() => {
         <nav
           data-testid="ai-chat-session-list"
           aria-label="历史会话列表"
-          class="flex-1 overflow-y-auto p-2"
+          class="flex-1 overflow-y-auto px-2 pb-3"
         >
           <el-empty v-if="!sessionsLoading && sessions.length === 0" :image-size="56" description="暂无会话" />
-          <ul v-else class="m-0 flex list-none flex-col gap-1 p-0">
+          <ul v-else class="m-0 flex list-none flex-col gap-0.5 p-0">
             <li
               v-for="sess in sessions"
               :key="sess.id"
-              class="group flex items-center gap-1 rounded-[var(--solid-radius-md)] px-2 py-2 transition-colors"
+              class="group relative flex items-center gap-1 rounded-[var(--solid-radius-md)] px-2.5 py-2 transition-colors"
               :class="
                 sess.id === activeSessionId
-                  ? 'bg-primary-soft text-brand'
-                  : 'text-ink-regular hover:bg-subtle'
+                  ? 'bg-primary-soft text-brand font-medium'
+                  : 'text-ink-regular hover:bg-subtle/80'
               "
             >
+              <span
+                v-if="sess.id === activeSessionId"
+                class="absolute top-1.5 bottom-1.5 left-0 w-[3px] rounded-r bg-brand"
+                aria-hidden="true"
+              />
               <template v-if="renamingSessionId === sess.id">
                 <el-input
                   v-model="renameDraft"
@@ -535,17 +548,17 @@ onBeforeUnmount(() => {
               <template v-else>
                 <button
                   type="button"
-                  class="flex min-w-0 flex-1 items-center gap-1.5 border-0 bg-transparent p-0 text-left text-xs text-inherit cursor-pointer"
+                  class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left text-[13px] text-inherit"
                   @click="selectSession(sess)"
                 >
-                  <Top v-if="sess.pinned" class="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <ChatDotRound v-else class="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden="true" />
+                  <Top v-if="sess.pinned" class="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
+                  <ChatDotRound v-else class="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
                   <span class="truncate">{{ sess.title }}</span>
                 </button>
                 <div class="hidden shrink-0 items-center gap-0.5 group-hover:flex">
                   <button
                     type="button"
-                    class="rounded border-0 bg-transparent p-1 text-ink-secondary hover:text-brand cursor-pointer"
+                    class="cursor-pointer rounded border-0 bg-transparent p-1 text-ink-secondary transition-colors hover:bg-surface hover:text-brand"
                     :aria-label="sess.pinned ? '取消置顶会话' : '置顶会话'"
                     @click.stop="handleTogglePin(sess)"
                   >
@@ -553,7 +566,7 @@ onBeforeUnmount(() => {
                   </button>
                   <button
                     type="button"
-                    class="rounded border-0 bg-transparent p-1 text-ink-secondary hover:text-brand cursor-pointer"
+                    class="cursor-pointer rounded border-0 bg-transparent p-1 text-ink-secondary transition-colors hover:bg-surface hover:text-brand"
                     aria-label="重命名会话"
                     @click.stop="startRename(sess)"
                   >
@@ -561,7 +574,7 @@ onBeforeUnmount(() => {
                   </button>
                   <button
                     type="button"
-                    class="rounded border-0 bg-transparent p-1 text-ink-secondary hover:text-danger cursor-pointer"
+                    class="cursor-pointer rounded border-0 bg-transparent p-1 text-ink-secondary transition-colors hover:bg-surface hover:text-danger"
                     aria-label="删除会话"
                     @click.stop="handleDeleteSession(sess)"
                   >
@@ -575,48 +588,54 @@ onBeforeUnmount(() => {
       </aside>
 
       <!-- 主对话区 -->
-      <main class="flex min-w-0 flex-1 flex-col">
+      <main class="flex min-w-0 flex-1 flex-col bg-surface">
         <!-- 顶部助手、模型与实时个人配额工具栏 -->
         <header
-          class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5"
+          class="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-border/80 bg-surface px-5 py-2.5"
         >
-          <div class="flex flex-wrap items-center gap-2">
-            <label for="ai-chat-assistant-select" class="text-xs text-ink-secondary">助手</label>
-            <el-select
-              id="ai-chat-assistant-select"
-              v-model="selectedAssistantId"
-              data-testid="ai-chat-assistant-select"
-              size="small"
-              class="w-44"
-              placeholder="选择企业助手"
-              :disabled="!canChat || chat.isStreaming.value || Boolean(activeSessionId)"
-            >
-              <el-option
-                v-for="asst in assistants"
-                :key="asst.id"
-                :label="asst.assistantName"
-                :value="asst.id"
-              />
-            </el-select>
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1.5">
+              <label for="ai-chat-assistant-select" class="text-xs text-ink-muted">助手</label>
+              <el-select
+                id="ai-chat-assistant-select"
+                v-model="selectedAssistantId"
+                data-testid="ai-chat-assistant-select"
+                size="small"
+                class="w-40"
+                placeholder="选择企业助手"
+                :disabled="!canChat || chat.isStreaming.value || Boolean(activeSessionId)"
+              >
+                <el-option
+                  v-for="asst in assistants"
+                  :key="asst.id"
+                  :label="asst.assistantName"
+                  :value="asst.id"
+                />
+              </el-select>
+            </div>
 
-            <label for="ai-chat-model-override" class="text-xs text-ink-secondary">模型</label>
-            <el-select
-              id="ai-chat-model-override"
-              :model-value="selectedOverrideModelId"
-              size="small"
-              clearable
-              class="w-48"
-              placeholder="跟随助手默认模型"
-              :disabled="!canChat || chat.isStreaming.value"
-              @update:model-value="handleOverrideModelChange"
-            >
-              <el-option
-                v-for="m in chatModels"
-                :key="m.id"
-                :label="m.modelName"
-                :value="m.id"
-              />
-            </el-select>
+            <div class="h-4 w-px bg-border" aria-hidden="true" />
+
+            <div class="flex items-center gap-1.5">
+              <label for="ai-chat-model-override" class="text-xs text-ink-muted">模型</label>
+              <el-select
+                id="ai-chat-model-override"
+                :model-value="selectedOverrideModelId"
+                size="small"
+                clearable
+                class="w-44"
+                placeholder="跟随助手默认"
+                :disabled="!canChat || chat.isStreaming.value"
+                @update:model-value="handleOverrideModelChange"
+              >
+                <el-option
+                  v-for="m in chatModels"
+                  :key="m.id"
+                  :label="m.modelName"
+                  :value="m.id"
+                />
+              </el-select>
+            </div>
           </div>
 
           <el-tooltip content="个人当日请求次数余额（流结束后实时刷新）" placement="bottom">
@@ -625,6 +644,7 @@ onBeforeUnmount(() => {
               size="small"
               type="info"
               effect="plain"
+              round
               class="tabular-nums"
             >
               {{ quotaBadgeText }}
@@ -647,17 +667,24 @@ onBeforeUnmount(() => {
                 data-testid="ai-chat-messages"
                 role="log"
                 aria-live="polite"
-                class="flex min-h-full flex-col gap-3 p-4"
+                class="mx-auto flex min-h-full w-full max-w-4xl flex-col gap-5 px-6 py-6"
               >
+                <!-- 空态欢迎页 -->
                 <div
                   v-if="chat.messages.value.length === 0"
-                  class="my-auto flex flex-col items-center gap-4 px-4 py-8 text-center"
+                  class="my-auto flex flex-col items-center gap-6 px-4 py-10 text-center"
                 >
-                  <div class="flex flex-col gap-1">
-                    <h1 class="m-0 text-base font-semibold text-ink">
+                  <div
+                    class="flex h-12 w-12 items-center justify-center rounded-2xl border border-brand/20 bg-primary-soft text-brand"
+                    aria-hidden="true"
+                  >
+                    <MagicStick class="h-6 w-6" />
+                  </div>
+                  <div class="flex flex-col gap-1.5">
+                    <h1 class="m-0 text-xl font-semibold tracking-tight text-ink">
                       {{ activeAssistant?.assistantName || '企业智能助手' }}
                     </h1>
-                    <p class="m-0 max-w-xl text-sm text-ink-secondary">
+                    <p class="m-0 max-w-lg text-sm leading-6 text-ink-secondary">
                       {{
                         activeAssistant?.openingMessage ||
                         '请输入您的问题，支持检索当前租户可见知识库并给出引用溯源。'
@@ -667,21 +694,22 @@ onBeforeUnmount(() => {
 
                   <div
                     v-if="activeAssistant?.suggestedQuestions?.length"
-                    class="flex max-w-2xl flex-wrap justify-center gap-2"
+                    class="grid w-full max-w-2xl grid-cols-1 gap-2.5 sm:grid-cols-3"
                   >
                     <button
                       v-for="q in activeAssistant.suggestedQuestions"
                       :key="q"
                       type="button"
-                      class="rounded-[var(--solid-radius-pill)] border border-border bg-canvas px-3 py-1.5 text-xs text-ink-regular transition-colors hover:border-brand hover:text-brand cursor-pointer"
+                      class="flex cursor-pointer flex-col items-start rounded-xl border border-border bg-canvas/60 px-3.5 py-3 text-left text-[13px] leading-5 text-ink-regular transition-all hover:border-brand/50 hover:bg-primary-soft/50 hover:text-brand"
                       :disabled="!canChat || chat.isStreaming.value"
                       @click="handleSendText(q)"
                     >
-                      {{ q }}
+                      <span>{{ q }}</span>
                     </button>
                   </div>
                 </div>
 
+                <!-- 消息列表 -->
                 <template v-else>
                   <AtengChatMessage
                     v-for="(msg, msgIdx) in chat.messages.value"
@@ -691,65 +719,129 @@ onBeforeUnmount(() => {
                     :is-streaming="chat.isStreaming.value"
                     :speech-enabled="false"
                     :export-enabled="false"
+                    class="group/msg"
+                    :class="
+                      msg.role === 'user'
+                        ? 'ai-chat-msg ai-chat-msg--user'
+                        : 'ai-chat-msg ai-chat-msg--assistant'
+                    "
                   >
+                    <template #avatar="{ role }">
+                      <span
+                        v-if="role === 'assistant'"
+                        class="flex h-full w-full items-center justify-center rounded-full bg-primary-soft text-brand"
+                        aria-hidden="true"
+                      >
+                        <MagicStick class="h-4 w-4" />
+                      </span>
+                      <span v-else class="text-xs font-medium">我</span>
+                    </template>
+
                     <template #reasoning="{ reasoning }">
                       <div
                         v-if="reasoning.text || reasoning.isStreaming"
-                        class="mb-2 rounded-[var(--solid-radius-md)] border border-border bg-canvas/70"
+                        class="ai-chat-reasoning mb-2.5 overflow-hidden rounded-xl border border-border/80 bg-canvas/70"
                       >
                         <button
                           type="button"
                           :data-testid="`ai-chat-reasoning-toggle-${msg.id}`"
                           :aria-expanded="isReasoningExpanded(msg.id, reasoning)"
-                          class="flex w-full items-center justify-between border-0 bg-transparent px-3 py-2 text-left text-xs font-medium text-ink-secondary cursor-pointer"
+                          class="flex w-full cursor-pointer items-center justify-between gap-3 border-0 bg-transparent px-3.5 py-2 text-left text-xs font-medium text-ink-secondary transition-colors hover:bg-subtle/60"
                           @click="toggleReasoning(msg.id, reasoning)"
                         >
-                          <span>{{ formatReasoningTitle(reasoning) }}</span>
-                          <span>{{ isReasoningExpanded(msg.id, reasoning) ? '收起' : '展开' }}</span>
+                          <span class="flex items-center gap-2">
+                            <span
+                              v-if="reasoning.isStreaming"
+                              class="inline-block h-2 w-2 animate-pulse rounded-full bg-brand"
+                              aria-hidden="true"
+                            />
+                            <MagicStick v-else class="h-3.5 w-3.5 text-ink-muted" aria-hidden="true" />
+                            <span>{{ formatReasoningTitle(reasoning) }}</span>
+                          </span>
+                          <span class="text-[11px] text-ink-muted">
+                            {{ isReasoningExpanded(msg.id, reasoning) ? '收起' : '展开' }}
+                          </span>
                         </button>
                         <div
                           v-if="isReasoningExpanded(msg.id, reasoning)"
-                          class="whitespace-pre-wrap break-words border-t border-border px-3 py-2 text-xs leading-5 text-ink-secondary"
+                          class="whitespace-pre-wrap break-words border-t border-border/70 px-3.5 py-2.5 text-xs leading-6 text-ink-secondary"
                         >
-                          {{ reasoning.text || '正在推理中...' }}
+                          <span>{{ reasoning.text || '正在推理中...' }}</span>
+                          <span
+                            v-if="reasoning.isStreaming"
+                            class="at-ai-chat__cursor"
+                            aria-hidden="true"
+                          />
                         </div>
                       </div>
                     </template>
 
                     <template #content>
-                      <AtengMarkdownRenderer
-                        :content="msg.content"
-                        :is-streaming="msg.status === 'streaming'"
-                      />
+                      <div v-if="msg.role === 'user'" class="whitespace-pre-wrap break-words leading-6">
+                        {{ msg.content }}
+                      </div>
+                      <template v-else>
+                        <div
+                          v-if="msg.status === 'streaming' && !msg.content && !msg.reasoning?.isStreaming"
+                          class="flex items-center gap-2 py-1 text-xs text-ink-muted"
+                        >
+                          <span class="ai-chat-thinking-dots" aria-hidden="true">
+                            <span /><span /><span />
+                          </span>
+                          <span>正在思考并生成回复...</span>
+                        </div>
+                        <div v-else class="ai-chat-markdown-wrap">
+                          <AtengMarkdownRenderer
+                            :content="msg.content"
+                            :is-streaming="msg.status === 'streaming'"
+                          />
+                          <span
+                            v-if="msg.status === 'streaming'"
+                            class="at-ai-chat__cursor"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      </template>
                     </template>
 
                     <template #citations="{ citations }">
                       <div
                         :data-testid="`ai-chat-citations-panel-${msg.id}`"
-                        class="mt-2 flex flex-wrap items-center gap-1.5"
+                        class="mt-2.5 flex flex-wrap items-center gap-1.5"
                       >
-                        <span class="text-xs text-ink-secondary">参考来源：</span>
+                        <span class="text-[11px] font-medium text-ink-muted">参考来源</span>
                         <button
                           v-for="(cite, idx) in citations"
                           :key="`${msg.id}-${cite.index ?? idx}`"
                           type="button"
-                          class="inline-flex items-center gap-1 rounded-[var(--solid-radius-sm)] border border-border bg-subtle px-2 py-0.5 text-xs text-brand hover:border-brand cursor-pointer"
+                          class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-border bg-canvas px-2.5 py-0.5 text-xs text-brand transition-colors hover:border-brand/60 hover:bg-primary-soft/60"
                           @click="openCitationDrawer(cite)"
                         >
-                          <span class="tabular-nums">[{{ cite.index ?? idx + 1 }}]</span>
-                          <span class="max-w-40 truncate">{{ cite.title || cite.docId }}</span>
+                          <span class="tabular-nums font-medium">[{{ cite.index ?? idx + 1 }}]</span>
+                          <span class="max-w-44 truncate">{{ cite.title || cite.docId }}</span>
                         </button>
                       </div>
                     </template>
 
                     <template #toolbar>
-                      <div v-if="msg.content" class="mt-1.5 flex items-center gap-2">
+                      <div
+                        v-if="msg.content && msg.status !== 'streaming'"
+                        class="mt-1 flex items-center gap-1 transition-opacity"
+                        :class="
+                          msg.role === 'user'
+                            ? 'justify-end opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100'
+                            : msgIdx === lastAssistantMessageIndex
+                              ? 'opacity-100'
+                              : 'opacity-0 group-hover/msg:opacity-100 focus-within:opacity-100'
+                        "
+                      >
                         <button
                           type="button"
-                          class="inline-flex items-center gap-1 rounded border-0 bg-transparent px-1.5 py-0.5 text-xs text-ink-secondary hover:text-brand cursor-pointer"
+                          class="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-ink-muted transition-colors hover:bg-subtle hover:text-ink"
                           @click="copyMessageContent(msg)"
                         >
-                          <CopyDocument class="h-3.5 w-3.5" aria-hidden="true" />
+                          <Check v-if="copiedMessageId === msg.id" class="h-3.5 w-3.5 text-success" aria-hidden="true" />
+                          <CopyDocument v-else class="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{{ copiedMessageId === msg.id ? '已复制' : '复制' }}</span>
                         </button>
                         <button
@@ -761,7 +853,7 @@ onBeforeUnmount(() => {
                           "
                           type="button"
                           data-testid="ai-chat-regenerate-btn"
-                          class="inline-flex items-center gap-1 rounded border-0 bg-transparent px-1.5 py-0.5 text-xs text-ink-secondary hover:text-brand cursor-pointer"
+                          class="inline-flex cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1 text-xs text-ink-muted transition-colors hover:bg-subtle hover:text-brand"
                           @click="handleRegenerate(msg.id)"
                         >
                           <RefreshRight class="h-3.5 w-3.5" aria-hidden="true" />
@@ -776,38 +868,54 @@ onBeforeUnmount(() => {
 
             <!-- 首期对话输入区不开放本地临时附件上传 -->
             <template #input>
-              <div class="border-t border-border bg-surface p-3">
-                <div class="flex items-end gap-2">
-                  <textarea
-                    v-model="inputDraft"
-                    data-testid="ai-chat-input"
-                    rows="2"
-                    class="min-h-[52px] max-h-36 flex-1 resize-y rounded-[var(--solid-radius-md)] border border-border bg-canvas px-3 py-2 text-sm text-ink outline-none focus:border-brand"
-                    aria-label="对话提问输入框"
-                    placeholder="请输入您的问题（Enter 发送，Shift+Enter 换行）"
-                    :disabled="!canChat || activeSessionLoading"
-                    @compositionstart="isComposing = true"
-                    @compositionend="isComposing = false"
-                    @keydown="handleInputKeydown"
-                  />
-                  <el-button
-                    v-if="chat.isStreaming.value"
-                    data-testid="ai-chat-stop-btn"
-                    type="danger"
-                    :icon="VideoPause"
-                    @click="handleStopGeneration"
+              <div class="border-t border-border/60 bg-surface px-6 pt-3 pb-4">
+                <div class="mx-auto flex w-full max-w-4xl flex-col gap-1.5">
+                  <div
+                    class="ai-chat-composer flex flex-col rounded-2xl border border-border bg-canvas/50 px-4 pt-3 pb-2.5 transition-all"
                   >
-                    停止生成
-                  </el-button>
-                  <el-button
-                    v-else
-                    data-testid="ai-chat-send-btn"
-                    type="primary"
-                    :disabled="!canChat || activeSessionLoading || !inputDraft.trim()"
-                    @click="handleSendText()"
-                  >
-                    发送
-                  </el-button>
+                    <textarea
+                      v-model="inputDraft"
+                      data-testid="ai-chat-input"
+                      rows="2"
+                      class="max-h-40 min-h-[44px] w-full resize-none border-0 bg-transparent p-0 text-sm leading-6 text-ink placeholder:text-ink-muted focus:outline-none"
+                      aria-label="对话提问输入框"
+                      placeholder="请输入您的问题..."
+                      :disabled="!canChat || activeSessionLoading"
+                      @compositionstart="isComposing = true"
+                      @compositionend="isComposing = false"
+                      @keydown="handleInputKeydown"
+                    />
+                    <div class="mt-2 flex items-center justify-between gap-2">
+                      <span class="text-[11px] text-ink-muted">
+                        Enter 发送 · Shift + Enter 换行
+                      </span>
+                      <button
+                        v-if="chat.isStreaming.value"
+                        type="button"
+                        data-testid="ai-chat-stop-btn"
+                        class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-danger px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90"
+                        @click="handleStopGeneration"
+                      >
+                        <VideoPause class="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>停止生成</span>
+                      </button>
+                      <button
+                        v-else
+                        type="button"
+                        data-testid="ai-chat-send-btn"
+                        class="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-0 bg-brand text-white transition-all hover:bg-primary-hover disabled:cursor-not-allowed disabled:bg-border disabled:text-ink-muted"
+                        aria-label="发送消息"
+                        title="发送消息 (Enter)"
+                        :disabled="!canChat || activeSessionLoading || !inputDraft.trim()"
+                        @click="handleSendText()"
+                      >
+                        <Top class="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  </div>
+                  <p class="m-0 text-center text-[11px] text-ink-muted">
+                    内容由 AI 模型生成，仅供参考，重要业务结论请结合原文引用核实。
+                  </p>
                 </div>
               </div>
             </template>
@@ -820,4 +928,152 @@ onBeforeUnmount(() => {
   </section>
 </template>
 
-<style scoped></style>
+<style scoped>
+/* 将底座 ai-chat-vue 变量桥接至自有 Precision Slate & Cobalt 双态令牌 */
+.ai-chat-shell {
+  --at-chat-primary: var(--solid-primary);
+  --at-chat-primary-hover: var(--solid-primary-hover);
+  --at-chat-bg: var(--solid-bg-surface);
+  --at-chat-surface: var(--solid-bg-subtle);
+  --at-chat-border: var(--solid-border);
+  --at-chat-text: var(--solid-text-primary);
+  --at-chat-text-secondary: var(--solid-text-regular);
+  --at-chat-text-muted: var(--solid-text-muted);
+  --at-chat-message-bg-user: var(--solid-primary);
+  --at-chat-message-text-user: var(--solid-brand-panel-on-primary);
+  --at-chat-message-bg-assistant: transparent;
+  --at-chat-message-text-assistant: var(--solid-text-primary);
+}
+
+.ai-chat-composer:focus-within {
+  border-color: var(--solid-primary);
+  background-color: var(--solid-bg-surface);
+  box-shadow: 0 0 0 3px var(--solid-primary-soft);
+}
+
+.ai-chat-composer textarea,
+.ai-chat-composer textarea:focus,
+.ai-chat-composer textarea:focus-visible {
+  border: none;
+  outline: none;
+  box-shadow: none;
+}
+
+/* 彻底消除 AtengChatMessage 容器及宽屏默认边距导致的僵硬感 */
+.ai-chat-shell :deep(.at-ai-chat__messages) {
+  background-color: var(--solid-bg-surface);
+}
+
+.ai-chat-shell :deep(.at-ai-chat__message-wrapper) {
+  max-width: 100%;
+  gap: 12px;
+}
+
+.ai-chat-shell :deep(.at-ai-chat__message-wrapper--user .at-ai-chat__message-body) {
+  max-width: 78%;
+  align-items: flex-end;
+}
+
+.ai-chat-shell :deep(.at-ai-chat__message-wrapper--assistant .at-ai-chat__message-body) {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ai-chat-shell :deep(.at-ai-chat__avatar) {
+  width: 30px;
+  height: 30px;
+  border-color: transparent;
+}
+
+.ai-chat-shell :deep(.at-ai-chat__message-wrapper--user .at-ai-chat__bubble) {
+  min-width: 48px;
+  border-radius: 18px 18px 4px 18px;
+  padding: 10px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: normal;
+  text-align: left;
+}
+
+.ai-chat-shell :deep(.at-ai-chat__message-wrapper--assistant .at-ai-chat__bubble) {
+  border: none;
+  background-color: transparent;
+  padding: 2px 0 0;
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: normal;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown) {
+  white-space: normal;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html p) {
+  margin: 0.45em 0;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html ol),
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html ul) {
+  margin: 0.5em 0;
+  padding-left: 1.4em;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html li) {
+  margin: 0.45em 0;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html li > p) {
+  margin: 0.2em 0;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html > *:first-child) {
+  margin-top: 0;
+}
+
+.ai-chat-markdown-wrap :deep(.at-ai-chat__markdown-html > *:last-child) {
+  margin-bottom: 0;
+}
+
+.ai-chat-markdown-wrap :deep(pre) {
+  white-space: pre;
+}
+
+/* 等待首字时的柔和三点呼吸动效 */
+.ai-chat-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ai-chat-thinking-dots span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--solid-primary);
+  opacity: 0.4;
+  animation: ai-chat-dot-pulse 1.2s ease-in-out infinite;
+}
+
+.ai-chat-thinking-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.ai-chat-thinking-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes ai-chat-dot-pulse {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+</style>

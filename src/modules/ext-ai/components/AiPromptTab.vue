@@ -182,18 +182,20 @@ async function handleCloneRow(row: AiPromptPageItemVO): Promise<void> {
         </el-button>
       </template>
 
-      <el-table-column prop="id" label="ID" width="180" />
-      <el-table-column prop="promptCode" label="编码" width="160" show-overflow-tooltip />
-      <el-table-column label="名称" width="190" show-overflow-tooltip>
+      <el-table-column prop="id" label="ID" width="180" show-overflow-tooltip />
+      <el-table-column prop="promptCode" label="编码" min-width="160" show-overflow-tooltip />
+      <el-table-column label="名称" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="truncate">{{ asRow(row).promptName }}</span>
-            <el-tag v-if="asRow(row).shared" size="small" type="info">平台只读</el-tag>
+            <el-tag v-if="asRow(row).shared" size="small" type="info" class="shrink-0">
+              平台只读
+            </el-tag>
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="category" label="分类" width="120" show-overflow-tooltip />
-      <el-table-column label="生效版本" width="140">
+      <el-table-column prop="category" label="分类" min-width="120" show-overflow-tooltip />
+      <el-table-column label="生效版本" width="160" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="tabular-nums text-xs">v{{ asRow(row).activeVersionNo }}</span>
@@ -203,47 +205,49 @@ async function handleCloneRow(row: AiPromptPageItemVO): Promise<void> {
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="版本数" width="80" align="right">
+      <el-table-column label="版本数" width="84" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ asRow(row).totalVersions }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="contentPreview" label="摘要" min-width="200" show-overflow-tooltip />
+      <el-table-column prop="contentPreview" label="摘要" min-width="220" show-overflow-tooltip />
       <el-table-column prop="updateTime" label="更新时间" width="168" />
-      <el-table-column label="操作" width="230" fixed="right">
+      <el-table-column label="操作" width="210" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="openVersionsDrawer(asRow(row))">
-            历史版本
-          </el-button>
-          <el-button
-            v-if="canManage && asRow(row).canManage"
-            link
-            type="primary"
-            size="small"
-            @click="openAppendVersion(asRow(row))"
-          >
-            追加版本
-          </el-button>
-          <el-button
-            v-if="canManage && asRow(row).canManage && asRow(row).activeLabel !== 'PROD' && !versionsDrawerVisible"
-            :data-testid="`ai-prompt-promote-btn-${asRow(row).id}`"
-            link
-            type="success"
-            size="small"
-            @click="handlePromoteRow(asRow(row))"
-          >
-            发版
-          </el-button>
-          <el-button
-            v-if="canManage && asRow(row).shared && !versionsDrawerVisible"
-            :data-testid="`ai-prompt-clone-btn-${asRow(row).id}`"
-            link
-            type="warning"
-            size="small"
-            @click="handleCloneRow(asRow(row))"
-          >
-            克隆
-          </el-button>
+          <div class="ext-ai-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <el-button link type="primary" size="small" @click="openVersionsDrawer(asRow(row))">
+              历史版本
+            </el-button>
+            <el-button
+              v-if="canManage && asRow(row).canManage"
+              link
+              type="primary"
+              size="small"
+              @click="openAppendVersion(asRow(row))"
+            >
+              追加版本
+            </el-button>
+            <el-button
+              v-if="canManage && asRow(row).canManage && asRow(row).activeLabel !== 'PROD' && !versionsDrawerVisible"
+              :data-testid="`ai-prompt-promote-btn-${asRow(row).id}`"
+              link
+              type="success"
+              size="small"
+              @click="handlePromoteRow(asRow(row))"
+            >
+              发版
+            </el-button>
+            <el-button
+              v-if="canManage && asRow(row).shared && !versionsDrawerVisible"
+              :data-testid="`ai-prompt-clone-btn-${asRow(row).id}`"
+              link
+              type="warning"
+              size="small"
+              @click="handleCloneRow(asRow(row))"
+            >
+              克隆
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </AtengTable>
@@ -265,4 +269,8 @@ async function handleCloneRow(row: AiPromptPageItemVO): Promise<void> {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-ai-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

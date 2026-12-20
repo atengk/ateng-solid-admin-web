@@ -460,7 +460,7 @@ async function handleDiffUpdated(): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="merchantCode" label="商户 / 渠道" width="132" show-overflow-tooltip>
+      <el-table-column prop="merchantCode" label="商户 / 渠道" min-width="168" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex flex-col gap-0.5 leading-tight">
             <span class="font-mono-data text-xs text-ink">{{ asBatchRow(row).merchantCode }}</span>
@@ -492,7 +492,7 @@ async function handleDiffUpdated(): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="channelSummary" label="渠道笔数 / 金额" width="148" align="right">
+      <el-table-column prop="channelSummary" label="渠道笔数 / 金额" width="144" align="right">
         <template #default="{ row }">
           <div class="tabular-nums flex flex-col leading-tight text-xs">
             <span class="text-ink">{{ asBatchRow(row).channelTotalCount }} 笔</span>
@@ -504,7 +504,7 @@ async function handleDiffUpdated(): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="localSummary" label="本地笔数 / 金额" width="148" align="right">
+      <el-table-column prop="localSummary" label="本地笔数 / 金额" width="144" align="right">
         <template #default="{ row }">
           <div class="tabular-nums flex flex-col leading-tight text-xs">
             <span class="text-ink">{{ asBatchRow(row).localTotalCount }} 笔</span>

@@ -271,14 +271,38 @@ function canInlineEditRow(row: I18nMessageMergedVO): boolean {
   return true;
 }
 
+const categoryOptions = computed(() =>
+  I18N_CATEGORY_OPTIONS.map(item => {
+    const keyMap: Record<I18nMessageCategory, string> = {
+      UI: 'ui.i18n.msg.catUi',
+      ERROR: 'ui.i18n.msg.catError',
+      MENU: 'ui.i18n.msg.catMenu',
+      DICT: 'ui.i18n.msg.catDict',
+      ENUM: 'ui.i18n.msg.catEnum',
+    };
+    return { ...item, label: t(keyMap[item.value], item.label) };
+  }),
+);
+
+const sourceOptions = computed(() =>
+  I18N_SOURCE_OPTIONS.map(item => {
+    const keyMap: Record<string, string> = {
+      PLATFORM: 'ui.i18n.msg.sourcePlatform',
+      OVERRIDE: 'ui.i18n.msg.sourceOverride',
+      TENANT_ONLY: 'ui.i18n.msg.sourceTenantOnly',
+    };
+    return { ...item, label: t(keyMap[item.value] ?? '', item.label) };
+  }),
+);
+
 function getInlinePlaceholder(row: I18nMessageMergedVO): string {
   if (!isPlatformScope.value && row.source === 'PLATFORM' && row.platformValue) {
     return `继承平台：${row.platformValue}（输入后保存即覆写）`;
   }
   if (row.baselineValue) {
-    return `对照基准：${row.baselineValue}`;
+    return `${row.baselineValue}`;
   }
-  return '输入译文后点击保存';
+  return t('ui.i18n.msg.inlinePlaceholder', '输入译文后点击保存');
 }
 
 async function syncAfterMessageMutation(
@@ -460,8 +484,8 @@ defineExpose({
       :show-batch-bar="false"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      empty-description="暂无多语言词条数据"
-      search-empty-description="未检索到匹配的词条记录"
+      :empty-description="t('ui.i18n.msg.empty', '暂无多语言词条数据')"
+      :search-empty-description="t('ui.i18n.msg.searchEmpty', '未检索到匹配的词条记录')"
     >
       <template #query>
         <AtengQueryForm
@@ -472,11 +496,11 @@ defineExpose({
           :loading-delay="QUERY_FORM_LOADING_DELAY"
           @reset="handleQueryReset"
         >
-          <el-form-item label="目标语种" prop="targetLocale">
+          <el-form-item :label="t('ui.i18n.msg.targetLocale', '目标语种')" prop="targetLocale">
             <el-select
               v-model="pagination.query.targetLocale"
               data-testid="i18n-target-locale-select"
-              placeholder="选择目标语种"
+              :placeholder="t('ui.i18n.msg.targetLocalePlaceholder', '选择目标语种')"
             >
               <el-option
                 v-for="lang in languages"
@@ -487,11 +511,11 @@ defineExpose({
             </el-select>
           </el-form-item>
 
-          <el-form-item label="基准对照语种" prop="baseLocale">
+          <el-form-item :label="t('ui.i18n.msg.baseLocale', '基准对照语种')" prop="baseLocale">
             <el-select
               v-model="pagination.query.baseLocale"
               data-testid="i18n-base-locale-select"
-              placeholder="选择基准语种"
+              :placeholder="t('ui.i18n.msg.baseLocalePlaceholder', '选择基准语种')"
             >
               <el-option
                 v-for="lang in languages"
@@ -502,10 +526,14 @@ defineExpose({
             </el-select>
           </el-form-item>
 
-          <el-form-item label="词条分类" prop="category">
-            <el-select v-model="pagination.query.category" clearable placeholder="全部分类">
+          <el-form-item :label="t('ui.i18n.msg.category', '词条分类')" prop="category">
+            <el-select
+              v-model="pagination.query.category"
+              clearable
+              :placeholder="t('ui.i18n.msg.categoryAll', '全部分类')"
+            >
               <el-option
-                v-for="cat in I18N_CATEGORY_OPTIONS"
+                v-for="cat in categoryOptions"
                 :key="cat.value"
                 :label="cat.label"
                 :value="cat.value"
@@ -513,10 +541,14 @@ defineExpose({
             </el-select>
           </el-form-item>
 
-          <el-form-item label="词条来源" prop="source">
-            <el-select v-model="pagination.query.source" clearable placeholder="全部来源">
+          <el-form-item :label="t('ui.i18n.msg.source', '词条来源')" prop="source">
+            <el-select
+              v-model="pagination.query.source"
+              clearable
+              :placeholder="t('ui.i18n.msg.sourceAll', '全部来源')"
+            >
               <el-option
-                v-for="item in I18N_SOURCE_OPTIONS"
+                v-for="item in sourceOptions"
                 :key="item.value"
                 :label="item.label"
                 :value="item.value"
@@ -524,11 +556,11 @@ defineExpose({
             </el-select>
           </el-form-item>
 
-          <el-form-item label="关键字" prop="keyword">
+          <el-form-item :label="t('ui.i18n.msg.keyword', '关键字')" prop="keyword">
             <el-input
               v-model="pagination.query.keyword"
               clearable
-              placeholder="匹配键名或译文"
+              :placeholder="t('ui.i18n.msg.keywordPlaceholder', '匹配键名或译文')"
             />
           </el-form-item>
 
@@ -538,8 +570,8 @@ defineExpose({
                 v-model="pagination.query.missingOnly"
                 data-testid="i18n-missing-only-switch"
                 inline-prompt
-                active-text="是"
-                inactive-text="否"
+                :active-text="t('ui.i18n.common.yes', '是')"
+                :inactive-text="t('ui.i18n.common.no', '否')"
               />
               <el-badge
                 :value="missingCount"
@@ -554,7 +586,11 @@ defineExpose({
                   effect="light"
                   class="tabular-nums"
                 >
-                  {{ missingCount > 0 ? `未译 ${missingCount}` : '已译齐' }}
+                  {{
+                    missingCount > 0
+                      ? t('ui.i18n.msg.missingCount', '未译 {count}', { count: missingCount })
+                      : t('ui.i18n.msg.allTranslated', '已译齐')
+                  }}
                 </el-tag>
               </el-badge>
             </div>
@@ -630,7 +666,7 @@ defineExpose({
         </div>
       </template>
 
-      <el-table-column prop="messageKey" label="词条键名" min-width="200" show-overflow-tooltip>
+      <el-table-column prop="messageKey" :label="t('ui.i18n.msg.colMessageKey', '词条键名')" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="font-mono-data truncate text-xs font-medium text-ink">
@@ -643,13 +679,13 @@ defineExpose({
               effect="light"
               class="shrink-0"
             >
-              缺失
+              {{ t('ui.i18n.msg.missingTag', '缺失') }}
             </el-tag>
           </div>
         </template>
       </el-table-column>
 
-      <el-table-column prop="category" label="分类" width="124" align="center">
+      <el-table-column prop="category" :label="t('ui.i18n.msg.colCategory', '分类')" width="124" align="center">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -661,7 +697,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="source" label="来源" width="104" align="center">
+      <el-table-column prop="source" :label="t('ui.i18n.msg.colSource', '来源')" width="104" align="center">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -673,7 +709,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="baselineValue" label="基准对照原文" min-width="180" show-overflow-tooltip>
+      <el-table-column prop="baselineValue" :label="t('ui.i18n.msg.colBaselineValue', '基准对照原文')" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="text-xs text-ink-secondary">
             {{ asMessageRow(row).baselineValue || '--' }}
@@ -681,7 +717,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column prop="effectiveValue" label="目标语种译文（行内补译）" min-width="280">
+      <el-table-column prop="effectiveValue" :label="t('ui.i18n.msg.colEffectiveValue', '目标语种译文（行内补译）')" min-width="280">
         <template #default="{ row }">
           <div class="flex flex-col gap-1">
             <div class="flex items-center gap-1.5">
@@ -704,7 +740,7 @@ defineExpose({
                 :loading="inlineSavingKey === asMessageRow(row).messageKey"
                 @click="handleInlineSave(asMessageRow(row))"
               >
-                保存
+                {{ t('ui.i18n.common.save', '保存') }}
               </el-button>
             </div>
             <div
@@ -715,13 +751,13 @@ defineExpose({
               "
               class="truncate text-[11px] text-ink-muted"
             >
-              当前继承平台：{{ asMessageRow(row).platformValue }}
+              {{ asMessageRow(row).platformValue }}
             </div>
           </div>
         </template>
       </el-table-column>
 
-      <el-table-column prop="updateTime" label="更新时间" width="156">
+      <el-table-column prop="updateTime" :label="t('ui.i18n.msg.colUpdateTime', '更新时间')" width="156">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asMessageRow(row).updateTime || '--' }}
@@ -729,7 +765,7 @@ defineExpose({
         </template>
       </el-table-column>
 
-      <el-table-column label="操作" width="184" fixed="right" align="center">
+      <el-table-column :label="t('ui.i18n.common.actions', '操作')" width="184" fixed="right" align="center">
         <template #default="{ row }">
           <div class="inline-flex items-center justify-center gap-2 whitespace-nowrap">
             <el-button
@@ -754,7 +790,7 @@ defineExpose({
               :icon="Edit"
               @click="openEditDialog(asMessageRow(row))"
             >
-              编辑
+              {{ t('ui.i18n.common.edit', '编辑') }}
             </el-button>
 
             <el-button
@@ -788,7 +824,7 @@ defineExpose({
               :icon="Delete"
               @click="handleDeleteMessage(asMessageRow(row))"
             >
-              删除
+              {{ t('ui.i18n.common.delete', '删除') }}
             </el-button>
           </div>
         </template>

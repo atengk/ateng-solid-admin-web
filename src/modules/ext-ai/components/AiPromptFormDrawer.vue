@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import {
-  ElButton,
   ElForm,
   ElFormItem,
   ElInput,
@@ -228,9 +227,6 @@ watch(
           <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="500" />
         </el-form-item>
       </el-form>
-      <div class="flex justify-end">
-        <el-button @click="visible = false">取消</el-button>
-      </div>
     </div>
   </AtengDrawer>
 </template>

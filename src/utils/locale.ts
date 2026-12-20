@@ -200,6 +200,7 @@ export const currentAtengLocale = computed<AtengLocale>(() =>
  */
 export const localeRevision = ref<number>(0);
 
+const dynamicMessagesVersion = ref<number>(0);
 const dynamicMessagesByLocale = reactive<Record<string, Record<string, string>>>(
   Object.create(null) as Record<string, Record<string, string>>,
 );
@@ -294,9 +295,11 @@ export function registerDynamicMessages(
       merged[key] = val;
     }
     dynamicMessagesByLocale[normalizedLocale] = merged;
+    dynamicMessagesVersion.value += 1;
     return;
   }
   dynamicMessagesByLocale[normalizedLocale] = cleanEntries;
+  dynamicMessagesVersion.value += 1;
 }
 
 /**
@@ -309,12 +312,14 @@ export function clearDynamicMessages(localeCode?: string): void {
     const normalized = normalizeLocaleCode(localeCode);
     if (hasOwn(dynamicMessagesByLocale, normalized)) {
       delete dynamicMessagesByLocale[normalized];
+      dynamicMessagesVersion.value += 1;
     }
     return;
   }
   for (const key of Object.keys(dynamicMessagesByLocale)) {
     delete dynamicMessagesByLocale[key];
   }
+  dynamicMessagesVersion.value += 1;
 }
 
 /**
@@ -353,6 +358,8 @@ export function translateSolidMessage(
   fallback?: string,
   params?: Record<string, string | number>,
 ): string {
+  // 显式依赖动态词条版本，避免 hasOwn 绕过 Vue reactive Proxy 对新增语种键的追踪
+  void dynamicMessagesVersion.value;
   const safeKey = typeof key === 'string' ? key.trim() : '';
   const activeLocale = currentLocale.value;
   const bucket =
@@ -421,6 +428,7 @@ export function resetSolidLocaleStateForTest(): void {
   currentElementLocale.value = zhCn;
   localeRevision.value = 0;
   clearDynamicMessages();
+  dynamicMessagesVersion.value = 0;
   contextRefreshListeners.clear();
   syncDocumentLang(DEFAULT_LOCALE);
 }

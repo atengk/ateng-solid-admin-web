@@ -2,7 +2,6 @@
 import { computed, reactive, ref, watch } from 'vue';
 import {
   ElAlert,
-  ElButton,
   ElForm,
   ElFormItem,
   ElInput,
@@ -324,7 +323,7 @@ watch(
         title="API Key 与附加请求头采用只写加密托管，永不明文回显；保存后请在列表页发起受限连通性探活。"
       />
       <FormErrorBanner :message="submitError" />
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="124px">
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="132px">
         <el-form-item label="模型编码" prop="modelCode">
           <el-input
             v-model="form.modelCode"
@@ -441,9 +440,6 @@ watch(
           <el-input v-model="form.remark" type="textarea" :rows="2" maxlength="500" />
         </el-form-item>
       </el-form>
-      <div class="flex justify-end">
-        <el-button @click="visible = false">取消</el-button>
-      </div>
     </div>
   </AtengDrawer>
 </template>

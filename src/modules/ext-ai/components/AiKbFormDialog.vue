@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import {
-  ElButton,
   ElForm,
   ElFormItem,
   ElInput,
@@ -370,9 +369,6 @@ watch(
           <el-switch v-model="form.enabled" />
         </el-form-item>
       </el-form>
-      <div class="flex justify-end gap-2">
-        <el-button @click="visible = false">取消</el-button>
-      </div>
     </div>
   </AtengDialog>
 </template>

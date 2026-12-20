@@ -38,6 +38,10 @@ import {
   validateSealUploadFile,
   validateTemplateUploadFile,
 } from '@/modules/ext-document/documentHelper';
+import {
+  fetchRecordPageImageBlob,
+  getDocCapabilities,
+} from '@/modules/ext-document/api/document';
 import ExtDocumentView from '@/modules/ext-document/views/index.vue';
 import { useAuthStore } from '@/stores/auth';
 import { setupDictManager } from '@/utils/dict';
@@ -374,6 +378,8 @@ describe('ext-document 63000 document center, security guards & asset closure (#
     expect(DOC_RESULT_CODE_MESSAGES[124001]).toBeDefined();
     expect(DOC_RESULT_CODE_MESSAGES[124022]).toBeDefined();
     expect(formatDocFileSize(1536)).toBe('1.5 KB');
+    expect(formatDocFileSize('2603')).toBe('2.5 KB');
+    expect(formatDocFileSize('')).toBe('--');
     expect(validateTemplateUploadFile({ name: 'a.docx', size: 100 })).toBe('');
     expect(validateTemplateUploadFile({ name: 'a.txt', size: 100 })).toContain('.docx');
     expect(validateSealUploadFile({ name: 'seal.svg', size: 100 })).toContain('SVG');
@@ -411,6 +417,24 @@ describe('ext-document 63000 document center, security guards & asset closure (#
       pageHeightPt: 400,
     });
     expect(area).toEqual({ pageNo: 2, x: 50, y: 300, width: 100, height: 50 });
+  });
+
+  it('normalizes stringified Long fields in capabilities and returns Blob directly for page images', async () => {
+    const getSpy = vi.spyOn(adminHttpClient, 'get');
+    getSpy.mockResolvedValueOnce({
+      ...DEFAULT_DOC_CAPABILITIES,
+      maxPdfInputBytes: '20971520' as unknown as number,
+      maxTemplateBytes: '5242880' as unknown as number,
+    });
+    const caps = await getDocCapabilities();
+    expect(typeof caps.maxPdfInputBytes).toBe('number');
+    expect(caps.maxPdfInputBytes).toBe(20971520);
+    expect(caps.maxTemplateBytes).toBe(5242880);
+
+    const pngBlob = new Blob(['png'], { type: 'image/png' });
+    getSpy.mockResolvedValueOnce(pngBlob);
+    const result = await fetchRecordPageImageBlob('9001', 1);
+    expect(result).toBe(pngBlob);
   });
 
   it('renders 4-tab console lazily, exposes symmetric data-testid markers & gates decrypt/gotenberg controls', async () => {

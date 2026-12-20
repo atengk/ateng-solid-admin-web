@@ -174,11 +174,20 @@ onMounted(() => {
             :type="isPlatformWriteScope ? 'primary' : 'warning'"
             effect="light"
           >
-            {{ isPlatformWriteScope ? '平台基线维护视角' : '租户覆写合并视角' }}
+            {{
+              isPlatformWriteScope
+                ? t('ui.i18n.page.platformScope', '平台基线维护视角')
+                : t('ui.i18n.page.tenantScope', '租户覆写合并视角')
+            }}
           </el-tag>
         </div>
         <p class="m-0 text-xs text-ink-secondary">
-          统一治理全局 BCP-47 语种、平台基线词条与租户个性覆写，支持原子级 JSON/Excel 导入导出与即时缓存广播。
+          {{
+            t(
+              'ui.i18n.page.subtitle',
+              '统一治理全局 BCP-47 语种、平台基线词条与租户个性覆写，支持原子级 JSON/Excel 导入导出与即时缓存广播。',
+            )
+          }}
         </p>
       </div>
 
@@ -203,7 +212,7 @@ onMounted(() => {
       v-if="availableTabs.length === 0"
       class="flex flex-1 items-center justify-center rounded-[var(--solid-radius-lg)] border border-border bg-surface p-8"
     >
-      <el-empty description="当前账号暂无多语言管理访问权限" />
+      <el-empty :description="t('ui.i18n.page.noPermission', '当前账号暂无多语言管理访问权限')" />
     </div>
 
     <el-tabs

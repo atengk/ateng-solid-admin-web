@@ -176,27 +176,27 @@ onMounted(() => {
           </AtengQueryForm>
         </template>
 
-        <el-table-column prop="id" label="ID" width="180" />
-        <el-table-column prop="createTime" label="调用时间" width="160" />
-        <el-table-column prop="username" label="用户" width="110" show-overflow-tooltip />
-        <el-table-column label="来源" width="124">
+        <el-table-column prop="id" label="ID" width="180" show-overflow-tooltip />
+        <el-table-column prop="createTime" label="调用时间" width="164" />
+        <el-table-column prop="username" label="用户" min-width="116" show-overflow-tooltip />
+        <el-table-column label="来源" min-width="132" show-overflow-tooltip>
           <template #default="{ row }">
             {{ resolveAuditSourceLabel(asRow(row).invokeSource) }}
           </template>
         </el-table-column>
-        <el-table-column prop="modelCode" label="模型编码" width="130" show-overflow-tooltip />
-        <el-table-column prop="promptSummary" label="脱敏提问摘要" width="210" show-overflow-tooltip />
-        <el-table-column label="Tokens" width="84" align="right">
+        <el-table-column prop="modelCode" label="模型编码" min-width="148" show-overflow-tooltip />
+        <el-table-column prop="promptSummary" label="脱敏提问摘要" min-width="212" show-overflow-tooltip />
+        <el-table-column label="Tokens" width="90" align="right">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatTokenCount(asRow(row).totalTokens) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="费用" width="94" align="right">
+        <el-table-column label="费用" width="98" align="right">
           <template #default="{ row }">
             <span class="tabular-nums">{{ formatEstimatedCost(asRow(row).estimatedCost) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="92">
+        <el-table-column label="状态" width="100" align="center" :show-overflow-tooltip="false">
           <template #default="{ row }">
             <el-tag
               size="small"
@@ -206,9 +206,9 @@ onMounted(() => {
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="traceId" label="TraceId" width="180" show-overflow-tooltip />
-        <el-table-column prop="errorMessage" label="错误信息" width="180" show-overflow-tooltip />
-        <el-table-column label="详情" width="74" fixed="right">
+        <el-table-column prop="traceId" label="TraceId" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="errorMessage" label="错误信息" min-width="180" show-overflow-tooltip />
+        <el-table-column label="详情" width="84" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" size="small" @click="openDetail(asRow(row))">
               查看

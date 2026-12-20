@@ -223,7 +223,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="channelType"
         label="渠道"
-        width="104"
+        width="124"
         align="center"
         :show-overflow-tooltip="false"
       >

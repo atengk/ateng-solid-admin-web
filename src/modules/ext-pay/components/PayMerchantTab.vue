@@ -267,7 +267,7 @@ async function handleDeleteMerchant(row: PayMerchantPageItemVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="merchantName" label="商户名称" min-width="140" show-overflow-tooltip>
+      <el-table-column prop="merchantName" label="商户名称" min-width="134" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="truncate font-medium text-ink">{{ asMerchantRow(row).merchantName }}</span>
@@ -295,7 +295,7 @@ async function handleDeleteMerchant(row: PayMerchantPageItemVO): Promise<void> {
       <el-table-column
         prop="channelType"
         label="支付渠道"
-        width="104"
+        width="124"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -310,7 +310,7 @@ async function handleDeleteMerchant(row: PayMerchantPageItemVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="appId" label="AppId / 商户号" min-width="136" show-overflow-tooltip>
+      <el-table-column prop="appId" label="AppId / 商户号" min-width="130" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex flex-col leading-tight">
             <span class="font-mono-data text-xs text-ink">
@@ -351,7 +351,7 @@ async function handleDeleteMerchant(row: PayMerchantPageItemVO): Promise<void> {
       <el-table-column
         prop="notifyUrl"
         label="异步回调地址"
-        width="148"
+        width="146"
         :show-overflow-tooltip="false"
       >
         <template #default="{ row }">

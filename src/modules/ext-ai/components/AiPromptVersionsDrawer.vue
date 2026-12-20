@@ -131,12 +131,12 @@ watch(
   >
     <div data-testid="ai-prompt-versions-drawer" class="flex flex-col gap-3">
       <el-table v-loading="loading" :data="versions" border size="small">
-        <el-table-column label="版本" width="76">
+        <el-table-column label="版本" width="76" align="center">
           <template #default="{ row }">
             <span class="tabular-nums font-medium">v{{ row.versionNo }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="阶段" width="110">
+        <el-table-column label="阶段" width="128" align="center" :show-overflow-tooltip="false">
           <template #default="{ row }">
             <el-tag size="small" :type="resolvePromptLabelMeta(row.label).tagType">
               {{ resolvePromptLabelMeta(row.label).label }}

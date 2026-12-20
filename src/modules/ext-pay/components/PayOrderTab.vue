@@ -273,7 +273,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="payOrderNo" label="平台支付单号" min-width="180" show-overflow-tooltip>
+      <el-table-column prop="payOrderNo" label="平台支付单号" min-width="170" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="font-mono-data truncate text-xs font-medium text-ink">
@@ -303,7 +303,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="merchantCode" label="商户 / 渠道" width="136" show-overflow-tooltip>
+      <el-table-column prop="merchantCode" label="商户 / 渠道" min-width="158" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex flex-col gap-0.5 leading-tight">
             <span class="font-mono-data text-xs text-ink">{{ asOrderRow(row).merchantCode }}</span>
@@ -327,7 +327,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="totalAmount" label="应付 / 实付 / 已退" width="156" align="right">
+      <el-table-column prop="totalAmount" label="应付 / 实付 / 已退" width="148" align="right">
         <template #default="{ row }">
           <div class="tabular-nums flex flex-col leading-tight text-xs">
             <span class="font-medium text-ink">{{ formatMoney(asOrderRow(row).totalAmount) }}</span>
@@ -391,7 +391,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="createTime" label="创建时间" width="148">
+      <el-table-column prop="createTime" label="创建时间" width="144">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asOrderRow(row).createTime || '--' }}

@@ -114,8 +114,8 @@ onMounted(() => {
         </div>
       </template>
 
-      <el-table-column prop="id" label="ID" width="180" />
-      <el-table-column label="作用域" width="128">
+      <el-table-column prop="id" label="ID" width="180" show-overflow-tooltip />
+      <el-table-column label="作用域" width="124" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -125,60 +125,62 @@ onMounted(() => {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="目标用户" width="140">
+      <el-table-column label="目标用户" min-width="148" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="tabular-nums text-xs">
             {{ asRow(row).scopeType === 'USER_OVERRIDE' ? asRow(row).targetUserId : '全员默认' }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column label="模型范围" width="140" show-overflow-tooltip>
+      <el-table-column label="模型范围" min-width="176" show-overflow-tooltip>
         <template #default="{ row }">
           {{ asRow(row).modelId === '0' ? '全部模型' : asRow(row).modelName || asRow(row).modelId }}
         </template>
       </el-table-column>
-      <el-table-column label="日请求上限" width="112" align="right">
+      <el-table-column label="日请求上限" width="116" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ formatQuotaLimit(asRow(row).dailyRequestLimit) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="日 Token 上限" width="126" align="right">
+      <el-table-column label="日 Token 上限" width="128" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ formatQuotaLimit(asRow(row).dailyTokenLimit) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="月请求上限" width="112" align="right">
+      <el-table-column label="月请求上限" width="116" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ formatQuotaLimit(asRow(row).monthlyRequestLimit) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="月 Token 上限" width="126" align="right">
+      <el-table-column label="月 Token 上限" width="128" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ formatQuotaLimit(asRow(row).monthlyTokenLimit) }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="remark" label="备注" width="160" show-overflow-tooltip />
+      <el-table-column prop="remark" label="备注" min-width="160" show-overflow-tooltip />
       <el-table-column prop="updateTime" label="更新时间" width="168" />
-      <el-table-column label="操作" width="150" fixed="right">
+      <el-table-column label="操作" width="136" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button
-            v-if="canManage"
-            link
-            type="primary"
-            size="small"
-            @click="openEdit(asRow(row))"
-          >
-            编辑
-          </el-button>
-          <el-button
-            v-if="canManage"
-            link
-            type="danger"
-            size="small"
-            @click="handleDelete(asRow(row))"
-          >
-            {{ asRow(row).scopeType === 'USER_OVERRIDE' ? '还原默认' : '删除' }}
-          </el-button>
+          <div class="ext-ai-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <el-button
+              v-if="canManage"
+              link
+              type="primary"
+              size="small"
+              @click="openEdit(asRow(row))"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canManage"
+              link
+              type="danger"
+              size="small"
+              @click="handleDelete(asRow(row))"
+            >
+              {{ asRow(row).scopeType === 'USER_OVERRIDE' ? '还原默认' : '删除' }}
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </AtengTable>
@@ -191,4 +193,8 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-ai-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

@@ -278,7 +278,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="merchantCode" label="商户 / 渠道" width="136" show-overflow-tooltip>
+      <el-table-column prop="merchantCode" label="商户 / 渠道" min-width="168" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex flex-col gap-0.5 leading-tight">
             <span class="font-mono-data text-xs text-ink">

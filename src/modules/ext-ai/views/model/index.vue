@@ -190,34 +190,36 @@ async function handleDelete(row: AiModelPageItemVO): Promise<void> {
         </el-button>
       </template>
 
-      <el-table-column prop="id" label="ID" width="180" />
-      <el-table-column prop="modelCode" label="编码" width="140" show-overflow-tooltip />
-      <el-table-column label="名称" width="180" show-overflow-tooltip>
+      <el-table-column prop="id" label="ID" width="180" show-overflow-tooltip />
+      <el-table-column prop="modelCode" label="编码" min-width="150" show-overflow-tooltip />
+      <el-table-column label="名称" min-width="184" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="truncate">{{ asRow(row).modelName }}</span>
-            <el-tag v-if="asRow(row).shared" size="small" type="info">平台只读</el-tag>
+            <el-tag v-if="asRow(row).shared" size="small" type="info" class="shrink-0">
+              平台只读
+            </el-tag>
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="类型" width="110">
+      <el-table-column label="类型" width="124" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag size="small" :type="resolveModelTypeMeta(asRow(row).modelType).tagType">
             {{ asRow(row).modelType }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="providerCode" label="厂商协议" width="140" show-overflow-tooltip />
-      <el-table-column prop="modelIdentifier" label="上游标识" width="140" show-overflow-tooltip />
-      <el-table-column prop="baseUrl" label="服务地址" width="220" show-overflow-tooltip />
-      <el-table-column label="凭据掩码" width="128">
+      <el-table-column prop="providerCode" label="厂商协议" min-width="140" show-overflow-tooltip />
+      <el-table-column prop="modelIdentifier" label="上游标识" min-width="160" show-overflow-tooltip />
+      <el-table-column prop="baseUrl" label="服务地址" min-width="220" show-overflow-tooltip />
+      <el-table-column label="凭据掩码" width="136" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <span class="font-mono text-xs tabular-nums">
             {{ asRow(row).apiKeyMasked || (asRow(row).hasApiKey ? '已加密' : '-') }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="76">
+      <el-table-column label="状态" width="82" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-switch
             :model-value="asRow(row).enabled"
@@ -228,37 +230,39 @@ async function handleDelete(row: AiModelPageItemVO): Promise<void> {
         </template>
       </el-table-column>
       <el-table-column prop="updateTime" label="更新时间" width="168" />
-      <el-table-column label="操作" width="210" fixed="right">
+      <el-table-column label="操作" width="168" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button
-            v-if="canManage && asRow(row).canManage"
-            :data-testid="`ai-model-test-btn-${asRow(row).id}`"
-            link
-            type="success"
-            size="small"
-            :loading="testingModelId === asRow(row).id"
-            @click="handleTestModel(asRow(row))"
-          >
-            探活
-          </el-button>
-          <el-button
-            v-if="canManage && asRow(row).canManage"
-            link
-            type="primary"
-            size="small"
-            @click="openEdit(asRow(row))"
-          >
-            编辑
-          </el-button>
-          <el-button
-            v-if="canManage && asRow(row).canManage"
-            link
-            type="danger"
-            size="small"
-            @click="handleDelete(asRow(row))"
-          >
-            删除
-          </el-button>
+          <div class="ext-ai-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <el-button
+              v-if="canManage && asRow(row).canManage"
+              :data-testid="`ai-model-test-btn-${asRow(row).id}`"
+              link
+              type="success"
+              size="small"
+              :loading="testingModelId === asRow(row).id"
+              @click="handleTestModel(asRow(row))"
+            >
+              探活
+            </el-button>
+            <el-button
+              v-if="canManage && asRow(row).canManage"
+              link
+              type="primary"
+              size="small"
+              @click="openEdit(asRow(row))"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canManage && asRow(row).canManage"
+              link
+              type="danger"
+              size="small"
+              @click="handleDelete(asRow(row))"
+            >
+              删除
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </AtengTable>
@@ -272,4 +276,8 @@ async function handleDelete(row: AiModelPageItemVO): Promise<void> {
   </section>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-ai-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

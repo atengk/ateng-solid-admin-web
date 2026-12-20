@@ -80,7 +80,7 @@ onMounted(() => {
     <button
       type="button"
       data-testid="i18n-locale-switcher"
-      :aria-label="`${switcherTooltip}（当前：${activeLanguageLabel}）`"
+      :aria-label="`${switcherTooltip}: ${activeLanguageLabel}`"
       :title="switcherTooltip"
       :disabled="switching"
       class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-[var(--solid-radius-md)] border border-transparent bg-transparent px-2 text-xs font-medium text-ink-regular transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-none focus-visible:shadow-[var(--solid-shadow-focus)] disabled:cursor-not-allowed disabled:opacity-60"

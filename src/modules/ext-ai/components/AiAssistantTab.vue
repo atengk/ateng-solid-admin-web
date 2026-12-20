@@ -162,36 +162,38 @@ async function handleDelete(row: AiAssistantPageItemVO): Promise<void> {
         </el-button>
       </template>
 
-      <el-table-column prop="id" label="ID" width="180" />
-      <el-table-column prop="assistantCode" label="编码" width="150" show-overflow-tooltip />
-      <el-table-column label="名称" width="180" show-overflow-tooltip>
+      <el-table-column prop="id" label="ID" width="180" show-overflow-tooltip />
+      <el-table-column prop="assistantCode" label="编码" min-width="150" show-overflow-tooltip />
+      <el-table-column label="名称" min-width="190" show-overflow-tooltip>
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="truncate">{{ asRow(row).assistantName }}</span>
-            <el-tag v-if="asRow(row).builtIn" size="small" type="info">内置</el-tag>
+            <el-tag v-if="asRow(row).builtIn" size="small" type="info" class="shrink-0">
+              内置
+            </el-tag>
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="chatModelName" label="默认对话模型" width="160" show-overflow-tooltip />
-      <el-table-column prop="promptCode" label="提示词编码" width="140" show-overflow-tooltip />
-      <el-table-column label="绑定库数" width="88" align="right">
+      <el-table-column prop="chatModelName" label="默认对话模型" min-width="180" show-overflow-tooltip />
+      <el-table-column prop="promptCode" label="提示词编码" min-width="150" show-overflow-tooltip />
+      <el-table-column label="绑定库数" width="96" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ asRow(row).kbIds?.length ?? 0 }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="可见范围" width="116">
+      <el-table-column label="可见范围" width="128" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag size="small" :type="resolveVisibilityMeta(asRow(row).visibilityScope).tagType">
             {{ resolveVisibilityMeta(asRow(row).visibilityScope).label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="轮数" width="68" align="right">
+      <el-table-column label="轮数" width="76" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ asRow(row).historyTurns }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" width="84">
+      <el-table-column label="状态" width="84" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-switch
             :model-value="asRow(row).status === 0"
@@ -202,27 +204,29 @@ async function handleDelete(row: AiAssistantPageItemVO): Promise<void> {
         </template>
       </el-table-column>
       <el-table-column prop="updateTime" label="更新时间" width="168" />
-      <el-table-column label="操作" width="140" fixed="right">
+      <el-table-column label="操作" width="124" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button
-            v-if="canManage"
-            link
-            type="primary"
-            size="small"
-            @click="openEdit(asRow(row))"
-          >
-            编辑
-          </el-button>
-          <el-button
-            v-if="canManage"
-            link
-            type="danger"
-            size="small"
-            :disabled="asRow(row).builtIn"
-            @click="handleDelete(asRow(row))"
-          >
-            删除
-          </el-button>
+          <div class="ext-ai-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <el-button
+              v-if="canManage"
+              link
+              type="primary"
+              size="small"
+              @click="openEdit(asRow(row))"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canManage"
+              link
+              type="danger"
+              size="small"
+              :disabled="asRow(row).builtIn"
+              @click="handleDelete(asRow(row))"
+            >
+              删除
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </AtengTable>
@@ -236,4 +240,8 @@ async function handleDelete(row: AiAssistantPageItemVO): Promise<void> {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-ai-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

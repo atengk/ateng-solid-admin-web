@@ -175,10 +175,10 @@ async function handleDelete(row: AiKbPageItemVO): Promise<void> {
         </el-button>
       </template>
 
-      <el-table-column prop="id" label="ID" width="180" />
-      <el-table-column prop="kbCode" label="编码" width="140" show-overflow-tooltip />
-      <el-table-column prop="kbName" label="名称" width="180" show-overflow-tooltip />
-      <el-table-column label="检索模式" width="110">
+      <el-table-column prop="id" label="ID" width="180" show-overflow-tooltip />
+      <el-table-column prop="kbCode" label="编码" min-width="148" show-overflow-tooltip />
+      <el-table-column prop="kbName" label="名称" min-width="190" show-overflow-tooltip />
+      <el-table-column label="检索模式" width="108" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -188,22 +188,22 @@ async function handleDelete(row: AiKbPageItemVO): Promise<void> {
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="embeddingModelName" label="嵌入模型" width="160" show-overflow-tooltip />
-      <el-table-column label="维度" width="76" align="right">
+      <el-table-column prop="embeddingModelName" label="嵌入模型" min-width="160" show-overflow-tooltip />
+      <el-table-column label="维度" width="84" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">
             {{ asKbRow(row).embeddingDimension > 0 ? asKbRow(row).embeddingDimension : '-' }}
           </span>
         </template>
       </el-table-column>
-      <el-table-column label="可见范围" width="116">
+      <el-table-column label="可见范围" width="128" align="center" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <el-tag size="small" :type="resolveVisibilityMeta(asKbRow(row).visibilityScope).tagType">
             {{ resolveVisibilityMeta(asKbRow(row).visibilityScope).label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="索引版本" width="130">
+      <el-table-column label="索引版本" min-width="148" :show-overflow-tooltip="false">
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="tabular-nums text-xs">v{{ asKbRow(row).activeIndexVersion }}</span>
@@ -216,48 +216,50 @@ async function handleDelete(row: AiKbPageItemVO): Promise<void> {
           </div>
         </template>
       </el-table-column>
-      <el-table-column label="文档/切片" width="104" align="right">
+      <el-table-column label="文档/切片" width="112" align="right">
         <template #default="{ row }">
           <span class="tabular-nums">{{ asKbRow(row).docCount }} / {{ asKbRow(row).chunkCount }}</span>
         </template>
       </el-table-column>
       <el-table-column prop="updateTime" label="更新时间" width="168" />
-      <el-table-column label="操作" width="240" fixed="right">
+      <el-table-column label="操作" width="224" fixed="right" align="center">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click="openDetail(asKbRow(row))">
-            管理内容
-          </el-button>
-          <el-button
-            v-if="canManageKb"
-            link
-            type="primary"
-            size="small"
-            :disabled="asKbRow(row).rebuildStatus === 'REBUILDING'"
-            @click="openEdit(asKbRow(row))"
-          >
-            编辑
-          </el-button>
-          <el-button
-            v-if="canManageKb"
-            :data-testid="`ai-kb-rebuild-btn-${asKbRow(row).id}`"
-            link
-            type="warning"
-            size="small"
-            :disabled="asKbRow(row).rebuildStatus === 'REBUILDING'"
-            @click="openRebuild(asKbRow(row))"
-          >
-            重建
-          </el-button>
-          <el-button
-            v-if="canManageKb"
-            link
-            type="danger"
-            size="small"
-            :disabled="asKbRow(row).rebuildStatus === 'REBUILDING'"
-            @click="handleDelete(asKbRow(row))"
-          >
-            删除
-          </el-button>
+          <div class="ext-ai-row-actions inline-flex items-center justify-center gap-2 whitespace-nowrap">
+            <el-button link type="primary" size="small" @click="openDetail(asKbRow(row))">
+              管理内容
+            </el-button>
+            <el-button
+              v-if="canManageKb"
+              link
+              type="primary"
+              size="small"
+              :disabled="asKbRow(row).rebuildStatus === 'REBUILDING'"
+              @click="openEdit(asKbRow(row))"
+            >
+              编辑
+            </el-button>
+            <el-button
+              v-if="canManageKb"
+              :data-testid="`ai-kb-rebuild-btn-${asKbRow(row).id}`"
+              link
+              type="warning"
+              size="small"
+              :disabled="asKbRow(row).rebuildStatus === 'REBUILDING'"
+              @click="openRebuild(asKbRow(row))"
+            >
+              重建
+            </el-button>
+            <el-button
+              v-if="canManageKb"
+              link
+              type="danger"
+              size="small"
+              :disabled="asKbRow(row).rebuildStatus === 'REBUILDING'"
+              @click="handleDelete(asKbRow(row))"
+            >
+              删除
+            </el-button>
+          </div>
         </template>
       </el-table-column>
     </AtengTable>
@@ -281,4 +283,8 @@ async function handleDelete(row: AiKbPageItemVO): Promise<void> {
   </section>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-ai-row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

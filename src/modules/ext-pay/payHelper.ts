@@ -511,17 +511,21 @@ export function getYesterdayDateString(now: Date = new Date()): string {
  * @param bytes 文件字节数
  * @returns 体积描述串
  */
-export function formatFileSize(bytes?: number | null): string {
-  if (!bytes || !Number.isFinite(bytes) || bytes <= 0) {
+export function formatFileSize(bytes?: number | string | null): string {
+  if (bytes === undefined || bytes === null || bytes === '') {
     return '0 B';
   }
-  if (bytes < 1024) {
-    return `${bytes} B`;
+  const numeric = typeof bytes === 'number' ? bytes : Number(String(bytes).trim());
+  if (!Number.isFinite(numeric) || numeric <= 0) {
+    return '0 B';
   }
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
+  if (numeric < 1024) {
+    return `${numeric} B`;
   }
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  if (numeric < 1024 * 1024) {
+    return `${(numeric / 1024).toFixed(1)} KB`;
+  }
+  return `${(numeric / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 /**

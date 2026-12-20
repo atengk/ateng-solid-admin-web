@@ -445,11 +445,29 @@ function buildPdfPasswordHeaders(sourcePassword?: string): Record<string, string
   return { 'X-Pdf-Password': trimmed };
 }
 
+function toSafeDocNumber(value: unknown, fallback: number): number {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric >= 0 ? numeric : fallback;
+}
+
 /**
  * 探测当前运行环境的 Gotenberg 转 PDF 可用性、异步批量开关与安全限制阈值。
  */
 export async function getDocCapabilities(): Promise<DocCapabilitiesVO> {
-  return adminHttpClient.get<DocCapabilitiesVO>('/admin/ext/document/capabilities');
+  const raw = await adminHttpClient.get<DocCapabilitiesVO>('/admin/ext/document/capabilities');
+  return {
+    ...raw,
+    maxTemplateBytes: toSafeDocNumber(raw?.maxTemplateBytes, 5 * 1024 * 1024),
+    maxSealBytes: toSafeDocNumber(raw?.maxSealBytes, 2 * 1024 * 1024),
+    maxPdfInputBytes: toSafeDocNumber(raw?.maxPdfInputBytes, 20 * 1024 * 1024),
+    maxPdfPages: toSafeDocNumber(raw?.maxPdfPages, 100),
+    maxWatermarkTextLength: toSafeDocNumber(raw?.maxWatermarkTextLength, 120),
+    previewImageMaxDpi: toSafeDocNumber(raw?.previewImageMaxDpi, 150),
+    syncBatchMaxCount: toSafeDocNumber(raw?.syncBatchMaxCount, 20),
+    asyncBatchMaxCount: toSafeDocNumber(raw?.asyncBatchMaxCount, 200),
+    trialRetentionHours: toSafeDocNumber(raw?.trialRetentionHours, 24),
+    standardRetentionDays: toSafeDocNumber(raw?.standardRetentionDays, 7),
+  };
 }
 
 /**
@@ -648,14 +666,13 @@ export async function getAvailableDocSeals(): Promise<DocSealOptionVO[]> {
  * 同源鉴权拉取视觉印章 PNG / WEBP 二进制 Blob。
  */
 export async function fetchDocSealImageBlob(id: string, signal?: AbortSignal): Promise<Blob> {
-  const response = await adminHttpClient.instance.get<Blob>(
+  return adminHttpClient.get<Blob>(
     `/admin/ext/document/seals/${encodeURIComponent(id.trim())}/image`,
     {
       responseType: 'blob',
       signal,
     },
   );
-  return response.data;
 }
 
 /**
@@ -782,7 +799,7 @@ export async function fetchUploadSessionPageImageBlob(
   pageNo: number,
   options: DocPageImageFetchOptions = {},
 ): Promise<Blob> {
-  const response = await adminHttpClient.instance.get<Blob>(
+  return adminHttpClient.get<Blob>(
     `/admin/ext/document/govern/upload-sessions/${encodeURIComponent(uploadToken.trim())}/pages/${pageNo}/image`,
     {
       responseType: 'blob',
@@ -792,7 +809,6 @@ export async function fetchUploadSessionPageImageBlob(
       signal: options.signal,
     },
   );
-  return response.data;
 }
 
 /**
@@ -855,7 +871,7 @@ export async function fetchRecordPageImageBlob(
   pageNo: number,
   options: DocPageImageFetchOptions = {},
 ): Promise<Blob> {
-  const response = await adminHttpClient.instance.get<Blob>(
+  return adminHttpClient.get<Blob>(
     `/admin/ext/document/records/${encodeURIComponent(id.trim())}/pages/${pageNo}/image`,
     {
       responseType: 'blob',
@@ -865,7 +881,6 @@ export async function fetchRecordPageImageBlob(
       signal: options.signal,
     },
   );
-  return response.data;
 }
 
 /**

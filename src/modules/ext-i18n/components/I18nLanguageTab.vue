@@ -104,10 +104,10 @@ function getStatusSwitchReason(row: I18nLanguageVO): string | undefined {
     return platformOnlyTip.value;
   }
   if (row.isDefault && row.status === 0) {
-    return '系统默认语种受保护，禁止停用';
+    return t('ui.i18n.lang.defaultProtectedTip', '系统默认语种受保护，禁止停用');
   }
   if (row.status === 0 && enabledLanguageCount.value <= 1) {
-    return '系统至少须保留一个启用态语种';
+    return t('ui.i18n.lang.lastEnabledTip', '系统至少须保留一个启用态语种');
   }
   return undefined;
 }
@@ -218,7 +218,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
       :show-pagination="false"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
-      empty-description="暂无语种配置"
+      :empty-description="t('ui.i18n.lang.empty', '暂无语种配置')"
       @refresh="emit('refresh')"
     >
       <template v-if="canManageLanguage" #toolbar-left>
@@ -234,7 +234,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
         </el-button>
       </template>
 
-      <el-table-column prop="localeCode" label="语种编码" width="136">
+      <el-table-column prop="localeCode" :label="t('ui.i18n.lang.colLocaleCode', '语种编码')" width="136">
         <template #default="{ row }">
           <div class="flex items-center gap-1.5">
             <span class="font-mono-data font-medium text-ink">
@@ -246,13 +246,13 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
               type="primary"
               effect="light"
             >
-              默认
+              {{ t('ui.i18n.lang.defaultTag', '默认') }}
             </el-tag>
           </div>
         </template>
       </el-table-column>
 
-      <el-table-column prop="displayName" label="母语展示名称" min-width="150" show-overflow-tooltip>
+      <el-table-column prop="displayName" :label="t('ui.i18n.lang.colDisplayName', '母语展示名称')" min-width="150" show-overflow-tooltip>
         <template #default="{ row }">
           <span :lang="asLanguageRow(row).localeCode" class="font-medium text-ink">
             {{ asLanguageRow(row).displayName }}
@@ -260,13 +260,13 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="englishName" label="英文名称" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="englishName" :label="t('ui.i18n.lang.colEnglishName', '英文名称')" min-width="160" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="text-ink-regular">{{ asLanguageRow(row).englishName || '--' }}</span>
         </template>
       </el-table-column>
 
-      <el-table-column prop="sort" label="排序" width="84" align="center">
+      <el-table-column prop="sort" :label="t('ui.i18n.lang.colSort', '排序')" width="84" align="center">
         <template #default="{ row }">
           <span class="tabular-nums font-mono-data text-ink-secondary">
             {{ asLanguageRow(row).sort }}
@@ -274,7 +274,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="status" label="状态" width="100" align="center">
+      <el-table-column prop="status" :label="t('ui.i18n.lang.colStatus', '状态')" width="100" align="center">
         <template #default="{ row }">
           <el-tooltip
             :disabled="!getStatusSwitchReason(asLanguageRow(row))"
@@ -285,12 +285,12 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
               <el-switch
                 :data-testid="`i18n-lang-status-switch-${asLanguageRow(row).localeCode}`"
                 :model-value="asLanguageRow(row).status === 0"
-                :aria-label="`切换语种 ${asLanguageRow(row).displayName} 状态`"
+                :aria-label="`${t('ui.i18n.lang.colStatus', '状态')}: ${asLanguageRow(row).displayName}`"
                 :loading="statusUpdatingId === asLanguageRow(row).id"
                 :disabled="isStatusSwitchDisabled(asLanguageRow(row))"
                 inline-prompt
-                active-text="启用"
-                inactive-text="停用"
+                :active-text="t('ui.i18n.lang.statusEnabled', '启用')"
+                :inactive-text="t('ui.i18n.lang.statusDisabled', '停用')"
                 @change="val => handleToggleStatus(asLanguageRow(row), Boolean(val))"
               />
             </span>
@@ -298,7 +298,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
         </template>
       </el-table-column>
 
-      <el-table-column prop="remark" label="备注" min-width="180" show-overflow-tooltip>
+      <el-table-column prop="remark" :label="t('ui.i18n.lang.colRemark', '备注')" min-width="180" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="text-xs text-ink-secondary">{{ asLanguageRow(row).remark || '--' }}</span>
         </template>
@@ -306,7 +306,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
 
       <el-table-column
         v-if="canManageLanguage"
-        label="操作"
+        :label="t('ui.i18n.common.actions', '操作')"
         width="216"
         fixed="right"
         align="center"
@@ -334,7 +334,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
               :icon="Edit"
               @click="openEditDialog(asLanguageRow(row))"
             >
-              编辑
+              {{ t('ui.i18n.common.edit', '编辑') }}
             </el-button>
             <el-button
               :data-testid="`i18n-lang-delete-btn-${asLanguageRow(row).localeCode}`"
@@ -346,7 +346,7 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
               :disabled="asLanguageRow(row).isDefault"
               @click="handleDelete(asLanguageRow(row))"
             >
-              删除
+              {{ t('ui.i18n.common.delete', '删除') }}
             </el-button>
           </div>
         </template>
