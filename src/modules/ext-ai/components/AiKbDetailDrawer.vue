@@ -17,6 +17,7 @@ import {
   ElTableColumn,
   ElTabs,
   ElTag,
+  ElTooltip,
 } from 'element-plus';
 import { UploadFilled } from '@element-plus/icons-vue';
 import { AtengDialog, AtengDrawer } from '@atengk/element-plus';
@@ -397,9 +398,24 @@ watch(
                 <span class="tabular-nums">{{ formatAiFileSize(row.fileSize) }}</span>
               </template>
             </el-table-column>
-            <el-table-column label="解析状态" width="108">
+            <el-table-column label="解析状态" width="116">
               <template #default="{ row }">
+                <el-tooltip
+                  v-if="asDocRow(row).parseStatus === 'FAILED' && asDocRow(row).errorMessage"
+                  placement="top"
+                  :content="asDocRow(row).errorMessage ?? ''"
+                  popper-style="max-width: 460px; word-break: break-word;"
+                >
+                  <el-tag
+                    size="small"
+                    type="danger"
+                    class="cursor-help"
+                  >
+                    {{ AI_KB_DOC_STATUS_META.FAILED?.label ?? '解析失败' }} ?
+                  </el-tag>
+                </el-tooltip>
                 <el-tag
+                  v-else
                   size="small"
                   :type="AI_KB_DOC_STATUS_META[row.parseStatus as keyof typeof AI_KB_DOC_STATUS_META]?.tagType ?? 'info'"
                 >

@@ -255,7 +255,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="recordNo" label="记录编号" width="160" show-overflow-tooltip>
+      <el-table-column prop="recordNo" label="记录编号" width="158" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs font-medium text-ink">
             {{ asRecordRow(row).recordNo }}
@@ -266,7 +266,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="operationType"
         label="操作类型"
-        width="100"
+        width="112"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -284,7 +284,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="artifactFilename"
         label="产物 / 源文件名"
-        min-width="160"
+        min-width="148"
         show-overflow-tooltip
       >
         <template #default="{ row }">
@@ -300,7 +300,7 @@ defineExpose({ refresh });
         v-if="canListAll"
         prop="operatorUsername"
         label="操作人"
-        width="96"
+        width="110"
         show-overflow-tooltip
       />
 
@@ -362,7 +362,7 @@ defineExpose({ refresh });
 
       <el-table-column prop="traceId" label="追踪号" width="144" show-overflow-tooltip />
 
-      <el-table-column prop="createTime" label="创建时间" width="150">
+      <el-table-column prop="createTime" label="创建时间" width="146">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asRecordRow(row).createTime || '--' }}

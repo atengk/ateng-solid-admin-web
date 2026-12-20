@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
   AtengAiChat,
   AtengChatMessage,
@@ -101,6 +101,8 @@ const isComposing = ref<boolean>(false);
 
 const renamingSessionId = ref<string>('');
 const renameDraft = ref<string>('');
+const isCommittingRename = ref<boolean>(false);
+const renameInputRef = ref<InstanceType<typeof ElInput> | InstanceType<typeof ElInput>[] | null>(null);
 
 const citationDrawerVisible = ref<boolean>(false);
 const activeCitation = ref<CitationItem | null>(null);
@@ -278,8 +280,10 @@ async function loadInitialWorkspace(): Promise<void> {
 
 async function selectSession(session: AiSessionVO): Promise<void> {
   if (!canChat.value || activeSessionId.value === session.id) {
+    renamingSessionId.value = '';
     return;
   }
+  renamingSessionId.value = '';
   if (chat.isStreaming.value) {
     await handleStopGeneration();
   }
@@ -304,6 +308,7 @@ async function handleCreateNewSession(): Promise<void> {
   if (!canChat.value) {
     return;
   }
+  renamingSessionId.value = '';
   if (chat.isStreaming.value) {
     await handleStopGeneration();
   }
@@ -334,25 +339,45 @@ async function handleTogglePin(session: AiSessionVO): Promise<void> {
   }
 }
 
+function focusRenameInput(): void {
+  void nextTick(() => {
+    const raw = renameInputRef.value;
+    const instance = Array.isArray(raw) ? raw[0] : raw;
+    instance?.focus?.();
+    instance?.select?.();
+  });
+}
+
 function startRename(session: AiSessionVO): void {
   renamingSessionId.value = session.id;
   renameDraft.value = session.title;
+  focusRenameInput();
+}
+
+function cancelRename(): void {
+  renamingSessionId.value = '';
+  renameDraft.value = '';
 }
 
 async function commitRename(session: AiSessionVO): Promise<void> {
-  const nextTitle = renameDraft.value.trim();
-  if (!nextTitle) {
-    renamingSessionId.value = '';
+  if (isCommittingRename.value || renamingSessionId.value !== session.id) {
     return;
   }
+  const nextTitle = renameDraft.value.trim();
+  renamingSessionId.value = '';
+  if (!nextTitle || nextTitle === session.title) {
+    return;
+  }
+  isCommittingRename.value = true;
   try {
     await updateAiSession(session.id, { title: nextTitle });
     session.title = nextTitle;
-    renamingSessionId.value = '';
   } catch (error) {
     if (!isGlobalHandledHttpError(error)) {
       ElMessage.error(resolveAiErrorMessage(error, '重命名会话失败'));
     }
+  } finally {
+    isCommittingRename.value = false;
   }
 }
 
@@ -523,11 +548,11 @@ onBeforeUnmount(() => {
             <li
               v-for="sess in sessions"
               :key="sess.id"
-              class="group relative flex items-center gap-1 rounded-[var(--solid-radius-md)] px-2.5 py-2 transition-colors"
+              class="group relative flex h-9 items-center gap-1 overflow-hidden rounded-[var(--solid-radius-md)] px-2.5 transition-colors"
               :class="
                 sess.id === activeSessionId
                   ? 'bg-primary-soft text-brand font-medium'
-                  : 'text-ink-regular hover:bg-subtle/80'
+                  : 'text-ink-regular hover:bg-subtle'
               "
             >
               <span
@@ -537,48 +562,58 @@ onBeforeUnmount(() => {
               />
               <template v-if="renamingSessionId === sess.id">
                 <el-input
+                  ref="renameInputRef"
                   v-model="renameDraft"
                   size="small"
                   maxlength="120"
                   aria-label="会话新标题"
+                  @click.stop
                   @keyup.enter="commitRename(sess)"
+                  @keyup.esc="cancelRename"
                   @blur="commitRename(sess)"
                 />
               </template>
               <template v-else>
                 <button
                   type="button"
-                  class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-left text-[13px] text-inherit"
+                  class="flex h-full min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 pr-1 text-left text-[13px] text-inherit"
                   @click="selectSession(sess)"
                 >
                   <Top v-if="sess.pinned" class="h-3.5 w-3.5 shrink-0 text-brand" aria-hidden="true" />
                   <ChatDotRound v-else class="h-3.5 w-3.5 shrink-0 opacity-60" aria-hidden="true" />
                   <span class="truncate">{{ sess.title }}</span>
                 </button>
-                <div class="hidden shrink-0 items-center gap-0.5 group-hover:flex">
+                <div
+                  class="pointer-events-none absolute top-1/2 right-1 flex -translate-y-1/2 items-center gap-0.5 rounded-[var(--solid-radius-sm)] pl-4 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100"
+                  :class="
+                    sess.id === activeSessionId
+                      ? 'bg-gradient-to-l from-[var(--solid-primary-soft)] via-[var(--solid-primary-soft)] to-transparent'
+                      : 'bg-gradient-to-l from-[var(--solid-bg-subtle)] via-[var(--solid-bg-subtle)] to-transparent'
+                  "
+                >
                   <button
                     type="button"
-                    class="cursor-pointer rounded border-0 bg-transparent p-1 text-ink-secondary transition-colors hover:bg-surface hover:text-brand"
+                    class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-ink-secondary transition-colors hover:bg-surface hover:text-brand"
                     :aria-label="sess.pinned ? '取消置顶会话' : '置顶会话'"
                     @click.stop="handleTogglePin(sess)"
                   >
-                    <Top class="h-3 w-3" aria-hidden="true" />
+                    <Top class="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    class="cursor-pointer rounded border-0 bg-transparent p-1 text-ink-secondary transition-colors hover:bg-surface hover:text-brand"
+                    class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-ink-secondary transition-colors hover:bg-surface hover:text-brand"
                     aria-label="重命名会话"
                     @click.stop="startRename(sess)"
                   >
-                    <Edit class="h-3 w-3" aria-hidden="true" />
+                    <Edit class="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
-                    class="cursor-pointer rounded border-0 bg-transparent p-1 text-ink-secondary transition-colors hover:bg-surface hover:text-danger"
+                    class="flex h-6 w-6 cursor-pointer items-center justify-center rounded border-0 bg-transparent p-0 text-ink-secondary transition-colors hover:bg-surface hover:text-danger"
                     aria-label="删除会话"
                     @click.stop="handleDeleteSession(sess)"
                   >
-                    <Delete class="h-3 w-3" aria-hidden="true" />
+                    <Delete class="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 </div>
               </template>

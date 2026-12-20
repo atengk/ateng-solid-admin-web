@@ -414,7 +414,7 @@ watch(
     <el-dialog
       v-model="handleDialogVisible"
       title="人工核销对账差异"
-      width="440px"
+      width="520px"
       append-to-body
       :close-on-click-modal="false"
     >
@@ -429,7 +429,10 @@ watch(
           </el-form-item>
 
           <el-form-item label="处置结论">
-            <el-radio-group v-model="handleForm.handleStatus">
+            <el-radio-group
+              v-model="handleForm.handleStatus"
+              class="flex flex-nowrap whitespace-nowrap"
+            >
               <el-radio-button value="HANDLED">已处理 (HANDLED)</el-radio-button>
               <el-radio-button value="IGNORED">忽略差异 (IGNORED)</el-radio-button>
             </el-radio-group>

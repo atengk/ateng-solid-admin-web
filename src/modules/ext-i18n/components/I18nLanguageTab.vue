@@ -307,12 +307,13 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
       <el-table-column
         v-if="canManageLanguage"
         :label="t('ui.i18n.common.actions', '操作')"
-        width="216"
+        width="232"
         fixed="right"
         align="center"
+        :show-overflow-tooltip="false"
       >
         <template #default="{ row }">
-          <div class="inline-flex items-center justify-center gap-2 whitespace-nowrap">
+          <div class="ext-i18n-lang-actions inline-flex items-center justify-center gap-3 whitespace-nowrap">
             <el-button
               :data-testid="`i18n-lang-default-btn-${asLanguageRow(row).localeCode}`"
               native-type="button"
@@ -362,4 +363,8 @@ async function handleDelete(row: I18nLanguageVO): Promise<void> {
   </div>
 </template>
 
-<style scoped></style>
+<style scoped>
+.ext-i18n-lang-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+</style>

@@ -347,12 +347,10 @@ watch(
         <el-form label-position="top" class="max-h-[58vh] overflow-y-auto pr-1">
           <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
             <el-form-item label="模式">
-              <el-switch
-                v-model="trial"
-                inline-prompt
-                active-text="试渲染(24h)"
-                inactive-text="正式归档"
-              />
+              <el-radio-group v-model="trial" class="flex flex-nowrap whitespace-nowrap">
+                <el-radio-button :value="true">试渲染 (24h)</el-radio-button>
+                <el-radio-button :value="false">正式归档</el-radio-button>
+              </el-radio-group>
             </el-form-item>
 
             <el-form-item v-if="isWordTemplate" label="输出格式">

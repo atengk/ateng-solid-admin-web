@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
   ElAlert,
   ElForm,
@@ -213,6 +213,8 @@ async function loadDetailIfEdit(): Promise<void> {
     submitError.value = resolveAiErrorMessage(error, '加载模型详情失败');
   } finally {
     loading.value = false;
+    await nextTick();
+    formRef.value?.clearValidate();
   }
 }
 
@@ -301,6 +303,9 @@ watch(
   opened => {
     if (opened) {
       resetForm();
+      void nextTick(() => {
+        formRef.value?.clearValidate();
+      });
       void loadDetailIfEdit();
     }
   },
@@ -323,7 +328,13 @@ watch(
         title="API Key 与附加请求头采用只写加密托管，永不明文回显；保存后请在列表页发起受限连通性探活。"
       />
       <FormErrorBanner :message="submitError" />
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="132px">
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        :validate-on-rule-change="false"
+        label-width="132px"
+      >
         <el-form-item label="模型编码" prop="modelCode">
           <el-input
             v-model="form.modelCode"

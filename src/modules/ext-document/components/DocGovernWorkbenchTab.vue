@@ -658,7 +658,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     data-testid="doc-govern-workbench"
-    class="flex flex-col gap-3 rounded-[var(--solid-radius-lg)] border border-border bg-surface p-4"
+    class="flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-[var(--solid-radius-lg)] border border-border bg-surface p-4 pb-6"
   >
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
       <el-radio-group v-model="sourceMode" data-testid="doc-govern-source-tabs" size="small">
@@ -785,7 +785,7 @@ onBeforeUnmount(() => {
 
     <FormErrorBanner :message="formError" />
 
-    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <div class="grid shrink-0 grid-cols-1 gap-4 pb-4 lg:grid-cols-12">
       <!-- 左侧：单页栅格定位底图与坐标/框选画布 -->
       <div
         class="flex flex-col gap-2 rounded-[var(--solid-radius-md)] border border-border bg-surface-subtle p-3 lg:col-span-6"

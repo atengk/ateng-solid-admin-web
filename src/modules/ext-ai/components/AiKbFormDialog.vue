@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
   ElForm,
   ElFormItem,
@@ -171,6 +171,8 @@ async function loadOptionsAndDetail(): Promise<void> {
     submitError.value = resolveAiErrorMessage(error, '加载知识库详情失败');
   } finally {
     loading.value = false;
+    await nextTick();
+    formRef.value?.clearValidate();
   }
 }
 
@@ -239,6 +241,9 @@ watch(
   opened => {
     if (opened) {
       resetForm();
+      void nextTick(() => {
+        formRef.value?.clearValidate();
+      });
       void loadOptionsAndDetail();
     }
   },
@@ -255,7 +260,13 @@ watch(
   >
     <div v-loading="loading" class="flex flex-col gap-3">
       <FormErrorBanner :message="submitError" />
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        :validate-on-rule-change="false"
+        label-width="110px"
+      >
         <el-form-item label="知识库编码" prop="kbCode">
           <el-input
             v-model="form.kbCode"

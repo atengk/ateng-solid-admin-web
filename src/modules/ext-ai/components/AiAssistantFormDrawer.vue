@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import {
   ElAlert,
   ElForm,
@@ -236,6 +236,8 @@ async function loadData(): Promise<void> {
     submitError.value = resolveAiErrorMessage(error, '加载企业助手详情失败');
   } finally {
     loading.value = false;
+    await nextTick();
+    formRef.value?.clearValidate();
   }
 }
 
@@ -346,6 +348,9 @@ watch(
   opened => {
     if (opened) {
       resetForm();
+      void nextTick(() => {
+        formRef.value?.clearValidate();
+      });
       void loadData();
     }
   },
@@ -369,7 +374,13 @@ watch(
         title="系统内置通用助手（default）不可删除或修改编码。"
       />
       <FormErrorBanner :message="submitError" />
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="124px">
+      <el-form
+        ref="formRef"
+        :model="form"
+        :rules="rules"
+        :validate-on-rule-change="false"
+        label-width="124px"
+      >
         <el-form-item label="助手编码" prop="assistantCode">
           <el-input
             v-model="form.assistantCode"
