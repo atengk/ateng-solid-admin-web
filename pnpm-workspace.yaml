@@ -4,9 +4,14 @@ allowBuilds:
   core-js: false
   esbuild: true
 minimumReleaseAgeExclude:
-  - '@atengk/core@1.1.0 || 1.1.1'
-  - '@atengk/element-plus@1.1.0 || 1.1.1'
-  - '@atengk/vue@1.1.0 || 1.1.1'
-overrides:
-  '@atengk/core': 'file:.yalc/@atengk/core'
-  '@atengk/vue': 'file:.yalc/@atengk/vue'
+  - '@atengk/ai-chat-vue@1.2.0'
+  - '@atengk/barcode-vue@1.2.0'
+  - '@atengk/core@1.1.0 || 1.1.1 || 1.2.0'
+  - '@atengk/echarts-vue@1.2.0'
+  - '@atengk/element-plus@1.1.0 || 1.1.1 || 1.2.0'
+  - '@atengk/file-viewer-vue@1.2.0'
+  - '@atengk/flow-vue@1.2.0'
+  - '@atengk/form-designer-vue@1.2.0'
+  - '@atengk/grid-layout-vue@1.2.0'
+  - '@atengk/print-vue@1.2.0'
+  - '@atengk/vue@1.1.0 || 1.1.1 || 1.2.0'
