@@ -272,9 +272,10 @@ onUnmounted(() => {
           <el-button native-type="button" @click="visible = false">关闭</el-button>
           <el-button
             data-testid="member-qrcode-generate-btn"
-            native-type="submit"
+            native-type="button"
             type="primary"
             :loading="generating"
+            @click="handleGenerate"
           >
             生成小程序码
           </el-button>

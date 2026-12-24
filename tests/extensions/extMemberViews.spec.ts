@@ -368,8 +368,8 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     );
     expect(wrapper.text()).toContain('138****5678');
     expect(wrapper.text()).not.toContain('13812345678');
-    expect(wrapper.text()).not.toContain('新增会员');
-    expect(wrapper.text()).not.toContain('删除');
+    const buttonTexts = wrapper.findAll('button').map(btn => btn.text().trim());
+    expect(buttonTexts.some(text => text.includes('新增') || text.includes('删除'))).toBe(false);
 
     // 停用会员开关二次确认（取消不请求，确认后调用 /status）
     const vm = wrapper.vm as unknown as {

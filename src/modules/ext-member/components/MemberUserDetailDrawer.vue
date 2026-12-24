@@ -317,9 +317,10 @@ watch(
             <div class="flex justify-end">
               <el-button
                 data-testid="member-detail-save-btn"
-                native-type="submit"
+                native-type="button"
                 type="primary"
                 :loading="saving"
+                @click="handleSaveProfile"
               >
                 保存会员资料
               </el-button>
