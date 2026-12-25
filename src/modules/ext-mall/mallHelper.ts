@@ -77,7 +77,7 @@ export const MALL_ERROR_CODES = {
 /** 一级分类父节点 ID 字符串真源。 */
 export const MALL_ROOT_CATEGORY_ID = '0';
 
-/** 单张运营图片上传字节上限（默认 5MB，对齐后端 SolidExtMallProperties）。 */
+/** 单张运营图片上传字节上限（默认 5MB，对齐后端商城媒体配置上限）。 */
 export const MALL_MEDIA_MAX_BYTES = 5 * 1024 * 1024;
 
 /** 商城图片扩展名白名单。 */
