@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import {
   ElButton,
   ElDatePicker,
@@ -105,6 +105,17 @@ const pagination = usePagination<MallAfterSaleAdminPageItemVO, AfterSaleTableQue
     },
   },
 );
+
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  if (extensionReady.value) {
+    void pagination.refresh();
+  }
+});
 
 function asAfterSaleRow(row: unknown): MallAfterSaleAdminPageItemVO {
   return row as MallAfterSaleAdminPageItemVO;

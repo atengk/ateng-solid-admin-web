@@ -35,6 +35,74 @@
 
 </details>
 
+### 可选扩展插件预览（20 项扩展全覆盖）
+
+> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 20 项可插拔扩展模块（含大屏与流程双可视化编排设计器）。
+
+| AI 智能对话（助手与模型切换、引导提问与配额展示） | 商城商品管理（SPU/SKU 与价格库存治理） |
+| :---: | :---: |
+| ![AI 智能对话](./docs/assets/screenshots/ext-ai-chat.webp) | ![商城商品管理](./docs/assets/screenshots/ext-mall-products.webp) |
+
+<details>
+<summary>展开查看认证安全、身份源与开发治理扩展（6 张）</summary>
+
+| 多方式认证登录（邮箱验证码、图形验证码、社交登录与多语言） | 个人中心安全绑定（社交账号、TOTP 多因素认证与已授权应用） |
+| :---: | :---: |
+| ![多方式认证登录](./docs/assets/screenshots/ext-auth-login.webp) | ![个人中心安全绑定](./docs/assets/screenshots/ext-profile-security.webp) |
+| **多因素认证台账（全局安全策略与绑定管理）** | **统一身份源（OIDC/OAuth2 客户端与密钥轮换）** |
+| ![多因素认证台账](./docs/assets/screenshots/ext-auth-mfa.webp) | ![统一身份源](./docs/assets/screenshots/ext-sso-server.webp) |
+| **数据变更审计（字段级前后值差异追踪）** | **开发期接口文档（Swagger UI 同源内嵌与令牌透传）** |
+| ![数据变更审计](./docs/assets/screenshots/ext-audit-diff.webp) | ![开发期接口文档](./docs/assets/screenshots/ext-openapi.webp) |
+
+</details>
+
+<details>
+<summary>展开查看基础运营、通信、文档、支付与实时大屏扩展（10 张）</summary>
+
+| 文件管理（统一附件台账、分类分级与直传下载） | 通知公告（体裁级别、发布撤回与回执统计） |
+| :---: | :---: |
+| ![文件管理](./docs/assets/screenshots/ext-file.webp) | ![通知公告](./docs/assets/screenshots/ext-notice.webp) |
+| **定时任务（静态与动态任务、分布式锁与日志）** | **开放平台（第三方应用、Webhook 与调用日志）** |
+| ![定时任务](./docs/assets/screenshots/ext-job-local.webp) | ![开放平台](./docs/assets/screenshots/ext-open-platform.webp) |
+| **消息中心（多通道配置、模板与发送台账）** | **异步任务中心（全租户任务进度与结果明细）** |
+| ![消息中心](./docs/assets/screenshots/ext-message.webp) | ![异步任务中心](./docs/assets/screenshots/ext-task-center.webp) |
+| **多语言管理（语种基线、词条行内补译与导入导出）** | **支付中心（多渠道商户、订单台账与沙箱收银）** |
+| ![多语言管理](./docs/assets/screenshots/ext-i18n.webp) | ![支付中心](./docs/assets/screenshots/ext-pay.webp) |
+| **文档中心（模板管理、视觉印章、PDF 治理与成文台账）** | **实时大屏运行态（WS 实时推流与多维可视化图表）** |
+| ![文档中心](./docs/assets/screenshots/ext-document.webp) | ![实时大屏运行态](./docs/assets/screenshots/ext-screen-viewer.webp) |
+
+</details>
+
+<details>
+<summary>展开查看审批中心、AI 中心与可视化编排扩展（10 张）</summary>
+
+| 审批中心 · 发起申请（按分类浏览已发布流程） | 审批中心 · 我的审批（待办、已办、抄送与我发起的） |
+| :---: | :---: |
+| ![发起申请](./docs/assets/screenshots/ext-workflow-start.webp) | ![我的审批](./docs/assets/screenshots/ext-workflow-workbench.webp) |
+| **审批中心 · 流程定义（版本发布、挂起与预设导入）** | **审批中心 · 实例监控（全流程状态与干预入口）** |
+| ![流程定义](./docs/assets/screenshots/ext-workflow-definition.webp) | ![实例监控](./docs/assets/screenshots/ext-workflow-instance.webp) |
+| **审批流程编排设计器（节点连线、表单与策略编排）** | **实时大屏编排设计器（物料拖拽、画布与属性配置）** |
+| ![审批流程编排设计器](./docs/assets/screenshots/ext-workflow-designer.webp) | ![实时大屏编排设计器](./docs/assets/screenshots/ext-screen-designer.webp) |
+| **AI 中心 · 知识库（混合检索、索引版本与切片统计）** | **AI 中心 · 助手与提示词（企业助手与版本化提示词）** |
+| ![知识库](./docs/assets/screenshots/ext-ai-kb.webp) | ![助手与提示词](./docs/assets/screenshots/ext-ai-assistant.webp) |
+| **AI 中心 · 模型管理（多厂商协议、探活与凭据掩码）** | **AI 中心 · 配额与审计（双层限额策略与调用审计）** |
+| ![模型管理](./docs/assets/screenshots/ext-ai-model.webp) | ![配额与审计](./docs/assets/screenshots/ext-ai-quota.webp) |
+
+</details>
+
+<details>
+<summary>展开查看 C 端会员中心与商城运营扩展（6 张）</summary>
+
+| 会员管理（脱敏列表与强退离线） | 终端应用配置（多端 AppID 与掩码密钥） |
+| :---: | :---: |
+| ![会员管理](./docs/assets/screenshots/ext-member-users.webp) | ![终端应用配置](./docs/assets/screenshots/ext-member-clients.webp) |
+| **商城首页配置（轮播与站内白名单跳转）** | **商品分类管理（两级树形分类管理）** |
+| ![商城首页配置](./docs/assets/screenshots/ext-mall-banners.webp) | ![商品分类管理](./docs/assets/screenshots/ext-mall-categories.webp) |
+| **订单管理（加密手机号检索与履约发货）** | **售后退款（整单审核与退货退款）** |
+| ![订单管理](./docs/assets/screenshots/ext-mall-orders.webp) | ![售后退款](./docs/assets/screenshots/ext-mall-after-sales.webp) |
+
+</details>
+
 ---
 
 ## 1. 工程定位、核心亮点与双管理端对照

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import {
   ElButton,
   ElFormItem,
@@ -119,6 +119,17 @@ const pagination = usePagination<MemberClientVO, MemberClientPageQuery>(
     },
   },
 );
+
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  if (extensionReady.value) {
+    void pagination.refresh();
+  }
+});
 
 function asClientRow(row: unknown): MemberClientVO {
   return row as MemberClientVO;

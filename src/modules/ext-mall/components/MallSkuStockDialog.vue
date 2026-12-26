@@ -182,7 +182,6 @@ watch(
     v-model="visible"
     :title="product ? `快捷调库存 · ${product.spuName}` : '快捷调库存'"
     width="680px"
-    :show-footer="false"
     @closed="handleClosed"
   >
     <div data-testid="mall-sku-stock-dialog" class="flex flex-col gap-4">
@@ -296,21 +295,25 @@ watch(
             </div>
           </el-form-item>
 
-          <div class="flex justify-end gap-2">
-            <el-button native-type="button" @click="visible = false">关闭</el-button>
-            <el-button
-              data-testid="mall-stock-submit-btn"
-              native-type="button"
-              type="primary"
-              :loading="submitting"
-              @click="handleSubmit"
-            >
-              确认调整库存
-            </el-button>
-          </div>
         </el-form>
       </template>
     </div>
+
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <el-button native-type="button" @click="visible = false">关闭</el-button>
+        <el-button
+          v-if="product && selectedSku"
+          data-testid="mall-stock-submit-btn"
+          native-type="button"
+          type="primary"
+          :loading="submitting"
+          @click="handleSubmit"
+        >
+          确认调整库存
+        </el-button>
+      </div>
+    </template>
   </AtengDialog>
 </template>
 

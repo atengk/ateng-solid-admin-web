@@ -142,7 +142,6 @@ watch(
     v-model="visible"
     :title="dialogTitle"
     width="520px"
-    :show-footer="false"
     @closed="resetForm"
   >
     <div data-testid="mall-order-ship-dialog" class="flex flex-col gap-3">
@@ -191,20 +190,23 @@ watch(
           />
         </el-form-item>
 
-        <div class="flex justify-end gap-2">
-          <el-button native-type="button" @click="visible = false">取消</el-button>
-          <el-button
-            data-testid="mall-order-ship-submit-btn"
-            native-type="button"
-            type="primary"
-            :loading="submitting"
-            @click="handleSubmit"
-          >
-            {{ isLogisticsMode ? '保存修正物流' : '确认发货' }}
-          </el-button>
-        </div>
       </el-form>
     </div>
+
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <el-button native-type="button" @click="visible = false">取消</el-button>
+        <el-button
+          data-testid="mall-order-ship-submit-btn"
+          native-type="button"
+          type="primary"
+          :loading="submitting"
+          @click="handleSubmit"
+        >
+          {{ isLogisticsMode ? '保存修正物流' : '确认发货' }}
+        </el-button>
+      </div>
+    </template>
   </AtengDialog>
 </template>
 

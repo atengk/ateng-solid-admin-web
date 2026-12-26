@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onActivated, onMounted, reactive, ref } from 'vue';
 import {
   ElButton,
   ElFormItem,
@@ -76,6 +76,17 @@ const drawerVisible = ref<boolean>(false);
 const drawerMode = ref<'create' | 'edit'>('create');
 const activeCategory = ref<MallCategoryTreeVO | null>(null);
 const initialParentId = ref<string>(MALL_ROOT_CATEGORY_ID);
+
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  if (extensionReady.value) {
+    void loadCategoryTree();
+  }
+});
 
 function asCategoryRow(row: unknown): MallCategoryTreeVO {
   return row as MallCategoryTreeVO;

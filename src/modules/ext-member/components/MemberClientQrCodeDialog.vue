@@ -193,7 +193,6 @@ onUnmounted(() => {
     v-model="visible"
     :title="dialogTitle"
     width="540px"
-    :show-footer="false"
     @closed="resetState"
   >
     <div data-testid="member-client-qrcode-dialog" class="flex flex-col gap-3">
@@ -268,18 +267,6 @@ onUnmounted(() => {
           </el-form-item>
         </div>
 
-        <div class="flex items-center justify-end gap-2">
-          <el-button native-type="button" @click="visible = false">关闭</el-button>
-          <el-button
-            data-testid="member-qrcode-generate-btn"
-            native-type="button"
-            type="primary"
-            :loading="generating"
-            @click="handleGenerate"
-          >
-            生成小程序码
-          </el-button>
-        </div>
       </el-form>
 
       <div
@@ -305,6 +292,21 @@ onUnmounted(() => {
         </el-button>
       </div>
     </div>
+
+    <template #footer>
+      <div class="flex items-center justify-end gap-2">
+        <el-button native-type="button" @click="visible = false">关闭</el-button>
+        <el-button
+          data-testid="member-qrcode-generate-btn"
+          native-type="button"
+          type="primary"
+          :loading="generating"
+          @click="handleGenerate"
+        >
+          生成小程序码
+        </el-button>
+      </div>
+    </template>
   </AtengDialog>
 </template>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, onActivated, onMounted, ref } from 'vue';
 import {
   ElButton,
   ElFormItem,
@@ -105,6 +105,17 @@ const pagination = usePagination<MallProductPageItemVO, MallProductPageQuery>(
     },
   },
 );
+
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  if (extensionReady.value) {
+    void loadCategories().then(() => pagination.refresh());
+  }
+});
 
 function asProductRow(row: unknown): MallProductPageItemVO {
   return row as MallProductPageItemVO;

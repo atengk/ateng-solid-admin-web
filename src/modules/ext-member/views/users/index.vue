@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import {
   ElAvatar,
   ElButton,
@@ -112,6 +112,17 @@ const pagination = usePagination<MemberAdminPageItemVO, MemberUserTableQuery>(
     },
   },
 );
+
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  if (extensionReady.value) {
+    void pagination.refresh();
+  }
+});
 
 function asMemberRow(row: unknown): MemberAdminPageItemVO {
   return row as MemberAdminPageItemVO;

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onActivated, ref } from 'vue';
 import {
   ElButton,
   ElFormItem,
@@ -89,6 +89,17 @@ const pagination = usePagination<MallBannerVO, MallBannerPageQuery>(
     },
   },
 );
+
+let hasActivatedOnce = false;
+onActivated(() => {
+  if (!hasActivatedOnce) {
+    hasActivatedOnce = true;
+    return;
+  }
+  if (extensionReady.value) {
+    void pagination.refresh();
+  }
+});
 
 function asBannerRow(row: unknown): MallBannerVO {
   return row as MallBannerVO;
