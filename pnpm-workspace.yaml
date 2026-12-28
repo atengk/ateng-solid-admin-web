@@ -15,3 +15,6 @@ minimumReleaseAgeExclude:
   - '@atengk/grid-layout-vue@1.2.0'
   - '@atengk/print-vue@1.2.0'
   - '@atengk/vue@1.1.0 || 1.1.1 || 1.2.0'
+overrides:
+  '@atengk/core': 'file:.yalc/@atengk/core'
+  '@atengk/vue': 'file:.yalc/@atengk/vue'
