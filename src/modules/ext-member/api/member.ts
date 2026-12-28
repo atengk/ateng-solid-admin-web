@@ -8,7 +8,7 @@ import {
 import { adminHttpClient } from '@/utils/http';
 
 /**
- * C 端会员中心管理台 HTTP API 与强类型契约（1:1 对齐服务端 /admin/ext/member/** 14 个运营端点）。
+ * C 端会员中心管理台 HTTP API 与强类型契约（1:1 对齐服务端 /admin/ext/member/** 20 个运营端点）。
  *
  * @author Ateng
  * @since 2026-12-24
@@ -24,10 +24,16 @@ export type MemberStatusValue = 0 | 1;
 export type MemberGenderValue = 0 | 1 | 2;
 
 /** 会员注册渠道类型。 */
-export type MemberRegisterChannel = 'WECHAT_MP' | 'SMS' | 'MOCK';
+export type MemberRegisterChannel = 'WECHAT_MP' | 'WECHAT_APP' | 'APPLE' | 'SMS' | 'MOCK';
 
-/** 终端应用渠道类型（首期开放 WECHAT_MP）。 */
-export type MemberClientChannelType = 'WECHAT_MP' | 'WECHAT_APP' | 'APPLE' | 'ALIPAY_MP';
+/** 终端应用渠道类型（支持 WECHAT_MP / WECHAT_APP / APPLE / MOBILE_APP）。 */
+export type MemberClientChannelType = 'WECHAT_MP' | 'WECHAT_APP' | 'APPLE' | 'MOBILE_APP';
+
+/** 原生 App 运行平台类型。 */
+export type MemberAppPlatform = 'ANDROID' | 'IOS';
+
+/** 原生 App 版本发布状态（0 已发布 / 1 草稿或下线）。 */
+export type MemberAppVersionStatus = 0 | 1;
 
 /** 微信小程序码版本标识。 */
 export type MemberQrCodeEnvVersion = 'release' | 'trial' | 'develop';
@@ -106,6 +112,8 @@ export interface MemberClientVO {
   clientName: string;
   appId: string;
   publicConfigJson: string;
+  appleTeamId?: string | null;
+  appleKeyId?: string | null;
   secretMasked?: string | null;
   platformShared: MemberBinaryFlag;
   isDefault: MemberBinaryFlag;
@@ -120,7 +128,10 @@ export interface MemberClientCreateRequest {
   channelType: MemberClientChannelType;
   clientName: string;
   appId: string;
-  appSecret: string;
+  appSecret?: string;
+  appleTeamId?: string | null;
+  appleKeyId?: string | null;
+  applePrivateKeyPem?: string | null;
   publicConfigJson?: string | null;
   platformShared?: MemberBinaryFlag;
   isDefault?: MemberBinaryFlag;
@@ -128,12 +139,15 @@ export interface MemberClientCreateRequest {
   remark?: string | null;
 }
 
-/** 后台编辑终端应用配置请求参数（锁定渠道与 AppID，appSecret 留空不传保留原密文）。 */
+/** 后台编辑终端应用配置请求参数（锁定渠道与 AppID，密钥留空不传保留原密文）。 */
 export interface MemberClientUpdateRequest {
   channelType?: MemberClientChannelType;
   appId?: string;
   clientName: string;
   appSecret?: string;
+  appleTeamId?: string | null;
+  appleKeyId?: string | null;
+  applePrivateKeyPem?: string | null;
   publicConfigJson?: string | null;
   platformShared?: MemberBinaryFlag;
   isDefault?: MemberBinaryFlag;
@@ -155,8 +169,57 @@ export interface MemberClientQrCodeRequest {
   width?: number;
 }
 
+/** 后台原生 App 版本分页查询参数。 */
+export interface MemberAppVersionPageQuery extends PageQuery {
+  platform?: MemberAppPlatform;
+  status?: MemberAppVersionStatus;
+  keyword?: string;
+}
+
+/** 后台原生 App 版本发布视图对象。 */
+export interface MemberAppVersionVO {
+  id: string;
+  tenantId: string;
+  platform: MemberAppPlatform | string;
+  versionName: string;
+  versionCode: number;
+  minSupportedCode: number;
+  updateLog?: string | null;
+  downloadUrl: string;
+  status: MemberAppVersionStatus;
+  publishTime?: string | null;
+  remark?: string | null;
+  createTime: string;
+  updateTime: string;
+}
+
+/** 后台新增原生 App 版本请求参数。 */
+export interface MemberAppVersionCreateRequest {
+  platform: MemberAppPlatform;
+  versionName: string;
+  versionCode: number;
+  minSupportedCode: number;
+  updateLog?: string | null;
+  downloadUrl: string;
+  status?: MemberAppVersionStatus;
+  remark?: string | null;
+}
+
+/** 后台编辑原生 App 版本请求参数。 */
+export interface MemberAppVersionUpdateRequest {
+  platform?: MemberAppPlatform;
+  versionName: string;
+  versionCode: number;
+  minSupportedCode: number;
+  updateLog?: string | null;
+  downloadUrl: string;
+  status?: MemberAppVersionStatus;
+  remark?: string | null;
+}
+
 const ADMIN_MEMBER_USERS_BASE = '/admin/ext/member/users';
 const ADMIN_MEMBER_CLIENTS_BASE = '/admin/ext/member/clients';
+const ADMIN_MEMBER_VERSIONS_BASE = '/admin/ext/member/versions';
 const QRCODE_EMPTY_ERROR_CODE = 127016;
 
 function toStringId(value: unknown): string {
@@ -237,10 +300,33 @@ function normalizeMemberClient(item: MemberClientVO): MemberClientVO {
     clientName: item.clientName ?? '',
     appId: item.appId ?? '',
     publicConfigJson: item.publicConfigJson ?? '{}',
+    appleTeamId: item.appleTeamId ?? null,
+    appleKeyId: item.appleKeyId ?? null,
     secretMasked: item.secretMasked ?? null,
     platformShared: toBinaryFlag(item.platformShared),
     isDefault: toBinaryFlag(item.isDefault),
     status: toStatusValue(item.status),
+    remark: item.remark ?? null,
+    createTime: item.createTime ?? '',
+    updateTime: item.updateTime ?? '',
+  };
+}
+
+function normalizeMemberAppVersion(item: MemberAppVersionVO): MemberAppVersionVO {
+  return {
+    ...item,
+    id: toStringId(item.id),
+    tenantId: toStringId(item.tenantId),
+    platform: item.platform ?? 'ANDROID',
+    versionName: item.versionName ?? '',
+    versionCode: Number.isFinite(Number(item.versionCode)) ? Number(item.versionCode) : 0,
+    minSupportedCode: Number.isFinite(Number(item.minSupportedCode))
+      ? Number(item.minSupportedCode)
+      : 0,
+    updateLog: item.updateLog ?? null,
+    downloadUrl: item.downloadUrl ?? '',
+    status: toStatusValue(item.status),
+    publishTime: item.publishTime ?? null,
     remark: item.remark ?? null,
     createTime: item.createTime ?? '',
     updateTime: item.updateTime ?? '',
@@ -428,4 +514,80 @@ export async function generateMemberClientQrCode(
     throw new BusinessException(QRCODE_EMPTY_ERROR_CODE, '生成小程序码失败，返回图片为空');
   }
   return payload;
+}
+
+/**
+ * 15. 分页查询当前租户原生 App 版本发布列表。
+ */
+export async function getMemberAppVersionPage(
+  params?: MemberAppVersionPageQuery,
+): Promise<PageResult<MemberAppVersionVO>> {
+  const page = await adminHttpClient.get<PageResult<MemberAppVersionVO>>(
+    `${ADMIN_MEMBER_VERSIONS_BASE}/page`,
+    { params },
+  );
+  const records = Array.isArray(page?.records) ? page.records.map(normalizeMemberAppVersion) : [];
+  return createPageResult(records, Number(page?.total ?? records.length), {
+    current: page?.current,
+    size: page?.size,
+    pages: page?.pages,
+  });
+}
+
+/**
+ * 16. 查询单条原生 App 版本详情。
+ */
+export async function getMemberAppVersionDetail(id: string): Promise<MemberAppVersionVO> {
+  const detail = await adminHttpClient.get<MemberAppVersionVO>(
+    `${ADMIN_MEMBER_VERSIONS_BASE}/${encodeIdSegment(id)}`,
+  );
+  return normalizeMemberAppVersion(detail);
+}
+
+/**
+ * 17. 新增原生 App 版本记录（默认草稿态，传 0 可直接发布并填充 publishTime）。
+ */
+export async function createMemberAppVersion(
+  data: MemberAppVersionCreateRequest,
+): Promise<MemberAppVersionVO> {
+  const created = await adminHttpClient.post<MemberAppVersionVO, MemberAppVersionCreateRequest>(
+    ADMIN_MEMBER_VERSIONS_BASE,
+    data,
+  );
+  return normalizeMemberAppVersion(created);
+}
+
+/**
+ * 18. 编辑原生 App 版本记录。
+ */
+export async function updateMemberAppVersion(
+  id: string,
+  data: MemberAppVersionUpdateRequest,
+): Promise<MemberAppVersionVO> {
+  const updated = await adminHttpClient.put<MemberAppVersionVO, MemberAppVersionUpdateRequest>(
+    `${ADMIN_MEMBER_VERSIONS_BASE}/${encodeIdSegment(id)}`,
+    data,
+  );
+  return normalizeMemberAppVersion(updated);
+}
+
+/**
+ * 19. 切换原生 App 版本发布（0）或下线（1）状态。
+ */
+export async function updateMemberAppVersionStatus(
+  id: string,
+  status: MemberAppVersionStatus,
+): Promise<MemberAppVersionVO> {
+  const updated = await adminHttpClient.put<MemberAppVersionVO, MemberStatusUpdateRequest>(
+    `${ADMIN_MEMBER_VERSIONS_BASE}/${encodeIdSegment(id)}/status`,
+    { status },
+  );
+  return normalizeMemberAppVersion(updated);
+}
+
+/**
+ * 20. 逻辑删除草稿或下线态原生 App 版本（已发布态将返回 127029）。
+ */
+export async function deleteMemberAppVersion(id: string): Promise<void> {
+  await adminHttpClient.delete<void>(`${ADMIN_MEMBER_VERSIONS_BASE}/${encodeIdSegment(id)}`);
 }

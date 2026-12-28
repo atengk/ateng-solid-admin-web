@@ -41,13 +41,15 @@ import {
   MEMBER_CLIENT_STATUS_OPTIONS,
   MEMBER_PERMS,
   isClientHasIdentitiesError,
+  isWechatMpClientChannel,
   resolveClientChannelMeta,
 } from '../../memberHelper';
 
 /**
  * 后台 C 端终端应用配置管理页（ext/member/clients/index · 菜单 66200）：
- * 托管微信小程序等外部客户端凭据（仅展示不可逆掩码），提供只写掩码抽屉、
- * 互斥设为默认、连通性探活、实时 Blob 小程序码预览下载与 127010 禁删防护。
+ * 托管微信小程序、微信 App、Sign in with Apple 与原生 App 逻辑外壳四渠道客户端配置
+ * （仅展示不可逆掩码），提供只写掩码抽屉、互斥设为默认、仅限微信小程序的连通性探活与
+ * 实时 Blob 小程序码预览下载以及 127010 禁删防护。
  *
  * @author Ateng
  * @since 2026-12-24
@@ -148,6 +150,9 @@ function openEditDrawer(row: MemberClientVO): void {
 }
 
 function openQrCodeDialog(row: MemberClientVO): void {
+  if (!isWechatMpClientChannel(row.channelType)) {
+    return;
+  }
   activeQrClient.value = row;
   qrDialogVisible.value = true;
 }
@@ -198,7 +203,11 @@ async function handleSetDefault(row: MemberClientVO): Promise<void> {
 }
 
 async function handleProbe(row: MemberClientVO): Promise<void> {
-  if (!canProbeClient.value || probingId.value === row.id) {
+  if (
+    !canProbeClient.value ||
+    !isWechatMpClientChannel(row.channelType) ||
+    probingId.value === row.id
+  ) {
     return;
   }
   probingId.value = row.id;
@@ -473,7 +482,7 @@ async function handleDelete(row: MemberClientVO): Promise<void> {
               设为默认
             </el-button>
             <el-button
-              v-if="canProbeClient"
+              v-if="canProbeClient && isWechatMpClientChannel(asClientRow(row).channelType)"
               :data-testid="`member-client-probe-btn-${asClientRow(row).id}`"
               native-type="button"
               type="success"
@@ -485,7 +494,7 @@ async function handleDelete(row: MemberClientVO): Promise<void> {
               探活
             </el-button>
             <el-button
-              v-if="canQrCodeClient"
+              v-if="canQrCodeClient && isWechatMpClientChannel(asClientRow(row).channelType)"
               :data-testid="`member-client-qrcode-btn-${asClientRow(row).id}`"
               native-type="button"
               type="info"

@@ -50,6 +50,7 @@ export const PAY_PERMS = {
 } as const;
 
 export const MERCHANT_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
+export const APP_PAY_APP_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 export const SANDBOX_REAL_CHANNEL_MAX_AMOUNT = 1;
 export const SANDBOX_REAL_CHANNEL_MAX_CENTS = 100;
 export const SANDBOX_POLL_INTERVAL_MS = 2_000;

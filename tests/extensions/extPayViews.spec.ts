@@ -162,6 +162,7 @@ function createSampleMerchantDetail(
     ...createSampleMerchantItem(),
     publicConfig: {
       appId: 'wx_mock_app_001',
+      appPayAppId: 'wx_native_app_001',
       mchId: '1900000109',
       merchantSerialNumber: 'SERIAL001',
       verifyMode: 'PUBLIC_KEY',
@@ -670,10 +671,14 @@ describe('ext-pay self-contained 5-tab console, masked credential drawer, sandbo
 
     expect(editDrawer.find('[data-testid="pay-merchant-drawer"]').text()).toContain('PUB_***9999');
     expect(editDrawer.find('[data-testid="pay-merchant-mode-switch-tip"]').exists()).toBe(false);
+    expect(
+      editDrawer.find('[data-testid="pay-merchant-wechat-app-pay-appid-input"]').exists(),
+    ).toBe(true);
 
     const drawerVm = editDrawer.vm as unknown as {
-      form: { verifyMode: 'PUBLIC_KEY' | 'AUTO_CERT' };
+      form: { verifyMode: 'PUBLIC_KEY' | 'AUTO_CERT'; wechatAppPayAppId: string };
     };
+    expect(drawerVm.form.wechatAppPayAppId).toBe('wx_native_app_001');
     drawerVm.form.verifyMode = 'AUTO_CERT';
     await nextTick();
     expect(editDrawer.find('[data-testid="pay-merchant-mode-switch-tip"]').exists()).toBe(true);
@@ -685,6 +690,7 @@ describe('ext-pay self-contained 5-tab console, masked credential drawer, sandbo
       expect.objectContaining({
         merchantName: '商城微信主商户',
         publicConfig: expect.objectContaining({
+          appPayAppId: 'wx_native_app_001',
           verifyMode: 'AUTO_CERT',
         }),
         secretConfig: expect.objectContaining({
@@ -695,6 +701,55 @@ describe('ext-pay self-contained 5-tab console, masked credential drawer, sandbo
       }),
     );
     expect(deleteSpy).not.toHaveBeenCalled();
+
+    // 非 WECHAT_PAY 渠道（ALIPAY / MOCK）隐藏 appPayAppId 且提交载荷不透传该字段
+    editDrawer.unmount();
+    const createDrawer = trackWrapper(
+      mount(PayMerchantFormDrawer, {
+        props: {
+          modelValue: true,
+          mode: 'create',
+        },
+        global: {
+          plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+    expect(
+      createDrawer.find('[data-testid="pay-merchant-wechat-app-pay-appid-input"]').exists(),
+    ).toBe(true);
+
+    const createVm = createDrawer.vm as unknown as {
+      form: {
+        merchantName: string;
+        merchantCode: string;
+        channelType: 'WECHAT_PAY' | 'ALIPAY' | 'MOCK';
+      };
+    };
+    createVm.form.channelType = 'ALIPAY';
+    await nextTick();
+    expect(
+      createDrawer.find('[data-testid="pay-merchant-wechat-app-pay-appid-input"]').exists(),
+    ).toBe(false);
+
+    createVm.form.channelType = 'MOCK';
+    createVm.form.merchantName = '离线测试商户';
+    createVm.form.merchantCode = 'mock_no_app_pay';
+    await nextTick();
+    expect(
+      createDrawer.find('[data-testid="pay-merchant-wechat-app-pay-appid-input"]').exists(),
+    ).toBe(false);
+
+    postSpy.mockClear();
+    await createDrawer.find('[data-testid="pay-merchant-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(postSpy).toHaveBeenCalledTimes(1);
+    const mockCreatePayload = postSpy.mock.calls[0]?.[1] as {
+      publicConfig?: Record<string, unknown>;
+    };
+    expect('appPayAppId' in (mockCreatePayload.publicConfig ?? {})).toBe(false);
   });
 
   it('validates sandbox 1.00 real-channel cap, renders QR via @atengk/barcode-vue/qrcode, polls every 2s, gates MOCK buttons & cleans timer', async () => {

@@ -16,30 +16,47 @@ import extMemberDescriptor from '@/modules/ext-member';
 import type {
   MemberAdminDetailVO,
   MemberAdminPageItemVO,
+  MemberAppVersionVO,
   MemberClientProbeVO,
   MemberClientVO,
 } from '@/modules/ext-member/api/member';
+import MemberAppVersionFormDialog from '@/modules/ext-member/components/MemberAppVersionFormDialog.vue';
 import MemberClientFormDrawer from '@/modules/ext-member/components/MemberClientFormDrawer.vue';
 import MemberClientQrCodeDialog from '@/modules/ext-member/components/MemberClientQrCodeDialog.vue';
 import MemberUserDetailDrawer from '@/modules/ext-member/components/MemberUserDetailDrawer.vue';
 import {
+  APP_VERSION_PUBLISHED_DELETE_TIP,
   CLIENT_DELETE_BOUND_ALERT,
   EXACT_PHONE_HINT,
   EXACT_PHONE_PLACEHOLDER,
+  MEMBER_CLIENT_CHANNEL_OPTIONS,
   MEMBER_DISABLE_CONFIRM_TIP,
   MEMBER_ERROR_CODES,
   MEMBER_PERMS,
+  MEMBER_REGISTER_CHANNEL_OPTIONS,
   buildQrCodeFilename,
   formatMemberPhoneDisplay,
+  isAppleClientChannel,
   isClientHasIdentitiesError,
+  isMobileAppClientChannel,
   isPlatformTenantWorkspace,
+  isVersionPublishedDeleteError,
+  isWechatMpClientChannel,
+  isWechatSecretClientChannel,
+  resolveAppPlatformMeta,
+  resolveAppVersionStatusMeta,
+  resolveClientChannelMeta,
   resolveGenderLabel,
   resolveRegisterChannelMeta,
+  validateAppDownloadUrl,
+  validateAppVersionCodes,
+  validateAppleCredentialGroup,
   validateOptionalPublicConfigJson,
   validateQrCodeScene,
 } from '@/modules/ext-member/memberHelper';
 import ExtMemberClientsView from '@/modules/ext-member/views/clients/index.vue';
 import ExtMemberUsersView from '@/modules/ext-member/views/users/index.vue';
+import ExtMemberVersionsView from '@/modules/ext-member/views/versions/index.vue';
 import { useAuthStore } from '@/stores/auth';
 import { useTenantStore } from '@/stores/tenant';
 import { setupDictManager } from '@/utils/dict';
@@ -83,6 +100,7 @@ function createExtMemberRouter(): Router {
       { path: '/dashboard', name: 'Dashboard', component: StubView },
       { path: '/ext/member/users', name: 'ExtMemberUsers', component: ExtMemberUsersView },
       { path: '/ext/member/clients', name: 'ExtMemberClients', component: ExtMemberClientsView },
+      { path: '/ext/member/versions', name: 'ExtMemberVersions', component: ExtMemberVersionsView },
     ],
   });
 }
@@ -158,6 +176,8 @@ function createSampleClientRow(overrides: Partial<MemberClientVO> = {}): MemberC
     clientName: '官方商城小程序',
     appId: 'wx_demo_app_001',
     publicConfigJson: '{}',
+    appleTeamId: null,
+    appleKeyId: null,
     secretMasked: 'ab12****ef89',
     platformShared: 0,
     isDefault: 0,
@@ -165,6 +185,27 @@ function createSampleClientRow(overrides: Partial<MemberClientVO> = {}): MemberC
     remark: '演示门店端',
     createTime: '2026-12-20 09:00:00',
     updateTime: '2026-12-24 08:00:00',
+    ...overrides,
+  };
+}
+
+function createSampleVersionRow(
+  overrides: Partial<MemberAppVersionVO> = {},
+): MemberAppVersionVO {
+  return {
+    id: '90071992547440001',
+    tenantId: '0',
+    platform: 'ANDROID',
+    versionName: '1.2.0',
+    versionCode: 120,
+    minSupportedCode: 100,
+    updateLog: '优化首页加载速度并修复已知问题',
+    downloadUrl: 'https://apps.example.com/solid/android-1.2.0.apk',
+    status: 0,
+    publishTime: '2026-12-28 10:00:00',
+    remark: '正式版',
+    createTime: '2026-12-28 09:30:00',
+    updateTime: '2026-12-28 10:00:00',
     ...overrides,
   };
 }
@@ -218,8 +259,12 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     const clientsMod = (await clientsLoader()) as { default?: { name?: string } };
     expect(clientsMod.default?.name).toBe('ExtMemberClients');
 
+    const versionsLoader = resolveDynamicViewComponent('ext/member/versions/index');
+    const versionsMod = (await versionsLoader()) as { default?: { name?: string } };
+    expect(versionsMod.default?.name).toBe('ExtMemberVersions');
+
     const moduleFiles = collectModuleFiles(MODULE_ROOT);
-    expect(moduleFiles.length).toBeGreaterThanOrEqual(8);
+    expect(moduleFiles.length).toBeGreaterThanOrEqual(10);
     for (const filePath of moduleFiles) {
       const content = readFileSync(filePath, 'utf8');
       expect(content).not.toMatch(
@@ -235,6 +280,7 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     const tableBudgetSpecs = [
       { file: 'views/users/index.vue', hidden: ['id', 'createTime', 'remark'] },
       { file: 'views/clients/index.vue', hidden: ['id', 'remark'] },
+      { file: 'views/versions/index.vue', hidden: ['id', 'updateLog', 'remark'] },
     ];
     for (const spec of tableBudgetSpecs) {
       const source = readFileSync(resolve(MODULE_ROOT, spec.file), 'utf8');
@@ -282,6 +328,64 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     expect(resolveGenderLabel(1)).toBe('女');
     expect(resolveGenderLabel(2)).toBe('未知');
     expect(resolveRegisterChannelMeta('SMS').label).toBe('短信验证码');
+    expect(resolveRegisterChannelMeta('WECHAT_APP').label).toBe('微信 App');
+    expect(resolveRegisterChannelMeta('APPLE').label).toBe('Apple 登录');
+    expect(resolveClientChannelMeta('WECHAT_APP').label).toBe('微信 App');
+    expect(resolveClientChannelMeta('APPLE').label).toBe('Apple 登录');
+    expect(resolveClientChannelMeta('MOBILE_APP').label).toBe('原生 App 壳');
+    expect(MEMBER_REGISTER_CHANNEL_OPTIONS.map(item => item.value)).toEqual([
+      'WECHAT_MP',
+      'WECHAT_APP',
+      'APPLE',
+      'SMS',
+      'MOCK',
+    ]);
+    expect(MEMBER_CLIENT_CHANNEL_OPTIONS.map(item => item.value)).toEqual([
+      'WECHAT_MP',
+      'WECHAT_APP',
+      'APPLE',
+      'MOBILE_APP',
+    ]);
+    expect(isWechatMpClientChannel('WECHAT_MP')).toBe(true);
+    expect(isWechatMpClientChannel('WECHAT_APP')).toBe(false);
+    expect(isWechatSecretClientChannel('WECHAT_APP')).toBe(true);
+    expect(isWechatSecretClientChannel('MOBILE_APP')).toBe(false);
+    expect(isAppleClientChannel('APPLE')).toBe(true);
+    expect(isMobileAppClientChannel('MOBILE_APP')).toBe(true);
+    expect(validateAppleCredentialGroup({})).toBe('');
+    expect(
+      validateAppleCredentialGroup({
+        appleTeamId: 'TEAM123456',
+        appleKeyId: '',
+        applePrivateKeyPem: '',
+      }),
+    ).toContain('全空或三项全填');
+    expect(
+      validateAppleCredentialGroup({
+        appleTeamId: 'TEAM123456',
+        appleKeyId: 'KEY1234567',
+        applePrivateKeyPem: '',
+        hasExistingPrivateKey: true,
+      }),
+    ).toBe('');
+    expect(resolveAppPlatformMeta('ANDROID').label).toBe('Android');
+    expect(resolveAppPlatformMeta('IOS').label).toBe('iOS');
+    expect(resolveAppVersionStatusMeta(0).label).toBe('已发布');
+    expect(resolveAppVersionStatusMeta(1).label).toBe('草稿/下线');
+    expect(validateAppVersionCodes(120, 100)).toBe('');
+    expect(validateAppVersionCodes(100, 120)).toContain('不能大于');
+    expect(validateAppVersionCodes(0, 1)).toContain('正整数');
+    expect(validateAppDownloadUrl('https://apps.example.com/app.apk')).toBe('');
+    expect(validateAppDownloadUrl('itms-apps://apps.apple.com/app/id123456')).toBe('');
+    expect(validateAppDownloadUrl('market://details?id=com.example.solid')).toBe('');
+    expect(validateAppDownloadUrl('http://insecure.example.com/app.apk')).toContain('白名单协议');
+    expect(validateAppDownloadUrl('javascript:alert(1)')).toContain('白名单协议');
+    expect(
+      isVersionPublishedDeleteError(
+        new BusinessException(MEMBER_ERROR_CODES.VERSION_PUBLISHED_CANNOT_DELETE, '已发布禁删'),
+      ),
+    ).toBe(true);
+    expect(isVersionPublishedDeleteError(new BusinessException(127028, '不存在'))).toBe(false);
   });
 
   it('renders zero DOM and issues zero requests when member extension is disabled or ungranted', async () => {
@@ -316,16 +420,75 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     );
     await flushPromises();
     expect(clientsWrapper.find('[data-testid="ext-member-clients-page"]').exists()).toBe(false);
+
+    const versionsWrapper = trackWrapper(
+      mount(ExtMemberVersionsView, {
+        global: {
+          plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+    expect(versionsWrapper.find('[data-testid="ext-member-versions-page"]').exists()).toBe(false);
     expect(getSpy).not.toHaveBeenCalled();
   });
 
-  it('supports 66100 member exact phone hint, masked list, disable confirm, kickout, plaintext detail & permission gating', async () => {
+  it('supports 66100 member exact phone hint, masked list, disable confirm, kickout, plaintext detail, 4-channel labels & permission gating', async () => {
     const sampleRow = createSampleMemberRow();
-    const sampleDetail = createSampleMemberDetail();
+    const wxAppRow = createSampleMemberRow({
+      id: '90071992547410002',
+      memberNo: 'M90071992547410002',
+      nickname: '微信App会员',
+      registerChannel: 'WECHAT_APP',
+    });
+    const appleRow = createSampleMemberRow({
+      id: '90071992547410003',
+      memberNo: 'M90071992547410003',
+      nickname: 'Apple会员',
+      registerChannel: 'APPLE',
+    });
+    const sampleDetail = createSampleMemberDetail({
+      identities: [
+        {
+          id: '90071992547420001',
+          tenantId: '0',
+          memberId: '90071992547410001',
+          channelType: 'WECHAT_MP',
+          appId: 'wx_demo_app_001',
+          openId: 'openid_demo_001',
+          unionId: 'unionid_demo_001',
+          boundTime: '2026-12-20 10:00:00',
+          lastLoginTime: '2026-12-24 08:30:00',
+        },
+        {
+          id: '90071992547420002',
+          tenantId: '0',
+          memberId: '90071992547410001',
+          channelType: 'WECHAT_APP',
+          appId: 'wx_open_app_001',
+          openId: 'openid_app_001',
+          unionId: 'unionid_demo_001',
+          boundTime: '2026-12-26 11:00:00',
+          lastLoginTime: '2026-12-28 08:00:00',
+        },
+        {
+          id: '90071992547420003',
+          tenantId: '0',
+          memberId: '90071992547410001',
+          channelType: 'APPLE',
+          appId: 'com.example.solid.app',
+          openId: 'apple_sub_001',
+          unionId: null,
+          boundTime: '2026-12-27 12:00:00',
+          lastLoginTime: '2026-12-28 08:30:00',
+        },
+      ],
+    });
 
     const getSpy = vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
       if (url === '/admin/ext/member/users/page') {
-        return createPageResult([sampleRow], 1);
+        return createPageResult([sampleRow, wxAppRow, appleRow], 3);
       }
       if (url === `/admin/ext/member/users/${sampleRow.id}`) {
         return sampleDetail;
@@ -368,6 +531,8 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     );
     expect(wrapper.text()).toContain('138****5678');
     expect(wrapper.text()).not.toContain('13812345678');
+    expect(wrapper.text()).toContain('微信 App');
+    expect(wrapper.text()).toContain('Apple 登录');
     const buttonTexts = wrapper.findAll('button').map(btn => btn.text().trim());
     expect(buttonTexts.some(text => text.includes('新增') || text.includes('删除'))).toBe(false);
 
@@ -408,9 +573,10 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     await flushPromises();
 
     expect(detailWrapper.find('[data-testid="member-detail-phone"]').text()).toBe('13812345678');
-    expect(detailWrapper.find('[data-testid="member-identities-table"]').text()).toContain(
-      'openid_demo_001',
-    );
+    const identitiesText = detailWrapper.find('[data-testid="member-identities-table"]').text();
+    expect(identitiesText).toContain('openid_demo_001');
+    expect(identitiesText).toContain('微信 App');
+    expect(identitiesText).toContain('Apple 登录');
     await detailWrapper.find('[data-testid="member-detail-nickname-input"]').setValue('新会员昵称');
     await detailWrapper.find('[data-testid="member-detail-remark-input"]').setValue('已电话回访');
     await detailWrapper.find('[data-testid="member-detail-save-btn"]').trigger('click');
@@ -437,8 +603,30 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     );
   });
 
-  it('supports 66200 client write-only masked drawer, platformShared tenant gating, set default, 127010 delete alert, probe & Blob QR preview', async () => {
+  it('supports 66200 client 4-channel dynamic form, Apple triad guard, WECHAT_MP-only probe/qrcode, write-only masked drawer, 127010 delete alert & Blob QR preview', async () => {
     const clientRow = createSampleClientRow();
+    const wxAppClient = createSampleClientRow({
+      id: '90071992547430002',
+      channelType: 'WECHAT_APP',
+      clientName: '官方移动应用微信登录',
+      appId: 'wx_open_app_001',
+    });
+    const appleClient = createSampleClientRow({
+      id: '90071992547430003',
+      channelType: 'APPLE',
+      clientName: '官方 iOS Apple 登录',
+      appId: 'com.example.solid.app',
+      appleTeamId: 'TEAM123456',
+      appleKeyId: 'KEY1234567',
+      secretMasked: 'P8****已配置',
+    });
+    const mobileShellClient = createSampleClientRow({
+      id: '90071992547430004',
+      channelType: 'MOBILE_APP',
+      clientName: '官方品牌原生外壳',
+      appId: 'solid-mobile-main',
+      secretMasked: null,
+    });
     const probeRes: MemberClientProbeVO = {
       success: true,
       latencyMs: 88,
@@ -447,10 +635,13 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
 
     vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
       if (url === '/admin/ext/member/clients/page') {
-        return createPageResult([clientRow], 1);
+        return createPageResult([clientRow, wxAppClient, appleClient, mobileShellClient], 4);
       }
       if (url === `/admin/ext/member/clients/${clientRow.id}`) {
         return clientRow;
+      }
+      if (url === `/admin/ext/member/clients/${appleClient.id}`) {
+        return appleClient;
       }
       return null;
     }) as unknown as typeof adminHttpClient.get);
@@ -473,6 +664,9 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
       .mockImplementation(() => ({ close: () => undefined }));
 
     const postSpy = vi.spyOn(adminHttpClient, 'post').mockImplementation((async (url: string) => {
+      if (url === '/admin/ext/member/clients') {
+        return clientRow;
+      }
       if (url === `/admin/ext/member/clients/${clientRow.id}/probe`) {
         return probeRes;
       }
@@ -498,6 +692,14 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
       }),
     );
     await flushPromises();
+
+    // 探活与小程序码按钮仅对 WECHAT_MP 行展示
+    expect(viewWrapper.find(`[data-testid="member-client-probe-btn-${clientRow.id}"]`).exists()).toBe(true);
+    expect(viewWrapper.find(`[data-testid="member-client-qrcode-btn-${clientRow.id}"]`).exists()).toBe(true);
+    for (const nonMp of [wxAppClient, appleClient, mobileShellClient]) {
+      expect(viewWrapper.find(`[data-testid="member-client-probe-btn-${nonMp.id}"]`).exists()).toBe(false);
+      expect(viewWrapper.find(`[data-testid="member-client-qrcode-btn-${nonMp.id}"]`).exists()).toBe(false);
+    }
 
     // 设为默认
     await viewWrapper.find(`[data-testid="member-client-default-btn-${clientRow.id}"]`).trigger('click');
@@ -582,7 +784,96 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
     expect(
       tenantCreateDrawer.find('[data-testid="member-client-platform-shared-item"]').exists(),
     ).toBe(false);
+
+    // 新增抽屉四渠道动态显隐、Apple 半成品拦截与 MOBILE_APP 零密钥提交
+    const createVm = tenantCreateDrawer.vm as unknown as {
+      form: {
+        channelType: 'WECHAT_MP' | 'WECHAT_APP' | 'APPLE' | 'MOBILE_APP';
+        clientName: string;
+        appId: string;
+        appSecret: string;
+        appleTeamId: string;
+        appleKeyId: string;
+        applePrivateKeyPem: string;
+      };
+    };
+    createVm.form.channelType = 'APPLE';
+    createVm.form.clientName = 'iOS 登录应用';
+    createVm.form.appId = 'com.example.solid.ios';
+    createVm.form.appleTeamId = 'TEAM123456';
+    await nextTick();
+    expect(tenantCreateDrawer.find('[data-testid="member-client-secret-input"]').exists()).toBe(false);
+    expect(tenantCreateDrawer.find('[data-testid="member-client-apple-hint"]').text()).toContain(
+      '无法向 Apple 吊销授权令牌',
+    );
+    expect(tenantCreateDrawer.find('[data-testid="member-client-apple-team-id-input"]').exists()).toBe(true);
+    expect(tenantCreateDrawer.find('[data-testid="member-client-apple-key-id-input"]').exists()).toBe(true);
+    expect(tenantCreateDrawer.find('[data-testid="member-client-apple-pem-input"]').exists()).toBe(true);
+
+    // 半成品 Apple 三件套被拦截不发请求
+    postSpy.mockClear();
+    await tenantCreateDrawer.find('[data-testid="member-client-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(postSpy).not.toHaveBeenCalled();
+
+    // 切换为 MOBILE_APP 隐藏全部密钥项并以零密钥载荷创建
+    createVm.form.channelType = 'MOBILE_APP';
+    createVm.form.clientName = '品牌原生外壳';
+    createVm.form.appId = 'solid-brand-shell';
+    createVm.form.appleTeamId = '';
+    createVm.form.appleKeyId = '';
+    createVm.form.applePrivateKeyPem = '';
+    await nextTick();
+    expect(tenantCreateDrawer.find('[data-testid="member-client-secret-input"]').exists()).toBe(false);
+    expect(tenantCreateDrawer.find('[data-testid="member-client-apple-pem-input"]').exists()).toBe(false);
+    expect(tenantCreateDrawer.find('[data-testid="member-client-mobile-app-hint"]').exists()).toBe(true);
+
+    await tenantCreateDrawer.find('[data-testid="member-client-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(postSpy).toHaveBeenCalledWith(
+      '/admin/ext/member/clients',
+      expect.objectContaining({
+        channelType: 'MOBILE_APP',
+        appId: 'solid-brand-shell',
+      }),
+    );
+    const mobilePayload = postSpy.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect('appSecret' in mobilePayload).toBe(false);
+    expect('applePrivateKeyPem' in mobilePayload).toBe(false);
     tenantCreateDrawer.unmount();
+
+    // Apple 编辑态回显 Team/Key、展示私钥掩码且留空 PEM 提交不覆盖原私钥
+    const appleEditDrawer = trackWrapper(
+      mount(MemberClientFormDrawer, {
+        props: {
+          modelValue: true,
+          mode: 'edit',
+          clientId: appleClient.id,
+        },
+        global: {
+          plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+    expect(appleEditDrawer.find('[data-testid="member-client-apple-pem-masked"]').text()).toContain(
+      'P8****已配置',
+    );
+    putSpy.mockClear();
+    await appleEditDrawer.find('[data-testid="member-client-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(putSpy).toHaveBeenCalledWith(
+      `/admin/ext/member/clients/${appleClient.id}`,
+      expect.objectContaining({
+        appleTeamId: 'TEAM123456',
+        appleKeyId: 'KEY1234567',
+      }),
+    );
+    const appleEditPayload = putSpy.mock.calls[0]?.[1] as Record<string, unknown>;
+    expect('applePrivateKeyPem' in appleEditPayload).toBe(false);
+    expect('appSecret' in appleEditPayload).toBe(false);
+    appleEditDrawer.unmount();
 
     // 小程序码弹窗：成功预览 PNG Blob + 关闭释放 ObjectURL；JSON 业务错 Blob 双态嗅探不渲染图片
     const createUrlMock = vi.fn(() => 'blob:mock-qrcode-preview');
@@ -637,5 +928,144 @@ describe('ext-member 66000 dual views, write-only masked drawer & Blob QR previe
       '微信二维码配额已用尽',
     );
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('微信二维码配额已用尽'));
+  });
+
+  it('supports 66300 app version CRUD, publish/offline toggle, published delete guard & form validation', async () => {
+    const publishedVersion = createSampleVersionRow();
+    const draftVersion = createSampleVersionRow({
+      id: '90071992547440002',
+      platform: 'IOS',
+      versionName: '1.3.0',
+      versionCode: 130,
+      minSupportedCode: 110,
+      downloadUrl: 'itms-apps://apps.apple.com/app/id123456',
+      status: 1,
+      publishTime: null,
+    });
+
+    vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
+      if (url === '/admin/ext/member/versions/page') {
+        return createPageResult([publishedVersion, draftVersion], 2);
+      }
+      if (url === `/admin/ext/member/versions/${draftVersion.id}`) {
+        return draftVersion;
+      }
+      return null;
+    }) as unknown as typeof adminHttpClient.get);
+    const postSpy = vi
+      .spyOn(adminHttpClient, 'post')
+      .mockResolvedValue(draftVersion as unknown as never);
+    const putSpy = vi
+      .spyOn(adminHttpClient, 'put')
+      .mockResolvedValue({ ...draftVersion, status: 0 } as unknown as never);
+    const deleteSpy = vi.spyOn(adminHttpClient, 'delete').mockResolvedValue(undefined);
+    const confirmSpy = vi
+      .spyOn(ElMessageBox, 'confirm')
+      .mockResolvedValue('confirm' as Awaited<ReturnType<typeof ElMessageBox.confirm>>);
+    vi.spyOn(ElMessage, 'success').mockImplementation(() => ({ close: () => undefined }));
+
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
+    await useAuthStore().fetchUserInfo();
+
+    const router = createExtMemberRouter();
+    await router.push('/ext/member/versions');
+    await router.isReady();
+
+    const viewWrapper = trackWrapper(
+      mount(ExtMemberVersionsView, {
+        global: {
+          plugins: [pinia, router, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+
+    // 已发布行禁用删除按钮，草稿/下线行允许删除
+    const publishedDeleteBtn = viewWrapper.find(
+      `[data-testid="member-version-delete-btn-${publishedVersion.id}"]`,
+    );
+    const draftDeleteBtn = viewWrapper.find(
+      `[data-testid="member-version-delete-btn-${draftVersion.id}"]`,
+    );
+    expect(publishedDeleteBtn.attributes('disabled')).toBeDefined();
+    expect(draftDeleteBtn.attributes('disabled')).toBeUndefined();
+    expect(APP_VERSION_PUBLISHED_DELETE_TIP).toContain('请先下线');
+
+    // 发布草稿版本
+    await viewWrapper
+      .find(`[data-testid="member-version-publish-btn-${draftVersion.id}"]`)
+      .trigger('click');
+    await flushPromises();
+    expect(confirmSpy).toHaveBeenCalled();
+    expect(putSpy).toHaveBeenCalledWith(`/admin/ext/member/versions/${draftVersion.id}/status`, {
+      status: 0,
+    });
+
+    // 删除草稿/下线版本
+    await viewWrapper
+      .find(`[data-testid="member-version-delete-btn-${draftVersion.id}"]`)
+      .trigger('click');
+    await flushPromises();
+    expect(deleteSpy).toHaveBeenCalledWith(`/admin/ext/member/versions/${draftVersion.id}`);
+
+    // 新增弹窗校验：minSupportedCode > versionCode 与非法协议被阻断，合法载荷正常提交
+    const dialogWrapper = trackWrapper(
+      mount(MemberAppVersionFormDialog, {
+        props: {
+          modelValue: true,
+          mode: 'create',
+        },
+        global: {
+          plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+
+    const dialogVm = dialogWrapper.vm as unknown as {
+      form: {
+        platform: 'ANDROID' | 'IOS';
+        versionName: string;
+        versionCode: number;
+        minSupportedCode: number;
+        downloadUrl: string;
+        status: 0 | 1;
+      };
+    };
+    dialogVm.form.platform = 'ANDROID';
+    dialogVm.form.versionName = '2.0.0';
+    dialogVm.form.versionCode = 200;
+    dialogVm.form.minSupportedCode = 250;
+    dialogVm.form.downloadUrl = 'https://apps.example.com/solid-2.0.0.apk';
+    await nextTick();
+    await dialogWrapper.find('[data-testid="member-version-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(postSpy).not.toHaveBeenCalled();
+
+    dialogVm.form.minSupportedCode = 180;
+    dialogVm.form.downloadUrl = 'http://apps.example.com/solid-2.0.0.apk';
+    await nextTick();
+    await dialogWrapper.find('[data-testid="member-version-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(postSpy).not.toHaveBeenCalled();
+
+    dialogVm.form.downloadUrl = 'market://details?id=com.example.solid';
+    dialogVm.form.status = 1;
+    await nextTick();
+    await dialogWrapper.find('[data-testid="member-version-submit-btn"]').trigger('click');
+    await flushPromises();
+    expect(postSpy).toHaveBeenCalledWith(
+      '/admin/ext/member/versions',
+      expect.objectContaining({
+        platform: 'ANDROID',
+        versionName: '2.0.0',
+        versionCode: 200,
+        minSupportedCode: 180,
+        downloadUrl: 'market://details?id=com.example.solid',
+        status: 1,
+      }),
+    );
   });
 });

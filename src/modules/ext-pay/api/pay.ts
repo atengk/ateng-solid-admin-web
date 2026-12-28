@@ -107,6 +107,8 @@ export type PaySandboxMockEventType = 'PAYMENT' | 'ORDER_CLOSED' | 'REFUND';
  */
 export interface PayMerchantPublicConfig {
   appId?: string | null;
+  /** 微信 App 支付附加 AppId（仅 WECHAT_PAY 有效，留空回退主 appId）。 */
+  appPayAppId?: string | null;
   mchId?: string | null;
   merchantSerialNumber?: string | null;
   verifyMode?: PayWechatVerifyMode | string | null;

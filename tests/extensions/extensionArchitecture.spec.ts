@@ -116,6 +116,9 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-member/views/clients/index.vue')).toBe(
       'ext/member/clients/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-member/views/versions/index.vue')).toBe(
+      'ext/member/versions/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
 
     const coreLoader = async () => ({
