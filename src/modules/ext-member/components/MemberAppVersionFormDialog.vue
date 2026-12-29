@@ -34,7 +34,7 @@ import {
 } from '../memberHelper';
 
 /**
- * 原生 App 三态版本发布新增与编辑弹窗（600px）：
+ * 原生 App 三态版本发布新增与编辑弹窗（640px）：
  * 维护 ANDROID / IOS 平台版本号、递增构建号、最低兼容构建号与商店白名单下载链接；
  * 前置校验 minSupportedCode <= versionCode 与 https:// / itms-apps:// / market:// 白名单协议。
  *
@@ -276,7 +276,7 @@ watch(
   <AtengDialog
     v-model="visible"
     :title="dialogTitle"
-    width="600px"
+    width="640px"
     :form-ref="formRef"
     :before-confirm="handleBeforeConfirm"
     @closed="resetForm"
@@ -292,7 +292,7 @@ watch(
         :model="form"
         :rules="formRules"
         :validate-on-rule-change="false"
-        label-width="118px"
+        label-width="132px"
       >
         <el-form-item label="运行平台" prop="platform">
           <el-radio-group v-model="form.platform" data-testid="member-version-platform-group">
