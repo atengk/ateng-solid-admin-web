@@ -91,12 +91,14 @@
 </details>
 
 <details>
-<summary>展开查看 C 端会员中心与商城运营扩展（6 张）</summary>
+<summary>展开查看 C 端会员中心与商城运营扩展（7 张）</summary>
 
-| 会员管理（脱敏列表与强退离线） | 终端应用配置（多端 AppID 与掩码密钥） |
+| 会员管理（脱敏列表与强退离线） | 终端应用配置（四渠道 AppID 与掩码密钥） | 版本发布（Android / iOS 三态更新治理） |
+| :---: | :---: | :---: |
+| ![会员管理](./docs/assets/screenshots/ext-member-users.webp) | ![终端应用配置](./docs/assets/screenshots/ext-member-clients.webp) | ![版本发布](./docs/assets/screenshots/ext-member-versions.webp) |
+
+| 商城首页配置（轮播与站内白名单跳转） | 商品分类管理（两级树形分类管理） |
 | :---: | :---: |
-| ![会员管理](./docs/assets/screenshots/ext-member-users.webp) | ![终端应用配置](./docs/assets/screenshots/ext-member-clients.webp) |
-| **商城首页配置（轮播与站内白名单跳转）** | **商品分类管理（两级树形分类管理）** |
 | ![商城首页配置](./docs/assets/screenshots/ext-mall-banners.webp) | ![商品分类管理](./docs/assets/screenshots/ext-mall-categories.webp) |
 | **订单管理（加密手机号检索与履约发货）** | **售后退款（整单审核与退货退款）** |
 | ![订单管理](./docs/assets/screenshots/ext-mall-orders.webp) | ![售后退款](./docs/assets/screenshots/ext-mall-after-sales.webp) |
