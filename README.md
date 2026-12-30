@@ -527,7 +527,7 @@ const shrinkPreview = await previewPackageShrink({ id: packageId, menuIds });
 ## 6. 扩展点（`SolidFeatureModule`）与非功能边界
 
 ### 6.1 扩展机制与总线契约
-- **装配期特性自发现 (`SolidFeatureModule`)**：后续扩展特性内聚于 `src/modules/<feature>/`（独立维护 `api/`、`views/`、`stores/` 与 `index.ts`），由核心通过 `import.meta.glob('@/modules/*/index.ts', { eager: true })` 按开关发现装配，移除目录或关闭开关即可经 Vite Tree-shaking 自动剥离零残留。
+- **装配期特性自发现 (`SolidFeatureModule`)**：可选扩展特性内聚于 `src/modules/<feature>/`（独立维护 `api/`、`views/`、`stores/` 与 `index.ts`，现已包含含 `ext-desktop` 桌面版本发布与终端治理双页在内的 21 个前端管理扩展模块；`ext-workspace` 无管理端页面，完整清单见 [`llms.txt`](./llms.txt)），由核心通过 `import.meta.glob('@/modules/*/index.ts', { eager: true })` 按开关发现装配，移除目录或关闭开关即可经 Vite Tree-shaking 自动剥离零残留。
 - **核心布局与单例扩展总线**：
   - `AdminLayout.vue` 主动 `provide(ATENG_PRO_LAYOUT_KEY)` 与 `provide(SOLID_LAYOUT_TABS_KEY)` 复用底座栏件并开放最大化/页签控制；
   - 所有脱离开组件 `setup()` 的认证、租户或 HTTP 调用强制显式传入 `adminAuthManager`、`adminTenantManager` 与 `adminHttpClient` 三单例，并统一设置 `superAdminRoles: ['super_admin']`；
