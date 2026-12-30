@@ -5,6 +5,8 @@ import {
   ElFormItem,
   ElInput,
   ElMessage,
+  ElOption,
+  ElSelect,
   ElTableColumn,
   ElTag,
   ElTooltip,
@@ -20,7 +22,7 @@ import {
   type OnlineSessionVO,
 } from '@/api/auth';
 import {
-  QUERY_COLS_TWO_ITEMS,
+  QUERY_COLS_THREE_ITEMS,
   QUERY_FORM_LOADING_DELAY,
   useListTableLayout,
 } from '@/composables/useListTableLayout';
@@ -40,9 +42,19 @@ const MAX_SCAN_LIMIT = 2000;
 const EXPIRING_SOON_SECONDS = 300;
 const CODE_CANNOT_KICKOUT_SELF = 101007;
 const STORAGE_KEY = 'solid:table:online-session';
+const DEFAULT_HIDDEN_COLUMNS = ['deviceId'] as const;
+const LOGIN_DEVICE_OPTIONS = [
+  { label: 'PC 网页端', value: 'WEB' },
+  { label: '桌面工作台', value: 'DESKTOP' },
+] as const;
 
 const pagination = usePagination<OnlineSessionVO, OnlineSessionQuery>(getOnlineSessionPage, {
   defaultSize: 10,
+  defaultParams: {
+    username: undefined,
+    clientIp: undefined,
+    loginDevice: undefined,
+  },
 });
 
 const authStore = useAuthStore();
@@ -79,10 +91,17 @@ function isExpiringSoon(seconds: number): boolean {
 function formatDeviceLabel(device?: string | null): string {
   const trimmed = device?.trim();
   const normalized = trimmed?.toLowerCase();
-  if (!trimmed || normalized === 'default' || normalized === 'def') {
+  if (!trimmed || normalized === 'web' || normalized === 'default' || normalized === 'def') {
     return 'PC 网页端';
   }
+  if (normalized === 'desktop') {
+    return '桌面工作台';
+  }
   return trimmed;
+}
+
+function resolveDeviceTagType(device?: string | null): 'primary' | 'info' {
+  return device?.trim().toLowerCase() === 'desktop' ? 'primary' : 'info';
 }
 
 function asSessionRow(row: unknown): OnlineSessionVO {
@@ -128,6 +147,7 @@ async function handleConfirmKickout(): Promise<boolean> {
       :pagination="pagination"
       row-key="sessionId"
       :storage-key="STORAGE_KEY"
+      :default-hidden-columns="DEFAULT_HIDDEN_COLUMNS"
       :auto-height="tableAutoHeight"
       :auto-height-mode="tableAutoHeightMode"
       empty-description="当前工作租户暂无其他活跃会话"
@@ -136,7 +156,7 @@ async function handleConfirmKickout(): Promise<boolean> {
       <template #query>
         <AtengQueryForm
           :model="pagination.query"
-          :cols="QUERY_COLS_TWO_ITEMS"
+          :cols="QUERY_COLS_THREE_ITEMS"
           :default-collapsed="false"
           :show-collapse="false"
           :loading-delay="QUERY_FORM_LOADING_DELAY"
@@ -156,6 +176,21 @@ async function handleConfirmKickout(): Promise<boolean> {
               clearable
               placeholder="支持精确 IP 或 CIDR（如 10.10.2.0/24）"
             />
+          </el-form-item>
+          <el-form-item label="登录终端" prop="loginDevice">
+            <el-select
+              v-model="pagination.query.loginDevice"
+              data-testid="online-query-device"
+              clearable
+              placeholder="全部终端"
+            >
+              <el-option
+                v-for="item in LOGIN_DEVICE_OPTIONS"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
           </el-form-item>
         </AtengQueryForm>
       </template>
@@ -190,9 +225,21 @@ async function handleConfirmKickout(): Promise<boolean> {
 
       <el-table-column prop="loginDevice" label="登录终端" width="120">
         <template #default="{ row }">
-          <el-tag size="small" type="info">{{
-            formatDeviceLabel(asSessionRow(row).loginDevice)
-          }}</el-tag>
+          <el-tag
+            size="small"
+            :type="resolveDeviceTagType(asSessionRow(row).loginDevice)"
+            effect="light"
+          >
+            {{ formatDeviceLabel(asSessionRow(row).loginDevice) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+
+      <el-table-column prop="deviceId" label="终端指纹" min-width="180" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span class="font-mono-data text-ink-secondary">
+            {{ asSessionRow(row).deviceId || '--' }}
+          </span>
         </template>
       </el-table-column>
 

@@ -19,6 +19,16 @@ export type FileAccessLevel = 'PRIVATE' | 'PUBLIC';
 export type FileCategory = 'IMAGE' | 'DOCUMENT' | 'TEXT' | 'ARCHIVE' | 'OTHER';
 
 /**
+ * 附件业务空间域字面量（LEDGER=后台台账，PERSONAL_DROP=个人快传）。
+ */
+export type FileBizScope = 'LEDGER' | 'PERSONAL_DROP';
+
+/**
+ * 受控文件外链状态字面量（ACTIVE=生效中，REVOKED=已撤销）。
+ */
+export type FileShareStatus = 'ACTIVE' | 'REVOKED';
+
+/**
  * 上传传输协议模式字面量。
  */
 export type ExtFileUploadMode = 'PRESIGNED_SINGLE' | 'PRESIGNED_MULTIPART' | 'SERVER_PROXY';
@@ -49,6 +59,10 @@ export interface ExtFileQuery extends PageQuery {
    */
   bizType?: string;
   /**
+   * 业务空间域筛选（LEDGER=后台台账，PERSONAL_DROP=个人快传）
+   */
+  bizScope?: FileBizScope;
+  /**
    * 上传人账号关键字
    */
   uploadUserName?: string;
@@ -77,6 +91,8 @@ export interface ExtFileVO {
   fileSize: number;
   accessLevel: FileAccessLevel;
   etag?: string | null;
+  contentSha256?: string | null;
+  bizScope?: FileBizScope | string | null;
   uploadUserId: string;
   uploadUserName: string;
   bizType?: string | null;
@@ -154,6 +170,83 @@ export interface FileUploadPartVO {
   partNumber: number;
   uploadedSize: number;
   etag?: string | null;
+}
+
+/**
+ * 创建受控文件外链分享请求参数（POST /admin/ext/file/shares）。
+ */
+export interface FileShareCreateRequest {
+  /**
+   * 目标附件主键（64 位雪花 ID 字符串）
+   */
+  fileId: string;
+  /**
+   * 有效天数（默认 7 天，上限 30 天）
+   */
+  expireDays?: number;
+  /**
+   * 显式过期时间（可选，优先于 expireDays）
+   */
+  expireTime?: string;
+  /**
+   * 是否申请永不过期（默认 false）
+   */
+  permanent?: boolean;
+  /**
+   * 可选 4~8 位字母数字提取码（留空表示免提取码）
+   */
+  extractCode?: string;
+  /**
+   * 可选最大下载次数上限（1~10000，留空表示不限）
+   */
+  maxDownloads?: number;
+}
+
+/**
+ * 全租户外链分享治理分页查询参数（GET /admin/ext/file/shares/page）。
+ */
+export interface FileSharePageQuery extends PageQuery {
+  /**
+   * 外链状态筛选（ACTIVE / REVOKED）
+   */
+  status?: FileShareStatus;
+  /**
+   * 关联原始文件名关键字（模糊匹配）
+   */
+  originalName?: string;
+  /**
+   * 公开分享短码（精确匹配）
+   */
+  shareCode?: string;
+  /**
+   * 关联附件主键筛选
+   */
+  fileId?: string;
+}
+
+/**
+ * 受控文件外链分享列表与创建视图对象。
+ * 后台全租户管理列表恒不返回 extractCode 明文，仅透出 hasExtractCode 保护状态。
+ */
+export interface FileShareVO {
+  id: string;
+  fileId: string;
+  originalName?: string | null;
+  fileSize?: number | null;
+  fileExt?: string | null;
+  bizScope?: FileBizScope | string | null;
+  fileDeleted?: boolean | null;
+  shareCode: string;
+  hasExtractCode: boolean;
+  extractCode?: string | null;
+  expireTime?: string | null;
+  maxDownloads?: number | null;
+  downloadCount: number;
+  status: FileShareStatus;
+  revokedTime?: string | null;
+  creatorUserId: string;
+  creatorUserName: string;
+  createTime: string;
 }
 
 const DIRECT_FORBIDDEN_HEADER_NAMES = new Set([
@@ -377,4 +470,46 @@ export async function abortExtFileUpload(uploadToken: string): Promise<void> {
   await adminHttpClient.post<void, { uploadToken: string }>('/admin/ext/file/upload/abort', {
     uploadToken,
   });
+}
+
+/**
+ * 管理台为当前工作租户下指定附件创建受控外链（需要 ext:file:share:manage 权限）。
+ *
+ * @param data 外链创建配置参数
+ * @returns 创建成功的外链视图（当次响应含本人配置的提取码便于复制）
+ */
+export async function createAdminFileShare(data: FileShareCreateRequest): Promise<FileShareVO> {
+  return adminHttpClient.post<FileShareVO, FileShareCreateRequest>('/admin/ext/file/shares', data);
+}
+
+/**
+ * 管理台分页查询当前工作租户下全部受控外链分享台账（不含他人明文提取码）。
+ *
+ * @param params 分页与筛选参数
+ * @returns 空安全分页结果
+ */
+export async function getAdminFileSharePage(
+  params?: FileSharePageQuery,
+): Promise<PageResult<FileShareVO>> {
+  const page = await adminHttpClient.get<PageResult<FileShareVO>>('/admin/ext/file/shares/page', {
+    params,
+  });
+  return createPageResult(page?.records, page?.total, {
+    current: page?.current,
+    size: page?.size,
+    pages: page?.pages,
+  });
+}
+
+/**
+ * 管理台强制撤销指定受控外链分享（撤销后立即对外失效）。
+ *
+ * @param id 外链分享主键
+ */
+export async function revokeAdminFileShare(id: string): Promise<void> {
+  const trimmed = id.trim();
+  if (!trimmed) {
+    return;
+  }
+  await adminHttpClient.put<void>(`/admin/ext/file/shares/${encodeURIComponent(trimmed)}/revoke`);
 }

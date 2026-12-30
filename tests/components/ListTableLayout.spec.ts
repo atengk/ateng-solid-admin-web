@@ -207,7 +207,7 @@ describe('useListTableLayout & Tiered Query / Flex Fill Auto-Height Views (ADR-0
     expect(layoutWrapper.attributes('data-page-class')).toBe('flex flex-col gap-3');
   });
 
-  it('configures 3-item MenuView and 2-item OnlineSessionView as single-row non-collapsible with fill autoHeight', async () => {
+  it('configures 3-item MenuView and 3-item OnlineSessionView as single-row non-collapsible with fill autoHeight', async () => {
     const router = createTestRouter();
     vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(createProfile());
     await useAuthStore().fetchUserInfo();
@@ -280,7 +280,7 @@ describe('useListTableLayout & Tiered Query / Flex Fill Auto-Height Views (ADR-0
     expect(onlineSection.classes()).toContain('min-h-0');
 
     const onlineQueryForm = onlineWrapper.findComponent({ name: 'AtengQueryForm' });
-    expect(onlineQueryForm.props('cols')).toEqual(QUERY_COLS_TWO_ITEMS);
+    expect(onlineQueryForm.props('cols')).toEqual(QUERY_COLS_THREE_ITEMS);
     expect(onlineQueryForm.props('defaultCollapsed')).toBe(false);
     expect(onlineQueryForm.props('showCollapse')).toBe(false);
     expect(onlineWrapper.find('.at-query-form__collapse-btn').exists()).toBe(false);

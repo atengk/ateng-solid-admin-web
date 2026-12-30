@@ -120,6 +120,9 @@ describe('extension architecture & slot registry invariants', () => {
       'ext/member/versions/index',
     );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
+    expect(
+      normalizeExtensionModuleViewKey('../modules/ext-file/components/ExtFileShareTab.vue'),
+    ).toBeUndefined();
 
     const coreLoader = async () => ({
       default: defineComponent({ name: 'CoreSystemUser', template: '<div>core</div>' }),

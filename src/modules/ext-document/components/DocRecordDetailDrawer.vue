@@ -179,6 +179,25 @@ watch(
           <el-descriptions-item label="过期时间">
             {{ detail.artifactExpireTime || '永久免疫清理' }}
           </el-descriptions-item>
+          <el-descriptions-item label="打印次数">
+            <span data-testid="doc-record-detail-print-count" class="tabular-nums">
+              {{ detail.printCount ?? 0 }} 次
+              <template v-if="detail.printPreset?.maxPrintCount">
+                / 上限 {{ detail.printPreset.maxPrintCount }} 次
+              </template>
+            </span>
+          </el-descriptions-item>
+          <el-descriptions-item label="末次打印时间">
+            <span data-testid="doc-record-detail-last-printed-at" class="tabular-nums">
+              {{
+                detail.lastPrintedAt
+                  ? detail.lastPrintedBy
+                    ? `${detail.lastPrintedAt}（${detail.lastPrintedBy}）`
+                    : detail.lastPrintedAt
+                  : '--'
+              }}
+            </span>
+          </el-descriptions-item>
           <el-descriptions-item label="产物 SHA-256" :span="2">
             <span class="font-mono-data break-all text-xs">{{ detail.artifactSha256 || '--' }}</span>
           </el-descriptions-item>

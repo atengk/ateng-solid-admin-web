@@ -15,6 +15,7 @@ import { resolveDynamicViewComponent } from '@/extensions/viewResolver';
 import extDocumentDescriptor from '@/modules/ext-document';
 import type {
   DocCapabilitiesVO,
+  DocRecordDetailVO,
   DocRecordPageItemVO,
   DocSealOptionVO,
   DocSealPageItemVO,
@@ -22,7 +23,9 @@ import type {
   DocTemplatePageItemVO,
 } from '@/modules/ext-document/api/document';
 import DocGovernDecryptDialog from '@/modules/ext-document/components/DocGovernDecryptDialog.vue';
+import DocRecordDetailDrawer from '@/modules/ext-document/components/DocRecordDetailDrawer.vue';
 import DocTemplateBatchDialog from '@/modules/ext-document/components/DocTemplateBatchDialog.vue';
+import DocTemplateFormDrawer from '@/modules/ext-document/components/DocTemplateFormDrawer.vue';
 import {
   DEFAULT_DOC_CAPABILITIES,
   DOC_PERMS,
@@ -31,6 +34,8 @@ import {
   convertCanvasPointToPdfCoord,
   convertCanvasRectToPdfRedactArea,
   formatDocFileSize,
+  formatDocPrintPresetSummary,
+  normalizeDocPrintPreset,
   parsePageNumbersInput,
   resolvePreviewFileType,
   validateBatchDataFile,
@@ -232,6 +237,9 @@ function createRecordItem(overrides: Partial<DocRecordPageItemVO> = {}): DocReco
     retentionPolicy: 'STANDARD',
     artifactExpireTime: '2026-12-24 09:00:00',
     artifactCleaned: false,
+    printCount: 3,
+    lastPrintedAt: '2026-12-30 09:30:00',
+    lastPrintedBy: 'docadmin',
     status: 'SUCCESS',
     durationMs: 320,
     traceId: 'trace-001',
@@ -345,7 +353,15 @@ describe('ext-document 63000 document center, security guards & asset closure (#
       },
       {
         file: 'components/DocRecordTab.vue',
-        hidden: ['id', 'templateCode', 'pageCount', 'durationMs', 'traceId'],
+        hidden: [
+          'id',
+          'templateCode',
+          'retentionPolicy',
+          'artifactFileSize',
+          'pageCount',
+          'durationMs',
+          'traceId',
+        ],
       },
     ];
     for (const spec of tableBudgets) {
@@ -374,9 +390,42 @@ describe('ext-document 63000 document center, security guards & asset closure (#
   });
 
   it('validates documentHelper error codes, upload guards, page ranges & PDF coordinate conversions', () => {
-    expect(Object.keys(DOC_RESULT_CODE_MESSAGES)).toHaveLength(22);
+    expect(Object.keys(DOC_RESULT_CODE_MESSAGES)).toHaveLength(25);
     expect(DOC_RESULT_CODE_MESSAGES[124001]).toBeDefined();
     expect(DOC_RESULT_CODE_MESSAGES[124022]).toBeDefined();
+    expect(DOC_RESULT_CODE_MESSAGES[124023]).toBeDefined();
+    expect(DOC_RESULT_CODE_MESSAGES[124024]).toBeDefined();
+    expect(DOC_RESULT_CODE_MESSAGES[124025]).toBeDefined();
+    expect(
+      normalizeDocPrintPreset({
+        paperSize: 'THERMAL_80MM',
+        orientation: 'LANDSCAPE',
+        marginTopMm: 5,
+        defaultCopies: 2,
+        maxPrintCount: 10,
+      }),
+    ).toEqual({
+      paperSize: 'THERMAL_80MM',
+      orientation: 'LANDSCAPE',
+      marginTopMm: 5,
+      marginRightMm: 10,
+      marginBottomMm: 10,
+      marginLeftMm: 10,
+      defaultCopies: 2,
+      maxPrintCount: 10,
+    });
+    expect(
+      formatDocPrintPresetSummary({
+        paperSize: 'A5',
+        orientation: 'LANDSCAPE',
+        marginTopMm: 8,
+        marginRightMm: 8,
+        marginBottomMm: 8,
+        marginLeftMm: 8,
+        defaultCopies: 2,
+        maxPrintCount: 5,
+      }),
+    ).toBe('A5 · 横向 · 默认 2 份 · 上限 5 次');
     expect(formatDocFileSize(1536)).toBe('1.5 KB');
     expect(formatDocFileSize('2603')).toBe('2.5 KB');
     expect(formatDocFileSize('')).toBe('--');
@@ -511,10 +560,16 @@ describe('ext-document 63000 document center, security guards & asset closure (#
     expect(wrapper.find('[data-testid="doc-govern-execute-btn"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="doc-govern-open-decrypt-btn"]').exists()).toBe(true);
 
-    // 切换至台账页签
+    // 切换至台账页签（校验打印次数与末次打印时间展示）
     await wrapper.find('[data-testid="ext-document-tab-records"]').trigger('click');
     await flushPromises();
     expect(wrapper.find('[data-testid="doc-record-table"]').exists()).toBe(true);
+    expect(
+      wrapper.find('[data-testid="doc-record-print-count-90071992547410201"]').text(),
+    ).toContain('3 次');
+    expect(
+      wrapper.find('[data-testid="doc-record-last-printed-at-90071992547410201"]').text(),
+    ).toContain('2026-12-30 09:30:00');
     expect(wrapper.find('[data-testid="doc-record-preview-btn-90071992547410201"]').exists()).toBe(
       true,
     );
@@ -610,5 +665,250 @@ describe('ext-document 63000 document center, security guards & asset closure (#
     expect(decryptWrapper.find('[data-testid="doc-govern-decrypt-dialog"]').text()).toContain(
       '不可篡改台账',
     );
+  });
+
+  it('keeps printPreset collapsed by default in DocTemplateFormDrawer, aligns create/edit contracts, and shows print stats in DocRecordDetailDrawer', async () => {
+    vi.spyOn(ElMessage, 'success').mockImplementation(() => ({ close: () => undefined }));
+
+    // 1. 新建模式：默认折叠，展开启用并提交 printPresetJson
+    const postSpy = vi.spyOn(adminHttpClient, 'post').mockResolvedValue(
+      createTemplateDetail({
+        printPreset: {
+          paperSize: 'THERMAL_80MM',
+          orientation: 'LANDSCAPE',
+          marginTopMm: 4,
+          marginRightMm: 4,
+          marginBottomMm: 4,
+          marginLeftMm: 4,
+          defaultCopies: 2,
+          maxPrintCount: 6,
+        },
+      }),
+    );
+
+    const createWrapper = trackWrapper(
+      mount(DocTemplateFormDrawer, {
+        props: {
+          modelValue: true,
+          mode: 'create',
+          capabilities: createCapabilities(),
+        },
+        global: {
+          plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+
+    const createPresetSection = createWrapper.find('[data-testid="doc-tpl-print-preset-section"]');
+    expect(createPresetSection.exists()).toBe(true);
+    expect(createPresetSection.attributes('open')).toBeUndefined();
+
+    await createWrapper.find('[data-testid="doc-tpl-print-preset-toggle"]').trigger('click');
+    await nextTick();
+    expect(createPresetSection.attributes('open')).toBeDefined();
+
+    const createVm = createWrapper.vm as unknown as {
+      form: {
+        templateCode: string;
+        templateName: string;
+        printPresetEnabled: boolean;
+        printPreset: {
+          paperSize: 'A4' | 'A5' | 'LETTER' | 'THERMAL_80MM';
+          orientation: 'PORTRAIT' | 'LANDSCAPE';
+          marginTopMm: number;
+          marginRightMm: number;
+          marginBottomMm: number;
+          marginLeftMm: number;
+          defaultCopies: number;
+          maxPrintCount: number | null;
+        };
+      };
+      selectedFile: File | null;
+      handleSubmit: () => Promise<void>;
+    };
+    createVm.form.templateCode = 'receipt_80mm';
+    createVm.form.templateName = '热敏收据模板';
+    createVm.selectedFile = new File(['docx-bytes'], 'receipt.docx', {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    });
+    createVm.form.printPresetEnabled = true;
+    createVm.form.printPreset = {
+      paperSize: 'THERMAL_80MM',
+      orientation: 'LANDSCAPE',
+      marginTopMm: 4,
+      marginRightMm: 4,
+      marginBottomMm: 4,
+      marginLeftMm: 4,
+      defaultCopies: 2,
+      maxPrintCount: 6,
+    };
+    await createVm.handleSubmit();
+    await flushPromises();
+
+    expect(postSpy).toHaveBeenCalledWith(
+      '/admin/ext/document/templates',
+      expect.any(FormData),
+      expect.any(Object),
+    );
+    const submittedFormData = postSpy.mock.calls[0]?.[1] as FormData;
+    expect(JSON.parse(String(submittedFormData.get('printPresetJson')))).toEqual({
+      paperSize: 'THERMAL_80MM',
+      orientation: 'LANDSCAPE',
+      marginTopMm: 4,
+      marginRightMm: 4,
+      marginBottomMm: 4,
+      marginLeftMm: 4,
+      defaultCopies: 2,
+      maxPrintCount: 6,
+    });
+    createWrapper.unmount();
+
+    // 2. 编辑模式：回显 printPreset 但默认折叠，提交强类型 printPreset
+    vi.spyOn(adminHttpClient, 'get').mockImplementation((async (url: string) => {
+      if (url === '/admin/ext/document/templates/90071992547410001') {
+        return createTemplateDetail({
+          printPreset: {
+            paperSize: 'A5',
+            orientation: 'LANDSCAPE',
+            marginTopMm: 12,
+            marginRightMm: 12,
+            marginBottomMm: 12,
+            marginLeftMm: 12,
+            defaultCopies: 2,
+            maxPrintCount: 10,
+          },
+        });
+      }
+      if (url === '/admin/ext/document/records/90071992547410201') {
+        return {
+          ...createRecordItem({
+            printCount: 4,
+            lastPrintedAt: '2026-12-30 10:15:00',
+            lastPrintedBy: 'alice',
+            printPreset: {
+              paperSize: 'A4',
+              orientation: 'PORTRAIT',
+              marginTopMm: 10,
+              marginRightMm: 10,
+              marginBottomMm: 10,
+              marginLeftMm: 10,
+              defaultCopies: 1,
+              maxPrintCount: 5,
+            },
+          }),
+          paramsSnapshotJson: '{}',
+        } satisfies DocRecordDetailVO;
+      }
+      return null;
+    }) as unknown as typeof adminHttpClient.get);
+
+    const putSpy = vi.spyOn(adminHttpClient, 'put').mockResolvedValue(
+      createTemplateDetail({
+        printPreset: {
+          paperSize: 'LETTER',
+          orientation: 'PORTRAIT',
+          marginTopMm: 15,
+          marginRightMm: 15,
+          marginBottomMm: 15,
+          marginLeftMm: 15,
+          defaultCopies: 3,
+          maxPrintCount: null,
+        },
+      }),
+    );
+
+    const editWrapper = trackWrapper(
+      mount(DocTemplateFormDrawer, {
+        props: {
+          modelValue: true,
+          mode: 'edit',
+          templateId: '90071992547410001',
+          capabilities: createCapabilities(),
+        },
+        global: {
+          plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+
+    const editPresetSection = editWrapper.find('[data-testid="doc-tpl-print-preset-section"]');
+    expect(editPresetSection.attributes('open')).toBeUndefined();
+    expect(editWrapper.find('[data-testid="doc-tpl-print-preset-badge"]').text()).toContain(
+      'A5 · 横向 · 默认 2 份 · 上限 10 次',
+    );
+
+    const editVm = editWrapper.vm as unknown as {
+      form: {
+        printPresetEnabled: boolean;
+        printPreset: {
+          paperSize: 'A4' | 'A5' | 'LETTER' | 'THERMAL_80MM';
+          orientation: 'PORTRAIT' | 'LANDSCAPE';
+          marginTopMm: number;
+          marginRightMm: number;
+          marginBottomMm: number;
+          marginLeftMm: number;
+          defaultCopies: number;
+          maxPrintCount: number | null;
+        };
+      };
+      handleSubmit: () => Promise<void>;
+    };
+    editVm.form.printPreset = {
+      paperSize: 'LETTER',
+      orientation: 'PORTRAIT',
+      marginTopMm: 15,
+      marginRightMm: 15,
+      marginBottomMm: 15,
+      marginLeftMm: 15,
+      defaultCopies: 3,
+      maxPrintCount: null,
+    };
+    await editVm.handleSubmit();
+    await flushPromises();
+
+    expect(putSpy).toHaveBeenCalledWith(
+      '/admin/ext/document/templates/90071992547410001',
+      expect.objectContaining({
+        printPreset: {
+          paperSize: 'LETTER',
+          orientation: 'PORTRAIT',
+          marginTopMm: 15,
+          marginRightMm: 15,
+          marginBottomMm: 15,
+          marginLeftMm: 15,
+          defaultCopies: 3,
+          maxPrintCount: null,
+        },
+      }),
+    );
+    editWrapper.unmount();
+
+    // 3. 记录详情抽屉展示打印次数、上限与末次打印时间
+    const detailWrapper = trackWrapper(
+      mount(DocRecordDetailDrawer, {
+        props: {
+          modelValue: true,
+          recordId: '90071992547410201',
+        },
+        global: {
+          plugins: [pinia, ElementPlus, AtengElementPlus, atengVue],
+          stubs: { Teleport: TeleportStub },
+        },
+      }),
+    );
+    await flushPromises();
+    expect(detailWrapper.find('[data-testid="doc-record-detail-print-count"]').text()).toContain(
+      '4 次',
+    );
+    expect(detailWrapper.find('[data-testid="doc-record-detail-print-count"]').text()).toContain(
+      '上限 5 次',
+    );
+    expect(
+      detailWrapper.find('[data-testid="doc-record-detail-last-printed-at"]').text(),
+    ).toContain('2026-12-30 10:15:00（alice）');
   });
 });

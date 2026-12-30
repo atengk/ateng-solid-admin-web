@@ -45,6 +45,22 @@ export type DocumentSealMatchMode = 'FIRST' | 'LAST' | 'ALL';
 export type DocGovernUploadMode = 'PRESIGNED_SINGLE' | 'PRESIGNED_MULTIPART' | 'SERVER_PROXY';
 export type DocTemplateSourceScope = 'ALL' | 'TENANT' | 'PLATFORM_SHARED';
 export type DocRecordStatus = 'SUCCESS' | 'FAILED';
+export type DocumentPrintPaperSize = 'A4' | 'A5' | 'LETTER' | 'THERMAL_80MM';
+export type DocumentPrintOrientation = 'PORTRAIT' | 'LANDSCAPE';
+
+/**
+ * 模板级本机原生打印预设模型（对齐后端 DocPrintPresetDTO）。
+ */
+export interface DocPrintPresetDTO {
+  paperSize: DocumentPrintPaperSize;
+  orientation: DocumentPrintOrientation;
+  marginTopMm: number;
+  marginRightMm: number;
+  marginBottomMm: number;
+  marginLeftMm: number;
+  defaultCopies: number;
+  maxPrintCount?: number | null;
+}
 
 export interface DocCapabilitiesVO {
   pdfConvertAvailable: boolean;
@@ -95,6 +111,7 @@ export interface DocTemplatePageItemVO {
   fileSha256: string;
   templateRevision: number;
   defaultRetentionPolicy: DocumentRetentionPolicy;
+  printPreset?: DocPrintPresetDTO | null;
   platformShared: boolean;
   isShared: boolean;
   canManage: boolean;
@@ -130,6 +147,7 @@ export interface DocTemplateUpdateRequest {
   defaultRetentionPolicy?: DocumentRetentionPolicy;
   platformShared?: boolean;
   fieldSchema?: DocTemplateFieldSchema[];
+  printPreset?: DocPrintPresetDTO | null;
   version?: number;
 }
 
@@ -378,6 +396,10 @@ export interface DocRecordPageItemVO {
   retentionPolicy: DocumentRetentionPolicy;
   artifactExpireTime?: string | null;
   artifactCleaned: boolean;
+  printCount?: number | null;
+  lastPrintedAt?: string | null;
+  lastPrintedBy?: string | null;
+  printPreset?: DocPrintPresetDTO | null;
   status: DocRecordStatus;
   errorMessage?: string | null;
   durationMs: number;

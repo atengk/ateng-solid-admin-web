@@ -72,6 +72,8 @@ const STORAGE_KEY = 'ext:table:ext-doc-records';
 const DEFAULT_HIDDEN_COLUMNS = [
   'id',
   'templateCode',
+  'retentionPolicy',
+  'artifactFileSize',
   'pageCount',
   'durationMs',
   'traceId',
@@ -255,7 +257,7 @@ defineExpose({ refresh });
         </template>
       </el-table-column>
 
-      <el-table-column prop="recordNo" label="记录编号" width="158" show-overflow-tooltip>
+      <el-table-column prop="recordNo" label="记录编号" width="146" show-overflow-tooltip>
         <template #default="{ row }">
           <span class="font-mono-data text-xs font-medium text-ink">
             {{ asRecordRow(row).recordNo }}
@@ -266,7 +268,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="operationType"
         label="操作类型"
-        width="112"
+        width="106"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -284,7 +286,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="artifactFilename"
         label="产物 / 源文件名"
-        min-width="148"
+        min-width="136"
         show-overflow-tooltip
       >
         <template #default="{ row }">
@@ -300,7 +302,7 @@ defineExpose({ refresh });
         v-if="canListAll"
         prop="operatorUsername"
         label="操作人"
-        width="110"
+        width="92"
         show-overflow-tooltip
       />
 
@@ -321,7 +323,7 @@ defineExpose({ refresh });
       <el-table-column
         prop="artifactCleaned"
         label="产物状态"
-        width="88"
+        width="84"
         align="center"
         :show-overflow-tooltip="false"
       >
@@ -333,6 +335,33 @@ defineExpose({ refresh });
           >
             {{ asRecordRow(row).artifactCleaned ? '已清理' : '有效' }}
           </el-tag>
+        </template>
+      </el-table-column>
+
+      <el-table-column prop="printCount" label="打印次数" width="78" align="right">
+        <template #default="{ row }">
+          <span
+            :data-testid="`doc-record-print-count-${asRecordRow(row).id}`"
+            class="tabular-nums text-xs"
+            :class="
+              (asRecordRow(row).printCount ?? 0) > 0
+                ? 'font-medium text-ink'
+                : 'text-ink-secondary'
+            "
+          >
+            {{ asRecordRow(row).printCount ?? 0 }} 次
+          </span>
+        </template>
+      </el-table-column>
+
+      <el-table-column prop="lastPrintedAt" label="末次打印时间" width="144">
+        <template #default="{ row }">
+          <span
+            :data-testid="`doc-record-last-printed-at-${asRecordRow(row).id}`"
+            class="tabular-nums text-xs text-ink-secondary"
+          >
+            {{ asRecordRow(row).lastPrintedAt || '--' }}
+          </span>
         </template>
       </el-table-column>
 
@@ -362,7 +391,7 @@ defineExpose({ refresh });
 
       <el-table-column prop="traceId" label="追踪号" width="144" show-overflow-tooltip />
 
-      <el-table-column prop="createTime" label="创建时间" width="146">
+      <el-table-column prop="createTime" label="创建时间" width="144">
         <template #default="{ row }">
           <span class="tabular-nums text-xs text-ink-secondary">
             {{ asRecordRow(row).createTime || '--' }}

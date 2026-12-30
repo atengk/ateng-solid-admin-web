@@ -2,9 +2,12 @@ import { BusinessException } from '@atengk/core';
 import { adminAuthManager, adminTenantManager, resolveContextualErrorMessage } from '@/utils/http';
 import type {
   DocCapabilitiesVO,
+  DocPrintPresetDTO,
   DocRecordPageItemVO,
   DocumentFieldRenderKind,
   DocumentOperationType,
+  DocumentPrintOrientation,
+  DocumentPrintPaperSize,
   DocumentRedactAreaSpec,
   DocumentRetentionPolicy,
   DocumentSealScope,
@@ -84,6 +87,9 @@ export const DOC_RESULT_CODE_MESSAGES: Readonly<Record<number, string>> = {
   124020: '文档处理记录不存在或无权访问',
   124021: '该文档产物已过期并被系统清理',
   124022: '缺少永久归档授权，无法指定 PERMANENT 保留策略',
+  124023: '模板打印预设配置格式或参数范围不合法',
+  124024: '本次打印份数将超出模板设定的最大打印次数上限',
+  124025: '打印防重审计回执参数不合法',
 };
 
 export interface SelectOptionItem<T extends string | number> {
@@ -147,6 +153,140 @@ export const ARTIFACT_CLEANED_OPTIONS: readonly SelectOptionItem<number>[] = [
   { label: '产物有效', value: 0 },
   { label: '已过期清理', value: 1 },
 ];
+
+export const DOC_PRINT_MARGIN_MIN = 0;
+export const DOC_PRINT_MARGIN_MAX = 100;
+export const DOC_PRINT_COPIES_MIN = 1;
+export const DOC_PRINT_COPIES_MAX = 99;
+export const DOC_PRINT_MAX_COUNT_MIN = 1;
+export const DOC_PRINT_MAX_COUNT_MAX = 10_000;
+
+export const PRINT_PAPER_SIZE_OPTIONS: readonly SelectOptionItem<DocumentPrintPaperSize>[] = [
+  { label: 'A4（210 × 297 mm）', value: 'A4' },
+  { label: 'A5（148 × 210 mm）', value: 'A5' },
+  { label: 'Letter（美标信纸）', value: 'LETTER' },
+  { label: '80mm 热敏小票', value: 'THERMAL_80MM' },
+];
+
+export const PRINT_ORIENTATION_OPTIONS: readonly SelectOptionItem<DocumentPrintOrientation>[] = [
+  { label: '纵向 (PORTRAIT)', value: 'PORTRAIT' },
+  { label: '横向 (LANDSCAPE)', value: 'LANDSCAPE' },
+];
+
+export const DEFAULT_DOC_PRINT_PRESET: DocPrintPresetDTO = {
+  paperSize: 'A4',
+  orientation: 'PORTRAIT',
+  marginTopMm: 10,
+  marginRightMm: 10,
+  marginBottomMm: 10,
+  marginLeftMm: 10,
+  defaultCopies: 1,
+  maxPrintCount: null,
+};
+
+const PRINT_PAPER_SIZE_SHORT_LABELS: Readonly<Record<DocumentPrintPaperSize, string>> = {
+  A4: 'A4',
+  A5: 'A5',
+  LETTER: 'Letter',
+  THERMAL_80MM: '80mm 热敏',
+};
+
+const PRINT_ORIENTATION_SHORT_LABELS: Readonly<Record<DocumentPrintOrientation, string>> = {
+  PORTRAIT: '纵向',
+  LANDSCAPE: '横向',
+};
+
+function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.trunc(num)));
+}
+
+/**
+ * 将后端或表单传入的本机打印预设归一化为严格合法的强类型对象。
+ */
+export function normalizeDocPrintPreset(
+  input?: Partial<DocPrintPresetDTO> | null,
+): DocPrintPresetDTO {
+  const rawPaper = String(input?.paperSize ?? '')
+    .trim()
+    .toUpperCase() as DocumentPrintPaperSize;
+  const paperSize: DocumentPrintPaperSize =
+    rawPaper in PRINT_PAPER_SIZE_SHORT_LABELS ? rawPaper : DEFAULT_DOC_PRINT_PRESET.paperSize;
+
+  const rawOrientation = String(input?.orientation ?? '')
+    .trim()
+    .toUpperCase() as DocumentPrintOrientation;
+  const orientation: DocumentPrintOrientation =
+    rawOrientation in PRINT_ORIENTATION_SHORT_LABELS
+      ? rawOrientation
+      : DEFAULT_DOC_PRINT_PRESET.orientation;
+
+  let maxPrintCount: number | null = null;
+  if (input?.maxPrintCount !== null && input?.maxPrintCount !== undefined) {
+    const parsedMax = Number(input.maxPrintCount);
+    if (Number.isFinite(parsedMax) && parsedMax >= DOC_PRINT_MAX_COUNT_MIN) {
+      maxPrintCount = Math.min(DOC_PRINT_MAX_COUNT_MAX, Math.trunc(parsedMax));
+    }
+  }
+
+  return {
+    paperSize,
+    orientation,
+    marginTopMm: clampInt(
+      input?.marginTopMm,
+      DEFAULT_DOC_PRINT_PRESET.marginTopMm,
+      DOC_PRINT_MARGIN_MIN,
+      DOC_PRINT_MARGIN_MAX,
+    ),
+    marginRightMm: clampInt(
+      input?.marginRightMm,
+      DEFAULT_DOC_PRINT_PRESET.marginRightMm,
+      DOC_PRINT_MARGIN_MIN,
+      DOC_PRINT_MARGIN_MAX,
+    ),
+    marginBottomMm: clampInt(
+      input?.marginBottomMm,
+      DEFAULT_DOC_PRINT_PRESET.marginBottomMm,
+      DOC_PRINT_MARGIN_MIN,
+      DOC_PRINT_MARGIN_MAX,
+    ),
+    marginLeftMm: clampInt(
+      input?.marginLeftMm,
+      DEFAULT_DOC_PRINT_PRESET.marginLeftMm,
+      DOC_PRINT_MARGIN_MIN,
+      DOC_PRINT_MARGIN_MAX,
+    ),
+    defaultCopies: clampInt(
+      input?.defaultCopies,
+      DEFAULT_DOC_PRINT_PRESET.defaultCopies,
+      DOC_PRINT_COPIES_MIN,
+      DOC_PRINT_COPIES_MAX,
+    ),
+    maxPrintCount,
+  };
+}
+
+/**
+ * 格式化折叠态本机打印预设一行摘要（如 "A4 · 纵向 · 默认 1 份 · 上限 3 次"）。
+ */
+export function formatDocPrintPresetSummary(preset?: DocPrintPresetDTO | null): string {
+  if (!preset) {
+    return '未启用';
+  }
+  const normalized = normalizeDocPrintPreset(preset);
+  const parts = [
+    PRINT_PAPER_SIZE_SHORT_LABELS[normalized.paperSize],
+    PRINT_ORIENTATION_SHORT_LABELS[normalized.orientation],
+    `默认 ${normalized.defaultCopies} 份`,
+  ];
+  if (normalized.maxPrintCount !== null && normalized.maxPrintCount !== undefined) {
+    parts.push(`上限 ${normalized.maxPrintCount} 次`);
+  }
+  return parts.join(' · ');
+}
 
 export const WATERMARK_MACRO_CHIPS: readonly { label: string; token: string }[] = [
   { label: '操作账号', token: '#{user.username}' },

@@ -17,6 +17,7 @@ import {
   formatFileSize,
   isFilePreviewSupported,
   parseFileSize,
+  resolveBizScopeMeta,
   triggerBrowserFileOpen,
 } from '../fileHelper';
 
@@ -62,6 +63,11 @@ const detailItems: DescriptionsItemConfig<Partial<ExtFileVO>>[] = [
   { prop: 'originalName', label: '原始文件名' },
   { prop: 'fileCategory', label: '文件分类', dictCode: 'fileCategory' },
   { prop: 'accessLevel', label: '访问级别', dictCode: 'fileAccessLevel' },
+  {
+    prop: 'bizScope',
+    label: '文件来源',
+    formatter: val => resolveBizScopeMeta(val as string | null | undefined).label,
+  },
   { prop: 'fileExt', label: '扩展名', className: 'font-mono-data' },
   {
     prop: 'fileSize',
@@ -79,6 +85,14 @@ const detailItems: DescriptionsItemConfig<Partial<ExtFileVO>>[] = [
   { prop: 'bizType', label: '业务类型', emptyText: '--' },
   { prop: 'bizId', label: '业务主键', className: 'font-mono-data', emptyText: '--' },
   { prop: 'objectKey', label: '对象存储键', span: 2, className: 'font-mono-data', copyable: true },
+  {
+    prop: 'contentSha256',
+    label: 'SHA-256 摘要',
+    span: 2,
+    className: 'font-mono-data',
+    copyable: true,
+    emptyText: '--',
+  },
   { prop: 'etag', label: 'ETag 校验标签', span: 2, className: 'font-mono-data', emptyText: '--' },
   { prop: 'remark', label: '备注说明', span: 2, emptyText: '--' },
 ];

@@ -6,6 +6,7 @@ import {
   ElForm,
   ElFormItem,
   ElInput,
+  ElInputNumber,
   ElMessage,
   ElOption,
   ElSelect,
@@ -24,16 +25,28 @@ import {
   getDocTemplateDetail,
   updateDocTemplate,
   type DocCapabilitiesVO,
+  type DocPrintPresetDTO,
   type DocTemplateDetailVO,
   type DocTemplateFieldSchema,
   type DocumentRetentionPolicy,
   type DocumentTemplateType,
 } from '../api/document';
 import {
+  DEFAULT_DOC_PRINT_PRESET,
   DOC_PERMS,
+  DOC_PRINT_COPIES_MAX,
+  DOC_PRINT_COPIES_MIN,
+  DOC_PRINT_MARGIN_MAX,
+  DOC_PRINT_MARGIN_MIN,
+  DOC_PRINT_MAX_COUNT_MAX,
+  DOC_PRINT_MAX_COUNT_MIN,
   FIELD_RENDER_KIND_OPTIONS,
+  PRINT_ORIENTATION_OPTIONS,
+  PRINT_PAPER_SIZE_OPTIONS,
   RETENTION_POLICY_OPTIONS,
   formatDocFileSize,
+  formatDocPrintPresetSummary,
+  normalizeDocPrintPreset,
   resolveDocErrorMessage,
   validateTemplateUploadFile,
 } from '../documentHelper';
@@ -79,6 +92,7 @@ const submitting = ref<boolean>(false);
 const errorMessage = ref<string>('');
 const fileInputRef = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
+const printPresetExpanded = ref<boolean>(false);
 
 const canUsePermanent = computed<boolean>(() =>
   authStore.hasPermission(DOC_PERMS.RECORD_PERMANENT),
@@ -95,6 +109,8 @@ const form = reactive<{
   description: string;
   defaultRetentionPolicy: DocumentRetentionPolicy;
   platformShared: boolean;
+  printPresetEnabled: boolean;
+  printPreset: DocPrintPresetDTO;
   fieldSchema: DocTemplateFieldSchema[];
 }>({
   templateCode: '',
@@ -104,6 +120,8 @@ const form = reactive<{
   description: '',
   defaultRetentionPolicy: 'STANDARD',
   platformShared: false,
+  printPresetEnabled: false,
+  printPreset: { ...DEFAULT_DOC_PRINT_PRESET },
   fieldSchema: [],
 });
 
@@ -113,11 +131,69 @@ const drawerTitle = computed<string>(() =>
     : `配置模板元数据（v${activeDetail.value?.templateRevision ?? 1}）`,
 );
 
+const printPresetSummary = computed<string>(() =>
+  form.printPresetEnabled ? formatDocPrintPresetSummary(form.printPreset) : '未启用（按默认打印）',
+);
+
+function togglePrintPresetSection(): void {
+  printPresetExpanded.value = !printPresetExpanded.value;
+}
+
+function buildPrintPresetPayload(): DocPrintPresetDTO {
+  return normalizeDocPrintPreset({
+    paperSize: form.printPreset.paperSize,
+    orientation: form.printPreset.orientation,
+    marginTopMm: form.printPreset.marginTopMm,
+    marginRightMm: form.printPreset.marginRightMm,
+    marginBottomMm: form.printPreset.marginBottomMm,
+    marginLeftMm: form.printPreset.marginLeftMm,
+    defaultCopies: form.printPreset.defaultCopies,
+    maxPrintCount: form.printPreset.maxPrintCount ?? null,
+  });
+}
+
+function validatePrintPresetForm(): string {
+  if (!form.printPresetEnabled) {
+    return '';
+  }
+  const margins = [
+    form.printPreset.marginTopMm,
+    form.printPreset.marginRightMm,
+    form.printPreset.marginBottomMm,
+    form.printPreset.marginLeftMm,
+  ];
+  if (
+    margins.some(
+      val => !Number.isFinite(val) || val < DOC_PRINT_MARGIN_MIN || val > DOC_PRINT_MARGIN_MAX,
+    )
+  ) {
+    return `四边打印边距须介于 ${DOC_PRINT_MARGIN_MIN} ~ ${DOC_PRINT_MARGIN_MAX} mm 之间`;
+  }
+  if (
+    !Number.isFinite(form.printPreset.defaultCopies) ||
+    form.printPreset.defaultCopies < DOC_PRINT_COPIES_MIN ||
+    form.printPreset.defaultCopies > DOC_PRINT_COPIES_MAX
+  ) {
+    return `默认打印份数须介于 ${DOC_PRINT_COPIES_MIN} ~ ${DOC_PRINT_COPIES_MAX} 之间`;
+  }
+  if (
+    form.printPreset.maxPrintCount !== null &&
+    form.printPreset.maxPrintCount !== undefined &&
+    (!Number.isFinite(form.printPreset.maxPrintCount) ||
+      form.printPreset.maxPrintCount < DOC_PRINT_MAX_COUNT_MIN ||
+      form.printPreset.maxPrintCount > DOC_PRINT_MAX_COUNT_MAX)
+  ) {
+    return `打印次数硬上限须介于 ${DOC_PRINT_MAX_COUNT_MIN} ~ ${DOC_PRINT_MAX_COUNT_MAX} 之间`;
+  }
+  return '';
+}
+
 function resetForm(): void {
   internalMode.value = props.mode;
   activeDetail.value = null;
   errorMessage.value = '';
   selectedFile.value = null;
+  printPresetExpanded.value = false;
   form.templateCode = '';
   form.templateName = '';
   form.templateType = 'WORD_DOCX';
@@ -125,6 +201,8 @@ function resetForm(): void {
   form.description = '';
   form.defaultRetentionPolicy = 'STANDARD';
   form.platformShared = false;
+  form.printPresetEnabled = false;
+  form.printPreset = { ...DEFAULT_DOC_PRINT_PRESET };
   form.fieldSchema = [];
 }
 
@@ -138,6 +216,13 @@ function hydrateDetail(detail: DocTemplateDetailVO): void {
   form.description = detail.description ?? '';
   form.defaultRetentionPolicy = detail.defaultRetentionPolicy;
   form.platformShared = Boolean(detail.platformShared);
+  if (detail.printPreset) {
+    form.printPresetEnabled = true;
+    form.printPreset = normalizeDocPrintPreset(detail.printPreset);
+  } else {
+    form.printPresetEnabled = false;
+    form.printPreset = { ...DEFAULT_DOC_PRINT_PRESET };
+  }
   form.fieldSchema = (detail.fieldSchema ?? []).map(item => ({
     name: item.name,
     label: item.label ?? '',
@@ -210,6 +295,12 @@ async function handleSubmit(): Promise<void> {
     errorMessage.value = '请填写模板显示名称';
     return;
   }
+  const presetError = validatePrintPresetForm();
+  if (presetError) {
+    errorMessage.value = presetError;
+    printPresetExpanded.value = true;
+    return;
+  }
 
   submitting.value = true;
   try {
@@ -236,6 +327,9 @@ async function handleSubmit(): Promise<void> {
       fd.append('defaultRetentionPolicy', form.defaultRetentionPolicy);
       if (canTogglePlatformShared.value && form.platformShared) {
         fd.append('platformShared', 'true');
+      }
+      if (form.printPresetEnabled) {
+        fd.append('printPresetJson', JSON.stringify(buildPrintPresetPayload()));
       }
       const created = await createDocTemplate(fd);
       hydrateDetail(created);
@@ -273,6 +367,7 @@ async function handleSubmit(): Promise<void> {
       defaultRetentionPolicy: form.defaultRetentionPolicy,
       platformShared: canTogglePlatformShared.value ? form.platformShared : undefined,
       fieldSchema: cleanSchema,
+      printPreset: form.printPresetEnabled ? buildPrintPresetPayload() : null,
       version: activeDetail.value.version,
     });
     hydrateDetail(updated);
@@ -418,6 +513,165 @@ watch(
             </span>
           </button>
         </el-form-item>
+
+        <details
+          data-testid="doc-tpl-print-preset-section"
+          class="doc-print-preset-details mb-2 rounded-[var(--solid-radius-md)] border border-border bg-surface-subtle"
+          :open="printPresetExpanded"
+        >
+          <summary
+            data-testid="doc-tpl-print-preset-toggle"
+            class="doc-print-preset-summary flex cursor-pointer select-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-medium text-ink"
+            @click.prevent="togglePrintPresetSection"
+          >
+            <span class="inline-flex items-center gap-2">
+              <span class="doc-print-preset-chevron" aria-hidden="true" />
+              <span>本机打印预设</span>
+            </span>
+            <el-tag
+              data-testid="doc-tpl-print-preset-badge"
+              size="small"
+              :type="form.printPresetEnabled ? 'primary' : 'info'"
+              effect="plain"
+            >
+              {{ printPresetSummary }}
+            </el-tag>
+          </summary>
+
+          <div
+            data-testid="doc-tpl-print-preset-body"
+            class="flex flex-col gap-3 border-t border-border px-3 pt-3 pb-1"
+          >
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-ink-secondary">
+                用于桌面端本机原生 PDF 直打默认版式及可选打印份数硬上限控制。
+              </span>
+              <el-switch
+                v-model="form.printPresetEnabled"
+                data-testid="doc-tpl-print-preset-enabled"
+                inline-prompt
+                active-text="启用"
+                inactive-text="未启用"
+              />
+            </div>
+
+            <div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
+              <el-form-item label="纸张规格">
+                <el-select
+                  v-model="form.printPreset.paperSize"
+                  data-testid="doc-tpl-print-paper-size"
+                  :disabled="!form.printPresetEnabled"
+                  class="w-full"
+                >
+                  <el-option
+                    v-for="item in PRINT_PAPER_SIZE_OPTIONS"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </el-form-item>
+
+              <el-form-item label="打印方向">
+                <el-select
+                  v-model="form.printPreset.orientation"
+                  data-testid="doc-tpl-print-orientation"
+                  :disabled="!form.printPresetEnabled"
+                  class="w-full"
+                >
+                  <el-option
+                    v-for="item in PRINT_ORIENTATION_OPTIONS"
+                    :key="item.value"
+                    :label="item.label"
+                    :value="item.value"
+                  />
+                </el-select>
+              </el-form-item>
+
+              <el-form-item label="默认打印份数">
+                <el-input-number
+                  v-model="form.printPreset.defaultCopies"
+                  data-testid="doc-tpl-print-default-copies"
+                  :disabled="!form.printPresetEnabled"
+                  :min="DOC_PRINT_COPIES_MIN"
+                  :max="DOC_PRINT_COPIES_MAX"
+                  :precision="0"
+                  controls-position="right"
+                  class="w-full"
+                />
+              </el-form-item>
+
+              <el-form-item label="打印次数硬上限（可选）">
+                <el-input-number
+                  v-model="form.printPreset.maxPrintCount"
+                  data-testid="doc-tpl-print-max-count"
+                  :disabled="!form.printPresetEnabled"
+                  :min="DOC_PRINT_MAX_COUNT_MIN"
+                  :max="DOC_PRINT_MAX_COUNT_MAX"
+                  :precision="0"
+                  :value-on-clear="null"
+                  controls-position="right"
+                  placeholder="留空表示不限"
+                  class="w-full"
+                />
+              </el-form-item>
+            </div>
+
+            <div class="grid grid-cols-2 gap-x-3 sm:grid-cols-4">
+              <el-form-item label="上边距 (mm)">
+                <el-input-number
+                  v-model="form.printPreset.marginTopMm"
+                  data-testid="doc-tpl-print-margin-top"
+                  :disabled="!form.printPresetEnabled"
+                  :min="DOC_PRINT_MARGIN_MIN"
+                  :max="DOC_PRINT_MARGIN_MAX"
+                  :precision="0"
+                  controls-position="right"
+                  class="w-full"
+                />
+              </el-form-item>
+
+              <el-form-item label="右边距 (mm)">
+                <el-input-number
+                  v-model="form.printPreset.marginRightMm"
+                  data-testid="doc-tpl-print-margin-right"
+                  :disabled="!form.printPresetEnabled"
+                  :min="DOC_PRINT_MARGIN_MIN"
+                  :max="DOC_PRINT_MARGIN_MAX"
+                  :precision="0"
+                  controls-position="right"
+                  class="w-full"
+                />
+              </el-form-item>
+
+              <el-form-item label="下边距 (mm)">
+                <el-input-number
+                  v-model="form.printPreset.marginBottomMm"
+                  data-testid="doc-tpl-print-margin-bottom"
+                  :disabled="!form.printPresetEnabled"
+                  :min="DOC_PRINT_MARGIN_MIN"
+                  :max="DOC_PRINT_MARGIN_MAX"
+                  :precision="0"
+                  controls-position="right"
+                  class="w-full"
+                />
+              </el-form-item>
+
+              <el-form-item label="左边距 (mm)">
+                <el-input-number
+                  v-model="form.printPreset.marginLeftMm"
+                  data-testid="doc-tpl-print-margin-left"
+                  :disabled="!form.printPresetEnabled"
+                  :min="DOC_PRINT_MARGIN_MIN"
+                  :max="DOC_PRINT_MARGIN_MAX"
+                  :precision="0"
+                  controls-position="right"
+                  class="w-full"
+                />
+              </el-form-item>
+            </div>
+          </div>
+        </details>
       </el-form>
 
       <div v-if="internalMode === 'edit'" class="flex flex-col gap-3">
@@ -524,4 +778,32 @@ watch(
   </AtengDrawer>
 </template>
 
-<style scoped></style>
+<style scoped>
+.doc-print-preset-summary {
+  list-style: none;
+}
+
+.doc-print-preset-summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-print-preset-chevron {
+  display: inline-block;
+  inline-size: 0.45rem;
+  block-size: 0.45rem;
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  rotate: -45deg;
+  opacity: 0.7;
+}
+
+.doc-print-preset-details[open] .doc-print-preset-chevron {
+  rotate: 45deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .doc-print-preset-chevron {
+    transition: rotate 0.2s ease;
+  }
+}
+</style>

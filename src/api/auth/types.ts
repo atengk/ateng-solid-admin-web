@@ -429,6 +429,14 @@ export interface OnlineSessionQuery extends PageQuery {
    * 客户端 IP 或 CIDR 网段过滤条件
    */
   clientIp?: string;
+  /**
+   * 登录终端类型筛选条件（WEB / DESKTOP）
+   */
+  loginDevice?: string;
+  /**
+   * 客户端持久终端指纹精确筛选条件
+   */
+  deviceId?: string;
 }
 
 /**
@@ -467,6 +475,10 @@ export interface OnlineSessionVO {
    * 登录终端类型
    */
   loginDevice?: string | null;
+  /**
+   * 客户端持久终端指纹标识（来自 X-Device-Id，未上报时为空）
+   */
+  deviceId?: string | null;
   /**
    * 客户端 IP
    */

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { createMemoryHistory, createRouter, type Router } from 'vue-router';
-import ElementPlus, { ElMessage } from 'element-plus';
+import ElementPlus, { ElMessage, ElSelect } from 'element-plus';
 import AtengElementPlus from '@atengk/element-plus';
 import { BusinessException } from '@atengk/core';
 import { createAtengVue } from '@atengk/vue';
@@ -414,5 +414,99 @@ describe('DashboardView (/dashboard) & OnlineSessionView (/system/online)', () =
         current: 1,
       }),
     );
+  });
+
+  it('renders WEB/DESKTOP device badges, queries by loginDevice, and hides deviceId by default with column-settings recovery', async () => {
+    localStorage.clear();
+    const router = createViewRouter();
+    await router.push('/system/online');
+    await router.isReady();
+
+    vi.spyOn(authApi, 'getAuthInfo').mockResolvedValue(
+      createProfile({
+        roles: ['auditor'],
+        permissions: ['auth:online:list', 'auth:online:kickout'],
+      }),
+    );
+    await useAuthStore().fetchUserInfo();
+
+    const pageSpy = vi.spyOn(authApi, 'getOnlineSessionPage').mockResolvedValue({
+      records: [
+        createOnlineRow({
+          sessionId: 'sess-web',
+          username: 'web_user',
+          loginDevice: 'WEB',
+          deviceId: 'web-fp-11112222',
+        }),
+        createOnlineRow({
+          sessionId: 'sess-desktop',
+          username: 'desktop_user',
+          loginDevice: 'DESKTOP',
+          deviceId: 'desktop-mac-99887766',
+        }),
+      ],
+      total: 2,
+      current: 1,
+      size: 10,
+      pages: 1,
+    });
+
+    const wrapper = trackWrapper(
+      mount(OnlineSessionView, {
+        global: { plugins: [pinia, router, ElementPlus, atengVue, AtengElementPlus] },
+      }),
+    );
+    await flushPromises();
+
+    // 1. 语义标签与配色校验
+    expect(wrapper.text()).toContain('PC 网页端');
+    expect(wrapper.text()).toContain('桌面工作台');
+    const desktopTag = wrapper
+      .findAll('.el-tag')
+      .find(tag => tag.text().trim() === '桌面工作台');
+    const webTag = wrapper.findAll('.el-tag').find(tag => tag.text().trim() === 'PC 网页端');
+    expect(desktopTag?.classes()).toContain('el-tag--primary');
+    expect(webTag?.classes()).toContain('el-tag--info');
+
+    // 2. deviceId 位于默认隐藏列，开启列设置后可恢复展示
+    const onlineTable = wrapper.findComponent({ name: 'AtengTable' });
+    expect(onlineTable.props('defaultHiddenColumns')).toEqual(['deviceId']);
+    expect(wrapper.text()).not.toContain('desktop-mac-99887766');
+
+    const colSettingBtn = wrapper.find('.at-table__tool-btn[aria-label="列设置"]');
+    expect(colSettingBtn.exists()).toBe(true);
+    await colSettingBtn.trigger('click');
+    await flushPromises();
+
+    const settingItems = Array.from(document.body.querySelectorAll('.at-table-column-setting__item'));
+    const deviceIdItem = settingItems.find(item => item.textContent?.includes('终端指纹'));
+    const checkbox = deviceIdItem?.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+    expect(checkbox).not.toBeNull();
+    checkbox?.click();
+    await flushPromises();
+    expect(wrapper.text()).toContain('desktop-mac-99887766');
+
+    // 3. 按 loginDevice = DESKTOP 发起查询
+    const deviceSelect = wrapper
+      .findAllComponents(ElSelect)
+      .find(comp => comp.attributes('data-testid') === 'online-query-device');
+    expect(deviceSelect).toBeDefined();
+    deviceSelect?.vm.$emit('update:modelValue', 'DESKTOP');
+    await flushPromises();
+
+    const searchBtn = wrapper
+      .findAll('button')
+      .find(btn => btn.text().replace(/\s+/g, '') === '查询');
+    expect(searchBtn).toBeDefined();
+    await searchBtn?.trigger('click');
+    await flushPromises();
+
+    expect(pageSpy).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        loginDevice: 'DESKTOP',
+        current: 1,
+      }),
+    );
+    localStorage.clear();
   });
 });
