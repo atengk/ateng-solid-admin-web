@@ -119,6 +119,12 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-member/views/versions/index.vue')).toBe(
       'ext/member/versions/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-desktop/views/releases/index.vue')).toBe(
+      'ext/desktop/releases/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-desktop/views/devices/index.vue')).toBe(
+      'ext/desktop/devices/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
     expect(
       normalizeExtensionModuleViewKey('../modules/ext-file/components/ExtFileShareTab.vue'),
