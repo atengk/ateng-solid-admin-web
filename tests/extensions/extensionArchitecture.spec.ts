@@ -125,6 +125,24 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-desktop/views/devices/index.vue')).toBe(
       'ext/desktop/devices/index',
     );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/site/index.vue')).toBe(
+      'ext/portal/site/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/blocks/index.vue')).toBe(
+      'ext/portal/blocks/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/entries/index.vue')).toBe(
+      'ext/portal/entries/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/docs/index.vue')).toBe(
+      'ext/portal/docs/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/downloads/index.vue')).toBe(
+      'ext/portal/downloads/index',
+    );
+    expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/leads/index.vue')).toBe(
+      'ext/portal/leads/index',
+    );
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
     expect(
       normalizeExtensionModuleViewKey('../modules/ext-file/components/ExtFileShareTab.vue'),
@@ -455,6 +473,22 @@ describe('extension architecture & slot registry invariants', () => {
           content,
           `${rel} 不得在核心或无关扩展中耦合 @atengk/ai-chat-vue`,
         ).not.toMatch(aiChatPkgPattern);
+      }
+    }
+  });
+
+  it('isolates @atengk/editor-vue strictly inside ext-portal without leaking into core or other extensions', () => {
+    const files = walkSourceFiles(SRC_ROOT);
+    const editorPkgPattern = /@atengk\/editor-vue(?:\/|['"`])/;
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+      if (!rel.startsWith('src/modules/ext-portal/')) {
+        expect(
+          content,
+          `${rel} 不得在核心或无关扩展中耦合 @atengk/editor-vue`,
+        ).not.toMatch(editorPkgPattern);
       }
     }
   });

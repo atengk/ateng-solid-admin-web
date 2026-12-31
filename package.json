@@ -29,6 +29,7 @@
     "@atengk/barcode-vue": "^1.3.0",
     "@atengk/core": "^1.3.0",
     "@atengk/echarts-vue": "^1.3.0",
+    "@atengk/editor-vue": "^1.3.0",
     "@atengk/element-plus": "^1.3.0",
     "@atengk/file-viewer-vue": "^1.3.0",
     "@atengk/flow-vue": "^1.3.0",
