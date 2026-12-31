@@ -1,11 +1,17 @@
 # ==============================================================================
 # Dependabot 依赖自动化更新配置 (ateng-solid-admin-web)
+#
+# 机制说明：
+# 1. 统一面向活跃开发分支 dev（main 为只读发布分支）；
+# 2. 全局阻断 Major 破坏性大版本，锁定核心工具链次版本（匹配 Node 22+ 与 Vue 3.5 基线）；
+# 3. @atengk/* 由 ateng-ui 发版协同手动锁版，忽略自动 PR。
 # ==============================================================================
 
 version: 2
 updates:
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
@@ -14,6 +20,9 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       actions:
         patterns:
@@ -24,6 +33,7 @@ updates:
 
   - package-ecosystem: "npm"
     directory: "/"
+    target-branch: "dev"
     schedule:
       interval: "monthly"
     open-pull-requests-limit: 5
@@ -32,14 +42,39 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
+    ignore:
+      # 1. 全局屏蔽所有 npm 依赖的 Major 破坏性大版本升级
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # 2. 上游自研底座由跨仓发版流程人工统一锁版，忽略自动 PR
+      - dependency-name: "@atengk/*"
+      # 3. 锁定强耦合运行时类型与 Lint/类型检查工具链次版本（须人工立项适配）
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "vue-tsc"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "vue-eslint-parser"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: "typescript-eslint"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
     groups:
-      dev-dependencies:
-        dependency-type: "development"
+      dependencies-patches:
+        dependency-type: "production"
         update-types:
-          - "minor"
           - "patch"
-      dependencies:
+      dependencies-minors:
         dependency-type: "production"
         update-types:
           - "minor"
+      dev-dependencies-patches:
+        dependency-type: "development"
+        update-types:
           - "patch"
+      dev-dependencies-minors:
+        dependency-type: "development"
+        update-types:
+          - "minor"
