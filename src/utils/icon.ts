@@ -70,6 +70,14 @@ const BUILTIN_ICON_SELECT_NAMES = new Set<string>([
 const EXACT_ICON_MAP = new Map<string, Component>();
 const NORMALIZED_ICON_MAP = new Map<string, Component>();
 
+/**
+ * 后端菜单种子引用的非 `@element-plus/icons-vue` 图标名兼容别名表。
+ * 例如 `ext-desktop` 菜单 68200（终端治理）使用 `Laptop`，Element Plus 图标库无同名图标，映射至 `Platform`。
+ */
+const LEGACY_ICON_ALIAS_MAP = new Map<string, string>([
+  ['laptop', 'Platform'],
+]);
+
 function normalizeIconKey(raw: string): string {
   return raw.replace(/[-_\s]/g, '').toLowerCase();
 }
@@ -134,5 +142,10 @@ export function resolveMenuIcon(name?: string): Component | undefined {
     return undefined;
   }
   const candidate = trimmed.startsWith('el-icon-') ? trimmed.slice('el-icon-'.length) : trimmed;
-  return EXACT_ICON_MAP.get(candidate) ?? NORMALIZED_ICON_MAP.get(normalizeIconKey(candidate));
+  const direct = EXACT_ICON_MAP.get(candidate) ?? NORMALIZED_ICON_MAP.get(normalizeIconKey(candidate));
+  if (direct) {
+    return direct;
+  }
+  const aliasTarget = LEGACY_ICON_ALIAS_MAP.get(normalizeIconKey(candidate));
+  return aliasTarget ? EXACT_ICON_MAP.get(aliasTarget) : undefined;
 }

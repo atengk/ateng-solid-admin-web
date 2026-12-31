@@ -39,7 +39,7 @@ export const FILE_PERMS = {
 export const MAX_BATCH_DELETE_COUNT = 50;
 
 /**
- * 外链分享默认有效天数、上限天数与最大下载次数上限（对齐 SolidExtFileProperties 默认配置）。
+ * 外链分享默认有效天数、上限天数与最大下载次数上限（对齐后端文件管理扩展默认配置）。
  */
 export const FILE_SHARE_DEFAULT_EXPIRE_DAYS = 7;
 export const FILE_SHARE_MAX_EXPIRE_DAYS = 30;

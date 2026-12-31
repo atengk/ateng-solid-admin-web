@@ -35,9 +35,9 @@
 
 </details>
 
-### 可选扩展插件预览（20 项扩展全覆盖）
+### 可选扩展插件预览（21 项扩展全覆盖）
 
-> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 20 项可插拔扩展模块（含大屏与流程双可视化编排设计器）。
+> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 21 项可插拔扩展模块（含大屏与流程双可视化编排设计器）。
 
 | AI 智能对话（助手与模型切换、引导提问与配额展示） | 商城商品管理（SPU/SKU 与价格库存治理） |
 | :---: | :---: |
@@ -102,6 +102,15 @@
 | ![商城首页配置](./docs/assets/screenshots/ext-mall-banners.webp) | ![商品分类管理](./docs/assets/screenshots/ext-mall-categories.webp) |
 | **订单管理（加密手机号检索与履约发货）** | **售后退款（整单审核与退货退款）** |
 | ![订单管理](./docs/assets/screenshots/ext-mall-orders.webp) | ![售后退款](./docs/assets/screenshots/ext-mall-after-sales.webp) |
+
+</details>
+
+<details>
+<summary>展开查看桌面工作台发版与终端治理扩展（2 张）</summary>
+
+| 版本发布（平台独占 SemVer / 签名清单治理） | 终端治理（租户隔离、吊销、远程擦除与恢复信任） |
+| :---: | :---: |
+| ![版本发布](./docs/assets/screenshots/ext-desktop-releases.webp) | ![终端治理](./docs/assets/screenshots/ext-desktop-devices.webp) |
 
 </details>
 
