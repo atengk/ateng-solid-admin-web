@@ -320,33 +320,33 @@ onActivated(() => {
 
       <el-table-column type="selection" width="48" />
       <el-table-column prop="id" label="线索 ID" width="180" />
-      <el-table-column prop="contactName" label="联系人" width="110" show-overflow-tooltip />
-      <el-table-column prop="companyName" label="企业名称" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="contactName" label="联系人" width="84" show-overflow-tooltip />
+      <el-table-column prop="companyName" label="企业名称" min-width="124" show-overflow-tooltip>
         <template #default="{ row }">{{ asLeadRow(row).companyName || '-' }}</template>
       </el-table-column>
-      <el-table-column prop="leadType" label="类型" width="100" align="center">
+      <el-table-column prop="leadType" label="类型" width="96" align="center">
         <template #default="{ row }">
           <el-tag :type="resolveLeadTypeMeta(asLeadRow(row).leadType).tagType" size="small">
             {{ resolveLeadTypeMeta(asLeadRow(row).leadType).label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="phone" label="手机（脱敏）" width="130">
+      <el-table-column prop="phone" label="手机（脱敏）" width="118">
         <template #default="{ row }">
           <span class="tabular-nums">{{ asLeadRow(row).phone || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="email" label="邮箱（脱敏）" min-width="160" show-overflow-tooltip>
+      <el-table-column prop="email" label="邮箱（脱敏）" min-width="136" show-overflow-tooltip>
         <template #default="{ row }">{{ asLeadRow(row).email || '-' }}</template>
       </el-table-column>
-      <el-table-column prop="status" label="状态" width="96" align="center">
+      <el-table-column prop="status" label="状态" width="84" align="center">
         <template #default="{ row }">
           <el-tag :type="resolveLeadStatusMeta(asLeadRow(row).status).tagType" size="small">
             {{ resolveLeadStatusMeta(asLeadRow(row).status).label }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column prop="assigneeName" label="跟进人" width="110" show-overflow-tooltip>
+      <el-table-column prop="assigneeName" label="跟进人" width="76" show-overflow-tooltip>
         <template #default="{ row }">{{ asLeadRow(row).assigneeName || '未分配' }}</template>
       </el-table-column>
       <el-table-column prop="sourcePage" label="来源页" min-width="140" show-overflow-tooltip>
@@ -357,12 +357,12 @@ onActivated(() => {
           <span class="tabular-nums">{{ asLeadRow(row).lastFollowTime || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column prop="createTime" label="提交时间" width="168">
+      <el-table-column prop="createTime" label="提交时间" width="172">
         <template #default="{ row }">
-          <span class="tabular-nums">{{ asLeadRow(row).createTime || '-' }}</span>
+          <span class="whitespace-nowrap tabular-nums">{{ asLeadRow(row).createTime || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="140" fixed="right" align="center">
+      <el-table-column label="操作" width="128" fixed="right" align="center">
         <template #default="{ row }">
           <el-button
             v-if="canViewDetail"

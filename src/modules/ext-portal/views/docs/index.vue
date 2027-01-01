@@ -631,8 +631,8 @@ onActivated(() => {
         @node-click="handleTreeNodeClick"
       >
         <template #default="{ data }">
-          <div class="flex w-full items-center justify-between gap-2 pr-1">
-            <div class="flex min-w-0 items-center gap-1.5">
+          <div class="flex w-full min-w-0 items-center justify-between gap-2 overflow-hidden pr-1">
+            <div class="flex min-w-0 flex-1 items-center gap-1.5">
               <el-icon class="shrink-0 text-ink-muted">
                 <Folder v-if="(data as DocTreeDisplayNode).kind === 'category'" />
                 <Document v-else />
@@ -649,6 +649,7 @@ onActivated(() => {
               </span>
               <el-tag
                 v-if="(data as DocTreeDisplayNode).kind === 'doc' && (data as DocTreeDisplayNode).doc"
+                class="shrink-0"
                 :type="resolveEntryStatusMeta((data as DocTreeDisplayNode).doc!.status).tagType"
                 size="small"
                 effect="plain"
