@@ -605,7 +605,7 @@ async function confirmTerminate(): Promise<void> {
           />
 
           <template v-if="resubmitMode && starterSelectableNodes.length > 0">
-            <el-form label-position="top" class="mt-4 border-t border-border-light pt-3">
+            <el-form label-position="top" class="mt-4 border-t border-border-subtle pt-3">
               <el-form-item
                 v-for="node in starterSelectableNodes"
                 :key="node.nodeId"

@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -10,8 +10,21 @@ import { describe, expect, it } from 'vitest';
  */
 
 const ADMIN_WEB_ROOT = resolve(__dirname, '../..');
+const SRC_ROOT = resolve(ADMIN_WEB_ROOT, 'src');
 const MAIN_CSS_PATH = resolve(ADMIN_WEB_ROOT, 'src/styles/main.css');
 const TOKENS_CSS_PATH = resolve(ADMIN_WEB_ROOT, 'src/styles/tokens.css');
+
+function collectSourceFiles(dir: string, out: string[] = []): string[] {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const fullPath = resolve(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectSourceFiles(fullPath, out);
+    } else if (/\.(vue|ts|tsx)$/.test(entry.name)) {
+      out.push(fullPath);
+    }
+  }
+  return out;
+}
 
 function parseCssCustomProps(blockBody: string): Record<string, string> {
   const withoutComments = blockBody.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -180,5 +193,30 @@ describe('Theme Tokens & Global Thin Scrollbar Styles (#73)', () => {
       // 常规 plain / tag：主语义色 vs --el-color-<type>-light-9 背景 >= 4.5:1
       expect(computeContrastRatio(baseFg, disabledPlainBg)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it('forbids undefined border color utility classes that fall back to black currentColor without Preflight', () => {
+    const undefinedBorderPattern = /(?<![-\w])border-(?:line|line-subtle|border-light)(?![-\w])/g;
+    const violations: string[] = [];
+
+    for (const filePath of collectSourceFiles(SRC_ROOT)) {
+      const content = readFileSync(filePath, 'utf8');
+      const withoutStyles = content.replace(/<style[\s\S]*?<\/style>/g, block =>
+        block.replace(/[^\n]/g, ''),
+      );
+      const lines = withoutStyles.split(/\r?\n/);
+      lines.forEach((line, idx) => {
+        const matches = line.match(undefinedBorderPattern);
+        if (matches) {
+          const rel = relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+          violations.push(`${rel}:${idx + 1} (${matches.join(', ')})`);
+        }
+      });
+    }
+
+    expect(
+      violations,
+      '严禁使用未在 main.css @theme 声明的边框色类名，请统一改用 border-border 或 border-border-subtle',
+    ).toEqual([]);
   });
 });

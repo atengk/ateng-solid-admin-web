@@ -112,7 +112,7 @@ function removeRule(index: number): void {
 </script>
 
 <template>
-  <el-form label-position="top" size="small" class="space-y-3 border-t border-border-light pt-3">
+  <el-form label-position="top" size="small" class="space-y-3 border-t border-border-subtle pt-3">
     <el-form-item label="分支优先级（数值越小越先匹配）">
       <el-input-number
         :model-value="Number(propsBag.priority ?? 0)"
@@ -133,7 +133,7 @@ function removeRule(index: number): void {
       />
     </div>
 
-    <div v-if="!propsBag.defaultEdge" class="space-y-2 border-t border-border-light pt-2">
+    <div v-if="!propsBag.defaultEdge" class="space-y-2 border-t border-border-subtle pt-2">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-semibold text-ink-primary">结构化条件树（DSL）</span>
         <el-select
@@ -151,7 +151,7 @@ function removeRule(index: number): void {
       <div
         v-for="(rule, idx) in rules"
         :key="idx"
-        class="space-y-1.5 rounded border border-border-light bg-surface-subtle p-2"
+        class="space-y-1.5 rounded border border-border-subtle bg-surface-subtle p-2"
       >
         <div class="flex items-center justify-between gap-1">
           <span class="text-[11px] font-medium text-ink-secondary">条件 {{ idx + 1 }}</span>

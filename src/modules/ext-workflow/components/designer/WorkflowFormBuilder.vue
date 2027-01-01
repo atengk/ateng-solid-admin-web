@@ -301,7 +301,7 @@ function handleRename(id: string, label: string): void {
 
     <div class="wf-form-builder-body">
       <aside class="wf-builder-left">
-        <div class="flex border-b border-border-light p-1.5 gap-1">
+        <div class="flex border-b border-border-subtle p-1.5 gap-1">
           <button
             type="button"
             :class="['wf-side-tab', leftTab === 'stencil' && 'is-active']"
@@ -362,7 +362,7 @@ function handleRename(id: string, label: string): void {
         @update-form-config="handleUpdateFormConfig"
       >
         <template #custom-property="{ widget, updateProperty }">
-          <el-form label-position="top" size="small" class="space-y-2 border-t border-border-light pt-3">
+          <el-form label-position="top" size="small" class="space-y-2 border-t border-border-subtle pt-3">
             <el-form-item v-if="widget.type !== 'grid' && widget.type !== 'card'" label="字段键（modelKey）">
               <el-input
                 :model-value="widget.modelKey"

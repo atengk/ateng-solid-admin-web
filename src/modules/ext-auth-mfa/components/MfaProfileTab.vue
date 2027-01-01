@@ -426,7 +426,7 @@ onBeforeUnmount(() => {
         </div>
 
         <div
-          class="grid grid-cols-1 gap-3 rounded-[var(--solid-radius-md)] border border-border-light bg-[var(--solid-bg-subtle)] p-3.5 text-xs sm:grid-cols-2"
+          class="grid grid-cols-1 gap-3 rounded-[var(--solid-radius-md)] border border-border-subtle bg-[var(--solid-bg-subtle)] p-3.5 text-xs sm:grid-cols-2"
         >
           <div class="flex flex-col gap-0.5">
             <span class="text-ink-muted">绑定激活时间</span>
@@ -524,7 +524,7 @@ onBeforeUnmount(() => {
         >
           <div
             data-testid="profile-mfa-bind-qrcode"
-            class="flex items-center justify-center rounded-[var(--solid-radius-md)] border border-border-light bg-surface p-2"
+            class="flex items-center justify-center rounded-[var(--solid-radius-md)] border border-border-subtle bg-surface p-2"
           >
             <AtengQRCode
               :value="bindInit.otpauthUri"

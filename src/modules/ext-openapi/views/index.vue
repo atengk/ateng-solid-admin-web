@@ -81,18 +81,19 @@ onBeforeUnmount(() => {
 <template>
   <div
     data-testid="ext-openapi-page"
-    class="flex h-full min-h-[560px] flex-col gap-3 rounded-[var(--solid-radius-lg)] border border-line bg-surface p-3"
+    class="box-border flex h-full min-h-[560px] flex-col overflow-hidden rounded-[var(--solid-radius-lg)] border border-border bg-surface"
   >
     <div
-      class="flex flex-wrap items-center justify-between gap-3 rounded-[var(--solid-radius-md)] border border-line-subtle bg-surface-subtle px-3 py-2"
+      class="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border-subtle bg-surface px-4 py-2"
     >
-      <div class="flex flex-wrap items-center gap-2.5">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm font-semibold text-ink">接口文档（Swagger UI · 同源内嵌）</span>
+        <span class="h-3.5 w-px bg-border" aria-hidden="true" />
         <el-tag
           data-testid="openapi-tenant-badge"
           size="small"
           type="info"
-          effect="plain"
+          class="font-mono-data"
         >
           X-Tenant-Id: {{ effectiveTenantId }}
         </el-tag>
@@ -100,13 +101,12 @@ onBeforeUnmount(() => {
           data-testid="openapi-token-badge"
           size="small"
           :type="tokenReady ? 'success' : 'warning'"
-          effect="plain"
         >
           {{ tokenReady ? 'satoken-admin 已就绪' : '未检测到登录令牌' }}
         </el-tag>
       </div>
 
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
         <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-ink-regular">
           <span>跟随当前登录态</span>
           <el-switch
@@ -119,6 +119,8 @@ onBeforeUnmount(() => {
         <el-button
           data-testid="openapi-refresh-btn"
           size="small"
+          text
+          bg
           @click="handleReloadIframe"
         >
           <el-icon class="mr-1"><Refresh /></el-icon>
@@ -138,14 +140,15 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <el-alert
-      v-if="bridgeError"
-      type="warning"
-      :closable="false"
-      :title="bridgeError"
-    />
+    <div v-if="bridgeError" class="shrink-0 px-4 pt-3">
+      <el-alert
+        type="warning"
+        :closable="false"
+        :title="bridgeError"
+      />
+    </div>
 
-    <div class="relative flex-1 overflow-hidden rounded-[var(--solid-radius-md)] border border-line-subtle bg-white">
+    <div class="relative flex-1 overflow-hidden bg-white">
       <iframe
         :key="iframeKey"
         ref="iframeRef"

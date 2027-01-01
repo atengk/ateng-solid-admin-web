@@ -735,7 +735,7 @@ watch(
 
           <div
             v-if="field.renderKind === 'LOOP_ROW' || field.renderKind === 'LOOP_COLUMN'"
-            class="flex flex-col gap-1.5 border-t border-border-light pt-2"
+            class="flex flex-col gap-1.5 border-t border-border-subtle pt-2"
           >
             <div class="flex items-center justify-between">
               <span class="text-xs text-ink-secondary">循环明细子字段</span>

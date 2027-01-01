@@ -308,7 +308,7 @@ onBeforeUnmount(() => {
         >
           <div
             data-testid="mfa-setup-qrcode"
-            class="flex items-center justify-center rounded-[var(--solid-radius-md)] border border-border-light bg-surface p-2"
+            class="flex items-center justify-center rounded-[var(--solid-radius-md)] border border-border-subtle bg-surface p-2"
           >
             <AtengQRCode
               :value="setupData.otpauthUri"

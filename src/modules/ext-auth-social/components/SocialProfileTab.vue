@@ -380,7 +380,7 @@ onMounted(() => {
 
       <div
         v-if="!loading && !loadError && activeChannels.length === 0 && disabledBindings.length === 0"
-        class="rounded-[var(--solid-radius-md)] border border-border-light bg-[var(--solid-bg-subtle)] px-4 py-6 text-center text-xs text-ink-muted"
+        class="rounded-[var(--solid-radius-md)] border border-border-subtle bg-[var(--solid-bg-subtle)] px-4 py-6 text-center text-xs text-ink-muted"
       >
         当前暂未配置可用的第三方社交登录渠道
       </div>

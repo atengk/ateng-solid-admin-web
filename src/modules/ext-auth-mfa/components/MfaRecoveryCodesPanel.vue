@@ -120,7 +120,7 @@ onBeforeUnmount(() => {
       <div
         v-for="(code, index) in codes"
         :key="`${index}-${code}`"
-        class="flex items-center gap-2 rounded-[var(--solid-radius-sm)] border border-border-light bg-surface px-2.5 py-1.5 text-[13px] font-medium text-ink"
+        class="flex items-center gap-2 rounded-[var(--solid-radius-sm)] border border-border-subtle bg-surface px-2.5 py-1.5 text-[13px] font-medium text-ink"
       >
         <span class="tabular-nums text-[11px] text-ink-muted">
           {{ String(index + 1).padStart(2, '0') }}.

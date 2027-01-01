@@ -139,7 +139,7 @@ const returnScope = computed<ReturnScope>(() => (propsBag.value.returnScope as R
 </script>
 
 <template>
-  <el-form label-position="top" size="small" class="space-y-3 border-t border-border-light pt-3">
+  <el-form label-position="top" size="small" class="space-y-3 border-t border-border-subtle pt-3">
     <!-- START 发起范围与字段权限 -->
     <template v-if="isStartNode">
       <el-form-item label="允许发起范围">
@@ -463,7 +463,7 @@ const returnScope = computed<ReturnScope>(() => (propsBag.value.returnScope as R
           </el-select>
         </el-form-item>
 
-        <div class="space-y-1.5 border-t border-border-light pt-2 text-xs">
+        <div class="space-y-1.5 border-t border-border-subtle pt-2 text-xs">
           <div class="font-semibold text-ink-primary">节点动作策略</div>
           <div class="flex items-center justify-between">
             <span>允许驳回终止</span>
