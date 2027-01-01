@@ -109,6 +109,20 @@ export default defineConfig(({ mode }) => {
       proxyTimeout: 30_000,
     },
     // === EXT:I18N_PROXY:END ===
+    // === EXT:JOB_PROXY:START ===
+    '/admin/ext/job/console/ateng-job/api/v1/executions': {
+      target: proxyTarget,
+      changeOrigin: proxyChangeOrigin,
+      timeout: 1_800_000,
+      proxyTimeout: 1_800_000,
+    },
+    '/admin/ext/job/console': {
+      target: proxyTarget,
+      changeOrigin: proxyChangeOrigin,
+      timeout: 120_000,
+      proxyTimeout: 120_000,
+    },
+    // === EXT:JOB_PROXY:END ===
     '/admin': {
       target: proxyTarget,
       changeOrigin: proxyChangeOrigin,
@@ -246,6 +260,11 @@ export default defineConfig(({ mode }) => {
               return undefined;
             }
             // === EXT:AI_CHUNK:END ===
+            // === EXT:JOB_CHUNK:START ===
+            if (id.includes('/node_modules/@atengk/job-embed/')) {
+              return undefined;
+            }
+            // === EXT:JOB_CHUNK:END ===
             if (id.includes('/node_modules/@atengk/')) {
               return 'vendor-ateng-ui';
             }

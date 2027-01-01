@@ -35,6 +35,7 @@
     "@atengk/flow-vue": "^1.3.0",
     "@atengk/form-designer-vue": "^1.3.0",
     "@atengk/grid-layout-vue": "^1.3.0",
+    "@atengk/job-embed": "^1.0.0",
     "@atengk/print-vue": "^1.3.0",
     "@atengk/vue": "^1.3.0",
     "@element-plus/icons-vue": "^2.3.1",

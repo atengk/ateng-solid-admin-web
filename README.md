@@ -35,9 +35,9 @@
 
 </details>
 
-### 可选扩展插件预览（22 项扩展全覆盖）
+### 可选扩展插件预览（23 项扩展全覆盖）
 
-> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 22 项可插拔扩展模块（含大屏与流程双可视化编排设计器，以及门户管理 6 视图）。
+> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 23 项可插拔扩展模块（含大屏与流程双可视化编排设计器、门户管理 6 视图，以及 `ext-job` 外接与内嵌双模式调度中心）。
 
 | AI 智能对话（助手与模型切换、引导提问与配额展示） | 商城商品管理（SPU/SKU 与价格库存治理） |
 | :---: | :---: |
@@ -124,6 +124,17 @@
 | ![内容管理](./docs/assets/screenshots/ext-portal-entries.webp) | ![帮助文档](./docs/assets/screenshots/ext-portal-docs.webp) |
 | **资料下载（公开 PDF/手册台账与上下线）** | **留资线索（脱敏展示、跟进状态与导出）** |
 | ![资料下载](./docs/assets/screenshots/ext-portal-downloads.webp) | ![留资线索](./docs/assets/screenshots/ext-portal-leads.webp) |
+
+</details>
+
+<details>
+<summary>展开查看分布式任务调度中心扩展（外接与内嵌双模式，4 张）</summary>
+
+| 外接独立服务端 · 运行大盘（`mode=remote` · 远程执行器与吞吐趋势） | 外接独立服务端 · 任务定义（`mode=remote` · Cron 与动态切片编排） |
+| :---: | :---: |
+| ![外接模式运行大盘](./docs/assets/screenshots/ext-job-remote-overview.webp) | ![外接模式任务定义](./docs/assets/screenshots/ext-job-remote-definitions.webp) |
+| **内嵌单进程模式 · 运行大盘（`mode=embedded` · 零额外进程）** | **内嵌单进程模式 · 任务定义（`mode=embedded` · 同源安全桥接）** |
+| ![内嵌模式运行大盘](./docs/assets/screenshots/ext-job-embedded-overview.webp) | ![内嵌模式任务定义](./docs/assets/screenshots/ext-job-embedded-definitions.webp) |
 
 </details>
 

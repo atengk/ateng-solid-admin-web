@@ -145,6 +145,11 @@ describe('extension architecture & slot registry invariants', () => {
       'ext/portal/leads/index',
     );
     // === EXT:PORTAL_CFG:END ===
+    // === EXT:JOB_CFG:START ===
+    expect(normalizeExtensionModuleViewKey('../modules/ext-job/views/index.vue')).toBe(
+      'ext/job/index',
+    );
+    // === EXT:JOB_CFG:END ===
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
     expect(
       normalizeExtensionModuleViewKey('../modules/ext-file/components/ExtFileShareTab.vue'),
@@ -496,4 +501,22 @@ describe('extension architecture & slot registry invariants', () => {
     }
   });
   // === EXT:PORTAL_CFG:END ===
+
+  // === EXT:JOB_CFG:START ===
+  it('isolates @atengk/job-embed strictly inside ext-job without leaking into core or other extensions', () => {
+    const files = walkSourceFiles(SRC_ROOT);
+    const jobEmbedPkgPattern = /@atengk\/job-embed(?:\/|['"`])/;
+
+    for (const filePath of files) {
+      const content = fs.readFileSync(filePath, 'utf8');
+      const rel = path.relative(ADMIN_WEB_ROOT, filePath).replace(/\\/g, '/');
+      if (!rel.startsWith('src/modules/ext-job/')) {
+        expect(
+          content,
+          `${rel} 不得在核心或无关扩展中耦合 @atengk/job-embed`,
+        ).not.toMatch(jobEmbedPkgPattern);
+      }
+    }
+  });
+  // === EXT:JOB_CFG:END ===
 });
