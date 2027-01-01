@@ -439,13 +439,13 @@ describe('Shell Controls & Error Views', () => {
 
     const inverseLogo = trackWrapper(
       mount(BrandLogo, {
-        props: { tone: 'inverse', wordmarkSize: 'lg', wordmark: 'solid-portal' },
+        props: { tone: 'inverse', wordmarkSize: 'lg', wordmark: 'acme-portal' },
       }),
     );
     expect(inverseLogo.find('[data-testid="brand-logo-mark"]').classes()).toContain(
       'brand-mark-inverse',
     );
-    expect(inverseLogo.find('[data-testid="brand-logo-wordmark"]').text()).toBe('solid-portal');
+    expect(inverseLogo.find('[data-testid="brand-logo-wordmark"]').text()).toBe('acme-portal');
 
     const monogramLogo = trackWrapper(
       mount(BrandLogo, {

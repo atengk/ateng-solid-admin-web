@@ -758,7 +758,7 @@ describe('ext-portal 70000 6 views, markdown/svg/50MB stream upload & architectu
     expect(leadsWrapper.find('[data-testid="portal-lead-detail-phone"]').text()).toBe('13800138888');
     expect(leadsWrapper.find('[data-testid="portal-lead-detail-email"]').text()).toBe('lin@example.com');
 
-    const noteInput = leadsWrapper.find('[data-testid="portal-lead-follow-note"] textarea');
+    const noteInput = leadsWrapper.find('textarea[data-testid="portal-lead-follow-note"]');
     await noteInput.setValue('已电话确认私有化 POC 时间');
     await leadsWrapper.find('[data-testid="portal-lead-follow-submit"]').trigger('click');
     await flushPromises();
