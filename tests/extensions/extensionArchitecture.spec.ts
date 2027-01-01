@@ -125,6 +125,7 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-desktop/views/devices/index.vue')).toBe(
       'ext/desktop/devices/index',
     );
+    // === EXT:PORTAL_CFG:START ===
     expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/site/index.vue')).toBe(
       'ext/portal/site/index',
     );
@@ -143,6 +144,7 @@ describe('extension architecture & slot registry invariants', () => {
     expect(normalizeExtensionModuleViewKey('../modules/ext-portal/views/leads/index.vue')).toBe(
       'ext/portal/leads/index',
     );
+    // === EXT:PORTAL_CFG:END ===
     expect(normalizeExtensionModuleViewKey('../modules/ext-file/components/Preview.vue')).toBeUndefined();
     expect(
       normalizeExtensionModuleViewKey('../modules/ext-file/components/ExtFileShareTab.vue'),
@@ -477,6 +479,7 @@ describe('extension architecture & slot registry invariants', () => {
     }
   });
 
+  // === EXT:PORTAL_CFG:START ===
   it('isolates @atengk/editor-vue strictly inside ext-portal without leaking into core or other extensions', () => {
     const files = walkSourceFiles(SRC_ROOT);
     const editorPkgPattern = /@atengk\/editor-vue(?:\/|['"`])/;
@@ -492,4 +495,5 @@ describe('extension architecture & slot registry invariants', () => {
       }
     }
   });
+  // === EXT:PORTAL_CFG:END ===
 });
