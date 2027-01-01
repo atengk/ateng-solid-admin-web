@@ -35,9 +35,9 @@
 
 </details>
 
-### 可选扩展插件预览（21 项扩展全覆盖）
+### 可选扩展插件预览（22 项扩展全覆盖）
 
-> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 21 项可插拔扩展模块（含大屏与流程双可视化编排设计器）。
+> 基于 `1440×900` 桌面视口、浅色模式与多租户开启态实拍，涵盖自研端全部 22 项可插拔扩展模块（含大屏与流程双可视化编排设计器，以及门户管理 6 视图）。
 
 | AI 智能对话（助手与模型切换、引导提问与配额展示） | 商城商品管理（SPU/SKU 与价格库存治理） |
 | :---: | :---: |
@@ -111,6 +111,19 @@
 | 版本发布（平台独占 SemVer / 签名清单治理） | 终端治理（租户隔离、吊销、远程擦除与恢复信任） |
 | :---: | :---: |
 | ![版本发布](./docs/assets/screenshots/ext-desktop-releases.webp) | ![终端治理](./docs/assets/screenshots/ext-desktop-devices.webp) |
+
+</details>
+
+<details>
+<summary>展开查看企业官网与多租户门户管理扩展（6 张）</summary>
+
+| 站点配置（品牌多语、色模、备案与导航树） | 首页编排（10 类受控结构化区块与草稿预览） |
+| :---: | :---: |
+| ![站点配置](./docs/assets/screenshots/ext-portal-site.webp) | ![首页编排](./docs/assets/screenshots/ext-portal-blocks.webp) |
+| **内容管理（产品、案例、新闻、公告与单页）** | **帮助文档（多级目录树与 Markdown 编辑）** |
+| ![内容管理](./docs/assets/screenshots/ext-portal-entries.webp) | ![帮助文档](./docs/assets/screenshots/ext-portal-docs.webp) |
+| **资料下载（公开 PDF/手册台账与上下线）** | **留资线索（脱敏展示、跟进状态与导出）** |
+| ![资料下载](./docs/assets/screenshots/ext-portal-downloads.webp) | ![留资线索](./docs/assets/screenshots/ext-portal-leads.webp) |
 
 </details>
 
