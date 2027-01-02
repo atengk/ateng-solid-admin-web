@@ -66,6 +66,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [gate-test]
     timeout-minutes: 15
+    permissions:
+      contents: write
     outputs:
       tag_name: ${{ steps.meta.outputs.tag_name }}
       raw_version: ${{ steps.meta.outputs.raw_version }}
